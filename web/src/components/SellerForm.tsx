@@ -11,6 +11,7 @@ import { shortHash, usdc } from "@/lib/format";
 import { economics, sameAddress } from "@/lib/receivable";
 import { saveTx } from "@/lib/txlog";
 import { useTx } from "@/hooks/useTx";
+import { capText, useDemoStatus } from "@/hooks/useDemo";
 import { termsText } from "./Receivable";
 import { TxStatus } from "./TxStatus";
 import { Button, Card, Field, H2, inputCls, SimulatedBadge } from "./ui";
@@ -57,6 +58,8 @@ export function SellerForm() {
   const [newId, setNewId] = useState<bigint | null>(null);
 
   const invoiceHash = fileHash ?? (invoiceNo.trim() && address ? hashNumber(address, invoiceNo) : null);
+  const demo = useDemoStatus().data;
+  const demoBuyer = demo?.configured ? demo.buyer : DEMO_BUYER;
 
   const parsed = useMemo(() => {
     let face: bigint | null = null;
@@ -85,17 +88,21 @@ export function SellerForm() {
     discount: parsed.bps === null ? t.seller.errors.discount : undefined,
     invoice: !invoiceHash ? t.seller.errors.invoice : undefined,
   };
-  // Duplicate check before sending: idOfHash returns 0 for a new invoice.
+  // Duplicate check before sending. The contract dedups per seller: idOfHash(seller, hash) is 0
+  // unless this wallet already registered this invoice (another seller's copy never blocks it).
   const existing = useReadContract({
     address: MARKET_ADDRESS!,
     abi: marketAbi,
     functionName: "idOfHash",
-    args: invoiceHash ? [invoiceHash] : undefined,
+    args: invoiceHash && address ? [address, invoiceHash] : undefined,
     chainId: CHAIN.id,
-    query: { enabled: !!invoiceHash && !!MARKET_ADDRESS },
+    query: { enabled: !!invoiceHash && !!address && !!MARKET_ADDRESS },
   });
   const duplicateId = existing.data && existing.data > 0n && state.phase !== "confirmed" ? existing.data : null;
-  const valid = !Object.values(errors).some(Boolean) && !duplicateId;
+  // The demo buyer only processes receivables up to the cap (server-enforced), so stop before registering one it would refuse.
+  const overDemoCap =
+    !!demo?.configured && sameAddress(buyer.trim(), demo.buyer) && !!parsed.face && parsed.face > BigInt(demo.capUsdc);
+  const valid = !Object.values(errors).some(Boolean) && !duplicateId && !overDemoCap;
 
   async function onFile(f: File | undefined) {
     setFileHash(null);
@@ -151,12 +158,17 @@ export function SellerForm() {
         <Field label={t.seller.buyer} error={show("buyer")}>
           <div className="flex gap-2">
             <input className={`${inputCls} font-mono`} placeholder="0x…" value={buyer} onChange={(e) => setBuyer(e.target.value)} />
-            {DEMO_BUYER && (
-              <Button type="button" variant="secondary" className="shrink-0" onClick={() => setBuyer(DEMO_BUYER!)} title={t.simulated.buyer}>
+            {demoBuyer && (
+              <Button type="button" variant="secondary" className="shrink-0" onClick={() => setBuyer(demoBuyer)} title={t.simulated.buyer}>
                 {t.seller.useDemoBuyer}
               </Button>
             )}
           </div>
+          {demo?.configured && sameAddress(buyer.trim(), demo.buyer) && (
+            <p className={`mt-1 text-xs ${overDemoCap ? "text-danger" : "text-muted"}`}>
+              {overDemoCap ? t.demo.overCap(capText(demo)) : `${t.demo.cap(capText(demo))} ${t.simulated.buyer}`}
+            </p>
+          )}
         </Field>
 
         <div className="space-y-2 sm:col-span-2">
