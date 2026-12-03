@@ -7,12 +7,16 @@ import {IERC20Metadata} from "@openzeppelin/contracts/token/ERC20/extensions/IER
 import {InvoiceMarket} from "../src/InvoiceMarket.sol";
 
 /// @notice Deploys InvoiceMarket against the hackathon's Fuji USDC.
-/// The script never reads a private key: the signer comes from the command line.
+///
+/// Run from the `contracts/` folder. Forge loads `contracts/.env` automatically (gitignored by the
+/// repo's `.env` rule). The key is read from PRIVATE_KEY there, so it never appears on the command line,
+/// in shell history or in any log; only the derived address is printed.
 ///
 /// Dry run (simulates on a Fuji fork, sends nothing):
-///   forge script script/Deploy.s.sol --rpc-url fuji --sender <DEPLOYER_ADDRESS>
-/// Broadcast (only with the team's explicit OK):
-///   forge script script/Deploy.s.sol --rpc-url fuji --private-key "$PRIVATE_KEY" --broadcast
+///   forge script script/Deploy.s.sol --rpc-url fuji                      (with PRIVATE_KEY in contracts/.env)
+///   forge script script/Deploy.s.sol --rpc-url fuji --sender <ADDRESS>   (without a key)
+/// Broadcast (only with the team's explicit OK; needs PRIVATE_KEY in contracts/.env):
+///   forge script script/Deploy.s.sol --rpc-url fuji --broadcast
 ///
 /// Optional environment variables (defaults in brackets):
 ///   USDC_ADDRESS   [0x4B0a3494DfE605bEDD545c5c16e6282Ad79e562a, the hackathon DEX USDC on Fuji]
@@ -27,28 +31,40 @@ contract Deploy is Script {
     function run() external returns (InvoiceMarket market) {
         require(block.chainid == FUJI_CHAIN_ID, "Deploy: not Fuji (43113)");
 
-        address usdc = vm.envOr("USDC_ADDRESS", FUJI_USDC);
-        address owner_ = vm.envOr("OWNER", msg.sender);
-        address feeRecipient = vm.envOr("FEE_RECIPIENT", msg.sender);
-        uint16 feeBps = uint16(vm.envOr("FEE_BPS", uint256(1_000)));
-        uint64 gracePeriod = uint64(vm.envOr("GRACE_PERIOD", uint256(600)));
+        // Signer: PRIVATE_KEY from contracts/.env if present, otherwise forge's --sender / default sender
+        // (good for a dry run only; the guard below stops it from becoming owner of a real deploy).
+        uint256 pk = vm.envOr("PRIVATE_KEY", uint256(0));
+        address deployer = pk == 0 ? msg.sender : vm.addr(pk);
 
+        address usdc = vm.envOr("USDC_ADDRESS", FUJI_USDC);
+        address owner_ = vm.envOr("OWNER", deployer);
+        address feeRecipient = vm.envOr("FEE_RECIPIENT", deployer);
+        uint256 feeBpsRaw = vm.envOr("FEE_BPS", uint256(1_000));
+        uint256 graceRaw = vm.envOr("GRACE_PERIOD", uint256(600));
+
+        require(owner_ != DEFAULT_SENDER && feeRecipient != DEFAULT_SENDER, "Deploy: owner/feeRecipient is forge's default sender");
+        require(feeBpsRaw <= 2_000, "Deploy: FEE_BPS above 2000");
+        require(graceRaw <= type(uint64).max, "Deploy: GRACE_PERIOD too large");
         require(usdc.code.length > 0, "Deploy: USDC has no code on this chain");
+
         uint8 decimals = IERC20Metadata(usdc).decimals();
         string memory symbol = IERC20Metadata(usdc).symbol();
 
         console2.log("chainId        ", block.chainid);
-        console2.log("deployer       ", msg.sender);
+        console2.log("deployer       ", deployer);
         console2.log("USDC           ", usdc);
         console2.log("USDC symbol    ", symbol);
         console2.log("USDC decimals  ", decimals);
         console2.log("owner          ", owner_);
         console2.log("feeRecipient   ", feeRecipient);
-        console2.log("feeBps         ", feeBps);
-        console2.log("gracePeriod (s)", gracePeriod);
+        console2.log("feeBps         ", feeBpsRaw);
+        console2.log("gracePeriod (s)", graceRaw);
 
-        vm.startBroadcast();
-        market = new InvoiceMarket(IERC20(usdc), owner_, feeRecipient, feeBps, gracePeriod);
+        if (pk == 0) vm.startBroadcast();
+        else vm.startBroadcast(pk);
+        // casting is safe: both values were bounds-checked above
+        // forge-lint: disable-next-line(unsafe-typecast)
+        market = new InvoiceMarket(IERC20(usdc), owner_, feeRecipient, uint16(feeBpsRaw), uint64(graceRaw));
         vm.stopBroadcast();
 
         console2.log("InvoiceMarket  ", address(market));

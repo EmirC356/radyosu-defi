@@ -18,4 +18,5 @@ remappings = [
 runs = 1000
 
 [rpc_endpoints]
-fuji = "${FUJI_RPC_URL}"
+# public Fuji RPC, no secret; pass --rpc-url <other> to override
+fuji = "https://api.avax-test.network/ext/bc/C/rpc"
