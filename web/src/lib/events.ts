@@ -1,8 +1,8 @@
-import { pad, toEventSelector, toHex, type AbiEvent } from "viem";
+import { decodeEventLog, pad, toEventSelector, toHex, type AbiEvent, type Hex } from "viem";
 import { EVENT_NAMES, marketAbi, type EventName } from "./abi";
 import { LOGS_API, MARKET_ADDRESS, MARKET_DEPLOY_BLOCK } from "./config";
 
-/** actor: the event's second indexed address (seller, buyer, funder, or Repaid's payer). */
+/** actor: who acted, from the decoded event args (seller, buyer, investor, caller, or Repaid's payer). */
 export type StepTx = { hash: string; timestamp: number | null; actor: string | null };
 
 const selectors = new Map<string, EventName>(
@@ -11,7 +11,19 @@ const selectors = new Map<string, EventName>(
     .map((e) => [toEventSelector(e as AbiEvent).toLowerCase(), e.name as EventName]),
 );
 
-type ApiLog = { topics: string[]; transactionHash: string; timeStamp: string };
+type ApiLog = { topics: string[]; data: string; transactionHash: string; timeStamp: string };
+
+/** The acting address of each lifecycle event, by its ABI argument name. */
+function actorOf(log: ApiLog): string | null {
+  try {
+    const ev = decodeEventLog({ abi: marketAbi, topics: log.topics as [Hex, ...Hex[]], data: (log.data || "0x") as Hex });
+    const a = ev.args as Record<string, unknown>;
+    const who = { Registered: a.seller, Confirmed: a.buyer, Funded: a.investor, Defaulted: a.caller, Repaid: a.payer }[ev.eventName as EventName];
+    return typeof who === "string" ? who : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Finds the transaction of each step of one receivable via Routescan's log API
@@ -40,7 +52,7 @@ export async function fetchSteps(id: bigint): Promise<Partial<Record<EventName, 
       out[name] = {
         hash: log.transactionHash,
         timestamp: log.timeStamp ? Number(log.timeStamp) : null,
-        actor: log.topics[2] ? `0x${log.topics[2].slice(-40)}` : null,
+        actor: actorOf(log),
       };
     }
   }
