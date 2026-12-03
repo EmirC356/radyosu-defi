@@ -222,25 +222,47 @@ Never put real API keys, private keys, seed phrases or passwords anywhere in
 this repo. Name the services someone needs an account for; they bring their own.
 -->
 
-**Prerequisites:** TODO: runtimes and versions (e.g. Node.js 22+, Foundry), and a wallet with Fuji test AVAX from https://build.avax.network/console/primary-network/faucet.
+**Prerequisites:** Node.js 20.9 or later (required by Next.js 16.5.0) and npm; [Foundry](https://github.com/foundry-rs/foundry) (the tests were run with forge 1.10.1); a browser wallet with Fuji test AVAX and test USDC from the hackathon faucet (https://hackathon.4visiontalks.com/test#faucet) or test AVAX from https://build.avax.network/console/primary-network/faucet.
 
 ```bash
-git clone TODO: your repo URL
-cd TODO: repo folder
-cp .env.example .env   # then add your own keys
-TODO: install command
-TODO: run command
+git clone https://github.com/EmirC356/radyosu-defi
+cd radyosu-defi
+
+# contracts: OpenZeppelin and forge-std are vendored in contracts/lib, no install step
+cd contracts
+forge test
+
+# web app
+cd ../web
+npm ci
+cp .env.example .env.local   # then set NEXT_PUBLIC_MARKET_ADDRESS (section 3.1)
+npm run dev
 ```
+
+Nothing reads a `.env` in the repo root. The root `.env.example` lists every variable name, grouped by the file it goes in: `contracts/.env` (read by forge) or `web/.env.local` (read by Next.js). For the web app, `web/.env.example` is the template.
 
 **Environment variables:** variable names and what they are for. Values stay in your own `.env`, which is never committed.
 
 | Variable | Required | What it is for |
 |---|---|---|
-| `FUJI_RPC_URL` | Yes | Fuji RPC endpoint |
-| `PRIVATE_KEY` | Only to deploy | Fuji-only deployer key |
-| TODO | Yes / No | TODO |
+| `PRIVATE_KEY` | Only to deploy or run the demo script | `contracts/.env`. Fuji-only key of the deployer; `DemoFlow.s.sol` also uses it as the seller |
+| `FUNDERS` | No | `contracts/.env`. Comma-separated funder addresses that `Deploy.s.sol` allowlists in the same run |
+| `FEE_RECIPIENT` | No | `contracts/.env`. Fee wallet; defaults to the deployer |
+| `OWNER` | No | `contracts/.env`. Contract owner; defaults to the deployer |
+| `FEE_BPS` | No | `contracts/.env`. Fee in bps of the funder's yield; defaults to 1000 |
+| `GRACE_PERIOD` | No | `contracts/.env`. Seconds after the due date before a receivable can be marked defaulted; defaults to 600 (demo value) |
+| `USDC_ADDRESS` | No | `contracts/.env`. Settlement token; defaults to the hackathon's Fuji test USDC |
+| `MARKET_ADDRESS` | Only for the demo script | `contracts/.env`. Market that `DemoFlow.s.sol` runs a lifecycle against |
+| `DEMO_BUYER_KEY`, `DEMO_FUNDER_KEY` | No | In `contracts/.env`: the buyer and funder keys for `DemoFlow.s.sol`. In `web/.env.local`: server-only keys of the team's demo buyer and demo funder wallets for the one-wallet demo path; empty turns that path off. Fresh Fuji-only test wallets; the funder must be allowlisted |
+| `DEMO_FACE`, `DEMO_DISCOUNT_BPS` | No | `contracts/.env`. Face amount (base units, default 100 USDC) and discount (default 300 bps) for `DemoFlow.s.sol` |
+| `NEXT_PUBLIC_MARKET_ADDRESS` | Yes, for the web app | `web/.env.local`. Market address (section 3.1); empty makes the UI say the contract is not deployed |
+| `NEXT_PUBLIC_MARKET_DEPLOY_BLOCK` | No | `web/.env.local`. Block the market was deployed in (section 3.1); the timeline's log query starts there |
+| `NEXT_PUBLIC_FUJI_RPC_URL` | No | `web/.env.local`. RPC for browser reads; defaults to the public Fuji endpoint |
+| `NEXT_PUBLIC_DEMO_BUYER` | No | `web/.env.local`. Fallback buyer address for the "demo buyer" button when the demo keys are not set |
+| `DEMO_MAX_FACE_USDC` | No | `web/.env.local`, server-only. Largest face amount (USDC) the demo wallets act on; defaults to 20 |
+| `FUJI_RPC_URL` | No | `web/.env.local`, server-only. RPC for the demo route handlers; defaults to the public Fuji endpoint |
 
-**Tests:** TODO: how to run them and what they cover, e.g. `forge test` → every function that moves funds.
+**Tests:** `cd contracts && forge test` runs 76 tests (unit tests, reentrancy tests with a malicious token, and a fuzz test with 1000 runs) that cover every function that moves funds, on both the success and the failure path; see section 8.1. The web app has no automated tests.
 
 ## 12. Project structure
 
