@@ -25,6 +25,14 @@ Re-sync the ABI (`npm run sync-abi`). Your existing calls keep the same signatur
    - Event `FunderAllowed(address↑ funder, bool allowed)`.
    - View `isFunderAllowed(address)`.
 
+## ⚠ Pre-deploy changes, 3 Dec night
+
+1. **`FeeRecipientUpdated`'s two addresses are now indexed** (Slither fix). topic0 is unchanged, but the log layout and the ABI changed. Re-sync the ABI.
+2. **Invoice hashes:** the contract deduplicates on the raw `bytes32` and can't check the seller salt, so a pending hash can still be copied, and a guessable invoice number can be squatted (`RISKS.md`, front-running row). For the web app:
+   - The file path (`hashFile`) isn't salted with the seller yet. Salt it the same way as the invoice number, e.g. `keccak256(abi.encodePacked(seller, sha256(file)))`.
+   - On the buyer's confirm screen, let the buyer enter the invoice number or drop the file. Recompute the hash with the **on-chain `seller`**, and warn loudly if it doesn't match `invoiceHash`.
+   - In the seller form, if `idOfHash` returns an id whose `seller` isn't the connected wallet, say "someone else registered this hash" rather than "already registered".
+
 ## Changes from the interface the frontend started from (first build)
 
 Nothing was removed or renamed. The function signatures are exactly as agreed. What's new:
@@ -119,7 +127,7 @@ the buyer repays 1,000, the investor gets 997 (profit 27), and the fee recipient
 | `Repaid(uint256↑ id, address↑ payer, uint256 toInvestor, uint256 fee)` (payer = buyer, or seller on recourse) | `0x82f3cd1e351c1cf149e065782737f7cd0d51ef52fdb03157f0490fc9d069ab47` |
 | `Defaulted(uint256↑ id, address↑ caller)` | `0x724b99e866949401e1553ae6e0da07c7e24b0308581155730cbe34363752bd3f` |
 | `FeeBpsUpdated(uint16 oldFeeBps, uint16 newFeeBps)` | `0x8d10f5697a370f640ed5d474159aba3cc86e9bc260a5e9d2db875ad992cb1a1f` |
-| `FeeRecipientUpdated(address oldRecipient, address newRecipient)` | `0xaaebcf1bfa00580e41d966056b48521fa9f202645c86d4ddf28113e617c1b1d3` |
+| `FeeRecipientUpdated(address↑ oldRecipient, address↑ newRecipient)` (both indexed since the Slither fix; topic0 unchanged) | `0xaaebcf1bfa00580e41d966056b48521fa9f202645c86d4ddf28113e617c1b1d3` |
 | `FunderAllowed(address↑ funder, bool allowed)` | `0x7044f9ebe549ed63f233c30e4489cd4656ff68afe90ff834e0ce6b85c9d76a2b` |
 
 ## Custom errors (for user-facing messages)
