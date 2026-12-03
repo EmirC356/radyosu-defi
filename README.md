@@ -336,8 +336,8 @@ Nothing reads a `.env` in the repo root. The root `.env.example` lists every var
 | Name | Role in this project | GitHub | Contact (X / LinkedIn) |
 |---|---|---|---|
 | Emir Ceylan | Team lead, smart contracts and web app | [EmirC356](https://github.com/EmirC356) | TODO |
-| Ada Sarabil | Market research, business model, testing, deployment | TODO | TODO |
-| Naz Zağlı | Brand and UI design, pitch deck, demo video | TODO | TODO |
+| Ada Sarabil | Market research, business model, testing, deployment | [adasarabil](https://github.com/adasarabil) | TODO |
+| Naz Zağlı | Brand and UI design, pitch deck, demo video | [nazzagli](https://github.com/nazzagli) | TODO |
 
 **After the hackathon:** PENDING-HUMAN: team commitment
 
