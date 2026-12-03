@@ -1,34 +1,6 @@
-<!--
-╔══════════════════════════════════════════════════════════════════════════╗
-  DEFI HACKATHON TEMPLATE · 4Vision × Team1 Türkiye · Avalanche
+# Peshin
 
-  How to use it:
-  1. Fork https://github.com/Zireaelst/defi-hackathon-template (fork, do not
-     "Use this template": the jury links your project to the event through
-     the fork). Rename the fork to your project's name if you like.
-  2. Build your project in the fork from kickoff, 2 Dec 2026 19:00 Istanbul.
-     No code from before kickoff and no existing projects; the oldest
-     project commit and every deployment must be after kickoff.
-  3. Fill in every section of this README and hackathon.json. Replace each
-     "TODO" with real content. A section that does not apply gets "N/A" plus
-     one line saying why.
-  4. Before you submit: no "TODO" may be left in this file, and every
-     contract and transaction you list must be found on chain. Check with:
-       node scripts/check-submission.mjs
-  5. Delete this comment block and the participant notice below.
-
-  The jury reads this README first and often only this README. If something
-  is not written here, assume the jury will not know it.
-  A filled-in example lives in docs/EXAMPLE_README.md.
-╚══════════════════════════════════════════════════════════════════════════╝
--->
-
-> [!IMPORTANT]
-> **Participant?** Fork this repo, build your project in the fork and fill in this README and `hackathon.json`. Full instructions are in [docs/PARTICIPANT_GUIDE.md](docs/PARTICIPANT_GUIDE.md), the rules are in [HACKATHON.md](https://avax-defi-hackathon.vercel.app/HACKATHON.md), and a filled-in example is in [docs/EXAMPLE_README.md](docs/EXAMPLE_README.md). Delete this notice when you start.
-
-# TODO: Project name
-
-**TODO: One sentence that says what the project does and for whom.**
+**PENDING-HUMAN: one sentence on what the project does and for whom.**
 
 <!-- Optional: a logo or a hero screenshot. Put images in docs/assets/. -->
 <!-- ![Screenshot](docs/assets/hero.png) -->
@@ -42,16 +14,16 @@
 | | |
 |---|---|
 | **Event** | DeFi Hackathon · 4Vision × Team1 Türkiye · 2–5 Dec 2026 · Arkhaus İstanbul |
-| **Challenge / track** | TODO: Trading & Liquidity / Lending & Yield / Payments & Stablecoins / DeFi Infrastructure & Risk / Real-World Assets / Tokenization |
-| **Short description** | TODO: 2 to 3 sentences. The problem, what you built, why it matters. |
-| **Repository** | TODO: URL of this fork |
-| **Live demo** | TODO: URL of the deployed frontend that talks to your contracts (required; Vercel or similar, not localhost, not a tunnel) |
-| **Demo video** | TODO: 2.5 minutes at most (YouTube, Loom, Drive with public access) |
+| **Challenge / track** | Payments & Stablecoins; Real-World Assets |
+| **Short description** | PENDING-HUMAN: short description (the same text as the team-page description) |
+| **Repository** | https://github.com/EmirC356/radyosu-defi |
+| **Live demo** | PENDING-HUMAN: live demo URL |
+| **Demo video** | PENDING-HUMAN: demo video link |
 | **Pitch deck** | TODO: link with public access, or "N/A" (optional) |
-| **Network** | TODO: Avalanche Fuji (43113) / Avalanche C-Chain (43114) / own Avalanche L1 (name, chain ID) |
-| **L1 bonus claimed** | TODO: Yes / No. If yes, fill in section 3.3 |
-| **Tech stack** | TODO: one line, e.g. Solidity, Foundry, Next.js, viem, Chainlink |
-| **Team** | TODO: names, linked to the [Team](#14-team) section |
+| **Network** | Avalanche Fuji (43113) |
+| **L1 bonus claimed** | No |
+| **Tech stack** | Solidity 0.8.28, Foundry, OpenZeppelin Contracts 5.7.0, Next.js 16, React 19, wagmi 3, viem 2, TanStack Query 5, Tailwind CSS 4 |
+| **Team** | Emir Ceylan, Ada, Naz ([Team](#14-team)) |
 | **Status** | TODO: Working end to end / Partially working / Prototype with mocked parts |
 
 ## 2. Event partner technologies
@@ -66,18 +38,18 @@ list them if you used them.
 
 **Partner(s) of this event:** Avalanche (main). DT Cloud and Boundless (supporters).
 
-**Did you use the partner's products?** TODO: Yes / No. If no, one line on why.
+**Did you use the partner's products?** Yes.
 
-**What Avalanche does in this product:** TODO: the feature that relies on it.
+**What Avalanche does in this product:** PENDING-HUMAN: why Avalanche
 
-**What you would lose on another EVM chain:** TODO: one or two concrete points, or "Nothing specific; we chose it because …".
+**What you would lose on another EVM chain:** PENDING-HUMAN: why Avalanche
 
 | Partner | Product | What it does in your project | How central is it? |
 |---|---|---|---|
 | Avalanche | TODO: e.g. C-Chain, own L1, ICM, ICTT, Builder Console, Avalanche MCP | TODO: the feature that relies on it | TODO: Core (the project does not work without it) / Supporting / Minor |
 | TODO | TODO | TODO | TODO |
 
-**Bonus tasks attempted:** TODO: "L1 bonus" (details in section 3.3), or "None".
+**Bonus tasks attempted:** None.
 
 ## 3. Onchain deployments
 
@@ -131,7 +103,9 @@ starter kits are fine; list them. AI use is unlimited; say how you used it.
 
 ## 5. Problem
 
-TODO: Who has this problem, how they deal with it today, and why that is not good enough. Concrete beats general: one real scenario is better than three abstract claims.
+PENDING-HUMAN: problem and first user
+
+PENDING-HUMAN: market need
 
 ## 6. Solution
 
@@ -143,7 +117,7 @@ TODO: What you built and how it solves the problem. Describe the user's path thr
 
 **What makes it different:** TODO: one or two points that set this apart from existing protocols.
 
-**Business model:** TODO: who pays, for what, how much.
+**Business model:** PENDING-HUMAN: business model
 
 ## 7. Demo
 
@@ -217,11 +191,7 @@ valid answer; an empty row is not.
 
 <!-- If your project has no AI component, write "N/A". -->
 
-- **Model(s) and provider:** TODO
-- **What the AI decides on its own:** TODO: which decisions the agent takes without a human, and which still need one.
-- **Tools / onchain actions available to the agent:** TODO, with their limits (spending caps, allowlists, session keys).
-- **Agent loop:** TODO: how it observes, decides and acts, and how often.
-- **Guardrails:** TODO: limits, validations, human approval steps, what happens when the model is wrong.
+N/A: the product has no AI component. Neither the contract nor the web app calls a model. (AI was used to build it; see section 4.)
 
 ## 11. Getting started
 
@@ -271,7 +241,7 @@ TODO: a short tree of the important folders and files, e.g.
 
 **Known limitations:** TODO
 
-**Next steps:** TODO: what you would build in the next 3 months, and what you need for it.
+**Next steps:** PENDING-HUMAN: roadmap
 
 ## 14. Team
 
@@ -279,7 +249,7 @@ TODO: a short tree of the important folders and files, e.g.
 |---|---|---|---|
 | TODO | TODO | TODO | TODO |
 
-**After the hackathon:** TODO: will you keep building, and how much time can the team give it?
+**After the hackathon:** PENDING-HUMAN: team commitment
 
 ## 15. Anything else
 
@@ -294,7 +264,7 @@ TODO: or delete this section.
 
 ## 16. License
 
-TODO: e.g. MIT, see [LICENSE](LICENSE). The template ships with MIT; change it if you need to.
+MIT, see [LICENSE](LICENSE).
 
 ---
 
