@@ -75,7 +75,48 @@ the submission stored the correct ones.
 
 ### Demo transactions
 
-**Not run yet on this deployment**: waiting for the team's OK. To run one lifecycle:
+One full lifecycle was run on 2026-12-03, between 20:20:10 and 20:20:22 UTC (blocks 62042767–62042778), with
+`script/DemoFlow.s.sol` and the demo keys above. All six transactions succeeded (status 1).
+
+- **Receivable id:** 1
+- **Invoice number:** `DEMO-1796329201`
+- **Invoice hash:** `0xd80db5e1a45f789c65ba109a55781841302c0f0eeeeb6f415998019c139dc50f` = `keccak256(abi.encodePacked(seller, "DEMO-1796329201"))`, the web app's invoice-number scheme
+- **Terms:** face 100 USDC, discount 300 bps (price 97 USDC), due 1796415601 (24 h after registering)
+
+| step | signer | block | tx |
+|---|---|---|---|
+| register | seller | 62042767 | [`0x2c8d8821…74cfd2d0`](https://testnet.snowtrace.io/tx/0x2c8d882197f2e186a3b553dc36cafbcb5cae7feb0fa03d7493a5719674cfd2d0) |
+| confirm | buyer | 62042770 | [`0x39240bb4…e729e366`](https://testnet.snowtrace.io/tx/0x39240bb4d93c5551949e1a4b53d6ad6fbc239d5e94644f37c5146b1de729e366) |
+| approve 97 USDC | funder | 62042771 | [`0x1f19163d…cb214219`](https://testnet.snowtrace.io/tx/0x1f19163d78d28c4cecae74bbd2c20cc963c0f3444717238c62b4a625cb214219) |
+| fund | funder | 62042774 | [`0xf1b93d2d…92c28a85`](https://testnet.snowtrace.io/tx/0xf1b93d2d7a3586b113ed14f3017c8a5f71fdd8ce4a1bcbae4414988b92c28a85) |
+| approve 100 USDC | buyer | 62042776 | [`0xfe906e27…0eea31a7`](https://testnet.snowtrace.io/tx/0xfe906e275c02723521f4974a27ce847678e11bf4c0d9114da2f6c0d00eea31a7) |
+| repay | buyer | 62042778 | [`0x1f9b9fde…7db41e4`](https://testnet.snowtrace.io/tx/0x1f9b9fde0edb39c759931b8bbf3cbff1b64ebb4e6e5c778e71aeebe017db41e4) |
+
+Full hashes:
+- register: `0x2c8d882197f2e186a3b553dc36cafbcb5cae7feb0fa03d7493a5719674cfd2d0`
+- confirm: `0x39240bb4d93c5551949e1a4b53d6ad6fbc239d5e94644f37c5146b1de729e366`
+- approve 97 USDC: `0x1f19163d78d28c4cecae74bbd2c20cc963c0f3444717238c62b4a625cb214219`
+- fund: `0xf1b93d2d7a3586b113ed14f3017c8a5f71fdd8ce4a1bcbae4414988b92c28a85`
+- approve 100 USDC: `0xfe906e275c02723521f4974a27ce847678e11bf4c0d9114da2f6c0d00eea31a7`
+- repay: `0x1f9b9fde0edb39c759931b8bbf3cbff1b64ebb4e6e5c778e71aeebe017db41e4`
+
+**Checked on-chain afterwards:**
+- `getReceivable(1)`: status `Repaid` (4), investor = demo funder, fundedAmount = 97 USDC, feeBps = 1000.
+- `idOfHash(seller, hash)` = 1.
+- **USDC movements** (balances before → after):
+
+  | account | before | after | change |
+  |---|---|---|---|
+  | Seller | 1,097.3 | 1,194.3 | +97 (funding) |
+  | Buyer | 900 | 800 | −100 |
+  | Funder | 1,002.7 | 1,005.4 | −97, +99.7 |
+  | **Fee recipient** | 0 | **0.3** | +0.3 (fee, to the separate wallet) |
+
+- The `repay` tx emitted `Repaid` plus two USDC `Transfer`s (99.7 to the funder, 0.3 to the fee recipient).
+- The market holds 0 USDC, and every allowance to the market is back at 0.
+
+Forge's record of this run is in `broadcast/DemoFlow.s.sol/43113/run-latest.json`. To run another lifecycle
+(each run uses a new, timestamped invoice number):
 
 ```powershell
 $env:MARKET_ADDRESS = "0x2526ce29A3f98373b2ee121aE1A899c9F140D8c4"
