@@ -8,7 +8,24 @@ to `hackathon.json`, after the team approves the deploy.
 **Token:** the hackathon DEX USDC `0x4B0a3494DfE605bEDD545c5c16e6282Ad79e562a` ("Test USD Coin", symbol USDC,
 **6 decimals**, read on-chain 2026-12-03). All amounts are in base units: 1 USDC = `1_000_000`.
 
-## ⚠ Changes from the interface the frontend started from
+## ⚠ Scope update, 3 Dec evening: funder allowlist and seller recourse
+
+Re-sync the ABI (`npm run sync-abi`). Your existing calls keep the same signatures, but how they behave has changed:
+
+1. **`fund(id)` reverts with `FunderNotAllowed()` unless the caller is allowlisted.**
+   - Read `isFunderAllowed(address) → bool` and hide or disable the Fund button for wallets that aren't allowlisted. Show a message along the lines of "only licensed funders can fund; demo funders are allowlisted by us".
+   - The check order is: status, then `SelfFunding`, then `FunderNotAllowed`, then `PastDue`.
+2. **`repay(id)` can now also be called by the seller, but only once the status is `Defaulted`** (recourse). The funder is paid exactly as when the buyer repays.
+   - Show a "Repay (recourse)" action to the seller on defaulted receivables.
+   - The seller has to approve `faceAmount` first.
+3. **`repay` by anyone not authorised now reverts with `NotAuthorizedRepayer()` (`0xde836bb7`), not `NotBuyer()`.** That covers a stranger, the funder, or the seller before a default. `NotBuyer()` is now used only by `confirm`. **Update your error mapping.**
+4. **`Repaid`'s indexed address is now named `payer`, not `buyer`.** It's the buyer or, on recourse, the seller. topic0 is unchanged because only the parameter name changed, but decoded args are now `args.payer`.
+5. **New:**
+   - Owner-only `setFunderAllowed(address funder, bool allowed)`.
+   - Event `FunderAllowed(address↑ funder, bool allowed)`.
+   - View `isFunderAllowed(address)`.
+
+## Changes from the interface the frontend started from (first build)
 
 Nothing was removed or renamed. The function signatures are exactly as agreed. What's new:
 
@@ -30,8 +47,8 @@ Nothing was removed or renamed. The function signatures are exactly as agreed. W
 | 1 | `Registered` | seller registered it, waiting for buyer |
 | 2 | `Confirmed` | buyer confirmed the debt, open for funding |
 | 3 | `Funded` | investor paid the seller, waiting for repayment |
-| 4 | `Repaid` | buyer paid; investor and fee recipient paid out |
-| 5 | `Defaulted` | funded, `dueDate + gracePeriod` passed without repayment (no funds moved) |
+| 4 | `Repaid` | buyer (or, after a default, the seller) paid; funder and fee recipient paid out |
+| 5 | `Defaulted` | funded, `dueDate + gracePeriod` passed without repayment (no funds moved). The buyer can still repay, and so can the seller (recourse) |
 
 ## Receivable struct (`getReceivable(id)` return value, in this order)
 
@@ -57,14 +74,16 @@ An unknown id returns a struct of zeros with `status == 0`. It doesn't revert. I
 |---|---|---|---|
 | `register(bytes32 invoiceHash, address buyer, uint256 faceAmount, uint64 dueDate, uint16 discountBps) returns (uint256 id)` | seller | nothing | read the new id from the `Registered` event (or `nextId()` beforehand) |
 | `confirm(uint256 id)` | buyer only | nothing | |
-| `fund(uint256 id)` | anyone except seller/buyer | `price` USDC: investor → seller | `usdc.approve(market, price)` with `price` from `quote(id)` |
-| `repay(uint256 id)` | buyer only | `faceAmount` USDC from buyer: `face − fee` → investor, `fee` → feeRecipient | `usdc.approve(market, faceAmount)` |
+| `fund(uint256 id)` | **allowlisted funders only** (`isFunderAllowed`), never the seller/buyer | `price` USDC: funder → seller | `usdc.approve(market, price)` with `price` from `quote(id)` |
+| `repay(uint256 id)` | buyer (Funded or Defaulted); **seller only when Defaulted** (recourse) | `faceAmount` USDC from the caller: `face − fee` → funder, `fee` → feeRecipient | caller does `usdc.approve(market, faceAmount)` |
 | `markDefaulted(uint256 id)` | anyone | nothing | only after `dueDate + gracePeriod` |
 | `getReceivable(uint256 id) view returns (Receivable)` | | | |
 | `quote(uint256 id) view returns (uint256 price, uint256 fee)` | | | before funding: price to approve, plus the fee at the current rate. After funding: the paid price and the fixed fee. Unknown id returns (0, 0) |
 | `idOfHash(bytes32) view returns (uint256)` | | | 0 means "not registered yet". Use it for a duplicate check in the UI before sending |
 | `nextId() view returns (uint256)` | | | ids run from 1 to `nextId − 1`. Iterate over them to list receivables |
 | `feeBps()`, `feeRecipient()`, `gracePeriod()`, `usdc()`, `owner()` | | | |
+| `isFunderAllowed(address) view returns (bool)` | | | gate the Fund button with this |
+| `setFunderAllowed(address funder, bool allowed)` | owner | nothing | admin: adds or removes a funder; a removed funder is still repaid on what it already funded |
 | `setFeeBps(uint16)` (≤ 2000), `setFeeRecipient(address)` | owner | nothing | admin only, not needed in the UI |
 
 The contract never holds USDC. Approvals go to the market address, and the market moves funds directly between the parties.
@@ -97,10 +116,11 @@ the buyer repays 1,000, the investor gets 997 (profit 27), and the fee recipient
 | `Registered(uint256↑ id, address↑ seller, address↑ buyer, bytes32 invoiceHash, uint256 faceAmount, uint64 dueDate, uint16 discountBps)` | `0xed8deb1970e9f92e361c8e1c3e2de94a2a421b0caae85a2a4a711c19f0cb18a2` |
 | `Confirmed(uint256↑ id, address↑ buyer)` | `0x6f220d98c15dbd07fdc24781b682ea34f92411fc61b83c761dd927afbe02d3fd` |
 | `Funded(uint256↑ id, address↑ investor, uint256 price)` | `0x38c48552690c96ec2872092ac1db6c19fb59f5a8c5b49bbf41ed4886d0ca6926` |
-| `Repaid(uint256↑ id, address↑ buyer, uint256 toInvestor, uint256 fee)` | `0x82f3cd1e351c1cf149e065782737f7cd0d51ef52fdb03157f0490fc9d069ab47` |
+| `Repaid(uint256↑ id, address↑ payer, uint256 toInvestor, uint256 fee)` (payer = buyer, or seller on recourse) | `0x82f3cd1e351c1cf149e065782737f7cd0d51ef52fdb03157f0490fc9d069ab47` |
 | `Defaulted(uint256↑ id, address↑ caller)` | `0x724b99e866949401e1553ae6e0da07c7e24b0308581155730cbe34363752bd3f` |
 | `FeeBpsUpdated(uint16 oldFeeBps, uint16 newFeeBps)` | `0x8d10f5697a370f640ed5d474159aba3cc86e9bc260a5e9d2db875ad992cb1a1f` |
 | `FeeRecipientUpdated(address oldRecipient, address newRecipient)` | `0xaaebcf1bfa00580e41d966056b48521fa9f202645c86d4ddf28113e617c1b1d3` |
+| `FunderAllowed(address↑ funder, bool allowed)` | `0x7044f9ebe549ed63f233c30e4489cd4656ff68afe90ff834e0ce6b85c9d76a2b` |
 
 ## Custom errors (for user-facing messages)
 
@@ -115,7 +135,9 @@ the buyer repays 1,000, the investor gets 997 (profit 27), and the fee recipient
 | `InvalidDiscount()` | `0x997ea360` | discountBps is 0 or above 5000 |
 | `InvalidDueDate()` | `0xa1ff8dcd` | dueDate isn't in the future |
 | `InvalidStatus(uint8 current)` | `0x774f7f12` | wrong state for this action (also unknown id → `current = 0`) |
-| `NotBuyer()` | `0x472e017e` | confirm/repay called by someone other than the buyer |
+| `NotBuyer()` | `0x472e017e` | confirm called by someone other than the buyer |
+| `NotAuthorizedRepayer()` | `0xde836bb7` | repay by anyone but the buyer, or by the seller before a default |
+| `FunderNotAllowed()` | `0x313a3a27` | fund by an address that isn't allowlisted |
 | `SelfFunding()` | `0x3e257723` | seller or buyer tried to fund |
 | `PastDue()` | `0xef749b47` | confirm/fund at or after dueDate |
 | `GracePeriodNotOver()` | `0xd15f73b5` | markDefaulted too early |
@@ -128,7 +150,8 @@ the buyer repays 1,000, the investor gets 997 (profit 27), and the fee recipient
 ## Deploy parameters (defaults in `script/Deploy.s.sol`)
 
 `FEE_BPS = 1000` (10% of yield) · `GRACE_PERIOD = 600` s (demo-friendly: a receivable due in a few minutes
-can be marked defaulted ~10 minutes later) · `OWNER` and `FEE_RECIPIENT` default to the deployer.
+can be marked defaulted ~10 minutes later) · `OWNER` and `FEE_RECIPIENT` default to the deployer ·
+`FUNDERS` (comma-separated addresses) are allowlisted in the same run when the deployer is the owner.
 
 Run from `contracts/`. Forge reads `contracts/.env` (not the repo-root `.env`), and the script takes
 `PRIVATE_KEY` from there, so the key never goes on the command line. `--rpc-url fuji` is the public Fuji RPC
