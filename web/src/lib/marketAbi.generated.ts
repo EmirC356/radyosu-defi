@@ -239,6 +239,25 @@ export const marketAbi = [
   },
   {
     "type": "function",
+    "name": "isFunderAllowed",
+    "inputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "markDefaulted",
     "inputs": [
       {
@@ -400,6 +419,24 @@ export const marketAbi = [
   },
   {
     "type": "function",
+    "name": "setFunderAllowed",
+    "inputs": [
+      {
+        "name": "funder",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "allowed",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
     "name": "transferOwnership",
     "inputs": [
       {
@@ -527,6 +564,25 @@ export const marketAbi = [
   },
   {
     "type": "event",
+    "name": "FunderAllowed",
+    "inputs": [
+      {
+        "name": "funder",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "allowed",
+        "type": "bool",
+        "indexed": false,
+        "internalType": "bool"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
     "name": "OwnershipTransferStarted",
     "inputs": [
       {
@@ -623,7 +679,7 @@ export const marketAbi = [
         "internalType": "uint256"
       },
       {
-        "name": "buyer",
+        "name": "payer",
         "type": "address",
         "indexed": true,
         "internalType": "address"
@@ -666,6 +722,11 @@ export const marketAbi = [
   },
   {
     "type": "error",
+    "name": "FunderNotAllowed",
+    "inputs": []
+  },
+  {
+    "type": "error",
     "name": "GracePeriodNotOver",
     "inputs": []
   },
@@ -689,6 +750,11 @@ export const marketAbi = [
         "internalType": "enum InvoiceMarket.Status"
       }
     ]
+  },
+  {
+    "type": "error",
+    "name": "NotAuthorizedRepayer",
+    "inputs": []
   },
   {
     "type": "error",
