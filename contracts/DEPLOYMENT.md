@@ -26,7 +26,7 @@
 | `owner` | `0x13C9c7C401B226b02b47357eA9c8cE0b75AEC629` (the deployer) |
 | `feeRecipient` | `0x13C9c7C401B226b02b47357eA9c8cE0b75AEC629` (the deployer) |
 | `feeBps` | 1000 (10% of the funder's yield) |
-| `gracePeriod` | 600 seconds (immutable) |
+| `gracePeriod` | 600 seconds (immutable). **Demo value:** it lets a receivable that is due in a few minutes be marked defaulted about 10 minutes later, on stage. A real deployment would use days (e.g. 7–30 days, in line with commercial payment terms). Since it can't be changed, that means a new deployment |
 | allowlisted funders | `0x96657F3f194fA62894744cE9eAE166bDC0E8777a` (demo funder) |
 
 ABI-encoded constructor args (for re-verification):
