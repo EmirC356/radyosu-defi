@@ -1,0 +1,139 @@
+"use client";
+
+import { useQueryClient } from "@tanstack/react-query";
+import { readContract, simulateContract, waitForTransactionReceipt, writeContract } from "@wagmi/core";
+import { useCallback, useState } from "react";
+import { BaseError, UserRejectedRequestError, type Hash, type TransactionReceipt } from "viem";
+import { useConfig, useConnection } from "wagmi";
+import { t } from "@/i18n";
+import { erc20Abi, marketAbi } from "@/lib/abi";
+import { CHAIN, MARKET_ADDRESS, USDC_ADDRESS } from "@/lib/config";
+import { usdc } from "@/lib/format";
+import { announceTx } from "@/components/TxToast";
+
+type MarketWrite =
+  | { functionName: "register"; args: readonly [`0x${string}`, `0x${string}`, bigint, bigint, number] }
+  | { functionName: "confirm" | "fund" | "repay" | "markDefaulted"; args: readonly [bigint] };
+
+export type TxPhase =
+  | "idle"
+  | "checking"
+  | "approve-wallet"
+  | "approve-pending"
+  | "wallet"
+  | "pending"
+  | "confirmed"
+  | "rejected"
+  | "reverted"
+  | "would-revert"
+  | "insufficient"
+  | "error";
+
+export type TxState = {
+  phase: TxPhase;
+  /** Set when the action needs a USDC approve first. */
+  approveAmount?: bigint;
+  approveHash?: Hash;
+  hash?: Hash;
+  message?: string;
+};
+
+const BUSY: TxPhase[] = ["checking", "approve-wallet", "approve-pending", "wallet", "pending"];
+
+function isUserRejection(err: unknown) {
+  if (err instanceof BaseError && err.walk((e) => e instanceof UserRejectedRequestError)) return true;
+  const code = (err as { code?: number })?.code;
+  return code === 4001;
+}
+
+function errMessage(err: unknown) {
+  if (err instanceof BaseError) return err.shortMessage || err.message;
+  return err instanceof Error ? err.message : String(err);
+}
+
+/**
+ * One guided transaction: optional USDC approve (skipped if the allowance is enough),
+ * then a simulated and sent market call, with every state a user can hit.
+ */
+export function useTx() {
+  const config = useConfig();
+  const { address } = useConnection();
+  const queryClient = useQueryClient();
+  const [state, setState] = useState<TxState>({ phase: "idle" });
+
+  const reset = useCallback(() => setState({ phase: "idle" }), []);
+
+  const run = useCallback(
+    async (opts: {
+      call: MarketWrite;
+      /** USDC the market will pull from the sender. */
+      spend?: bigint;
+      onConfirmed?: (receipt: TransactionReceipt) => void;
+    }) => {
+      if (!MARKET_ADDRESS || !address) return;
+      const market = MARKET_ADDRESS;
+      const { spend } = opts;
+      setState({ phase: "checking", approveAmount: spend });
+
+      try {
+        // 1. USDC balance and allowance
+        if (spend && spend > 0n) {
+          const [balance, allowance] = await Promise.all([
+            readContract(config, { address: USDC_ADDRESS, abi: erc20Abi, functionName: "balanceOf", args: [address], chainId: CHAIN.id }),
+            readContract(config, { address: USDC_ADDRESS, abi: erc20Abi, functionName: "allowance", args: [address, market], chainId: CHAIN.id }),
+          ]);
+          if (balance < spend) {
+            setState({ phase: "insufficient", approveAmount: spend, message: t.tx.insufficient(usdc(spend), usdc(balance)) });
+            return;
+          }
+          if (allowance < spend) {
+            setState({ phase: "approve-wallet", approveAmount: spend });
+            const approveHash = await writeContract(config, {
+              address: USDC_ADDRESS,
+              abi: erc20Abi,
+              functionName: "approve",
+              args: [market, spend],
+              chainId: CHAIN.id,
+            });
+            setState({ phase: "approve-pending", approveAmount: spend, approveHash });
+            const r = await waitForTransactionReceipt(config, { hash: approveHash, chainId: CHAIN.id });
+            if (r.status !== "success") {
+              setState({ phase: "reverted", approveAmount: spend, approveHash, hash: approveHash });
+              return;
+            }
+          }
+        }
+
+        // 2. Dry run, so a call that would fail never reaches the wallet
+        // (The call is a union of market functions; the cast keeps wagmi's generics out of the way.)
+        const params = { address: market, abi: marketAbi, account: address, chainId: CHAIN.id, ...opts.call } as never;
+        try {
+          await simulateContract(config, params);
+        } catch (err) {
+          setState((s) => ({ ...s, phase: "would-revert", message: errMessage(err) }));
+          return;
+        }
+
+        // 3. Send and wait
+        setState((s) => ({ ...s, phase: "wallet" }));
+        const hash: Hash = await writeContract(config, params);
+        setState((s) => ({ ...s, phase: "pending", hash }));
+        const receipt = await waitForTransactionReceipt(config, { hash, chainId: CHAIN.id });
+        if (receipt.status !== "success") {
+          setState((s) => ({ ...s, phase: "reverted", hash }));
+          return;
+        }
+        setState((s) => ({ ...s, phase: "confirmed", hash }));
+        announceTx(hash);
+        opts.onConfirmed?.(receipt);
+        await queryClient.invalidateQueries();
+      } catch (err) {
+        if (isUserRejection(err)) setState((s) => ({ ...s, phase: "rejected" }));
+        else setState((s) => ({ ...s, phase: "error", message: errMessage(err) }));
+      }
+    },
+    [address, config, queryClient],
+  );
+
+  return { state, run, reset, busy: BUSY.includes(state.phase) };
+}
