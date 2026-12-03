@@ -156,20 +156,43 @@ indexer, AI model calls, other protocols.
 
 ```mermaid
 flowchart LR
-    User([User]) --> Frontend[TODO: Frontend]
-    Frontend --> Wallet[TODO: Wallet]
-    Wallet --> Contracts[(TODO: Contracts on Fuji / L1)]
-    Contracts --> Oracle[TODO: Oracle / price feed]
-    Frontend --> Backend[TODO: Backend / indexer, if any]
+    User(["User: seller, buyer or funder"]) --> Web["Web app (Next.js)"]
+    Web --> Wallet["Browser wallet (injected)"]
+    Wallet -->|register, confirm, approve, fund, repay| Market[("InvoiceMarket on Fuji")]
+    Web -->|reads over the Fuji RPC| Market
+    Web -->|one-wallet path| Api["/api/demo route handlers (server)"]
+    Api -->|team demo buyer and funder wallets| Market
+    Market -->|transferFrom between the parties| USDC[("Test USDC, hackathon DEX token")]
+    Web -->|event logs for the timeline| Routescan["Routescan log API"]
 ```
+
+There is no oracle and no indexer of our own.
 
 **Components**
 
 | Component | Responsibility | Tech |
 |---|---|---|
-| TODO | TODO | TODO |
+| `InvoiceMarket` (`contracts/src/InvoiceMarket.sol`) | Receivable state machine; moves USDC directly between the parties on `fund` and `repay` and never holds it; funder allowlist; fee | Solidity 0.8.28, Foundry, OpenZeppelin Contracts 5.7.0 |
+| Web app (`web/`) | Turkish UI: home with the one-wallet path, seller page (`/isletme`), buyer page (`/alici`), funder page (`/fonlayan`), receivable page (`/fatura`). Reads receivables over the Fuji RPC; sends transactions from the user's wallet (exact USDC approval, then simulate, then send) | Next.js 16, React 19, wagmi 3, viem 2, TanStack Query 5, Tailwind CSS 4 |
+| Demo route handlers (`web/src/app/api/demo`) | Server-side stand-ins for the buyer firm and the funder in the one-wallet path: sign `confirm`, `fund` or `repay` with the team's demo wallets | Next.js route handlers, viem |
+| Timeline | Finds the transaction of each step of a receivable from its event logs | Routescan's Etherscan-compatible log API |
+| Test USDC | Settlement token (not ours) | ERC-20 on Fuji, 6 decimals |
 
-**Key flows:** TODO: walk through the most important transaction end to end, e.g. "When the user deposits, the vault reads the price from X, mints shares and …"
+**Key flows:**
+
+*Contract states.* A receivable moves `Registered → Confirmed → Funded → Repaid`:
+
+1. `register`: the seller records the invoice hash, the buyer's address, the face amount, the due date and the discount. No funds move.
+2. `confirm`: only the buyer, before the due date. No funds move.
+3. `fund`: an allowlisted funder that is neither the seller nor the buyer, before the due date, pays `price = face − discount`, which goes straight to the seller in the same transaction.
+4. `repay`: the buyer pays the face amount; `face − fee` goes to the funder and the fee to the fee recipient.
+
+If a funded receivable is still unpaid at `dueDate + gracePeriod`, anyone can call `markDefaulted` (no funds move). A `Defaulted` receivable can still be repaid by the buyer, or by the seller (recourse); either way it ends `Repaid`. Receivables that are never confirmed or funded stay as they are after the due date; there is no cancel.
+
+*Two demo paths in the web app.*
+
+1. **Three wallet accounts.** The user plays all three roles with three accounts in one browser wallet, switching accounts between the seller, buyer and funder pages. The contract refuses self-confirmation and self-funding, so the roles must be different accounts. Every step is signed in the user's wallet and needs test AVAX and test USDC; the funding account must be on the funder allowlist.
+2. **One wallet, simulated counterparties.** The user registers an invoice as the seller with the demo buyer's address, then, on the receivable's page, triggers the buyer's confirmation, the funding and the buyer's repayment one by one. `POST /api/demo/{confirm|fund|repay}` signs each step with the team's demo buyer or demo funder wallet (server-only keys). Each is a real Fuji transaction, tagged "simüle" in the UI. The server acts only on receivables whose buyer is the demo buyer and whose face amount is within a cap (20 USDC by default), re-checks the status, due date and allowlist on-chain, approves the exact USDC amount, simulates before sending, rejects requests from other origins (requests without an Origin header are let through), and rate-limits per IP and globally.
 
 **Design decisions:** TODO: the two or three choices that shaped the system and why you made them.
 
@@ -267,12 +290,28 @@ Nothing reads a `.env` in the repo root. The root `.env.example` lists every var
 ## 12. Project structure
 
 ```text
-TODO: a short tree of the important folders and files, e.g.
 .
-├── contracts/      Solidity contracts, tests and deploy scripts
-├── app/            frontend
-├── hackathon.json  facts for the jury and the judge tool
-└── docs/           diagrams and screenshots
+├── contracts/                 Foundry project
+│   ├── src/                   InvoiceMarket.sol
+│   ├── test/                  InvoiceMarket.t.sol, mocks/ (MockUSDC, ReentrantToken)
+│   ├── script/                Deploy.s.sol, DemoFlow.s.sol
+│   ├── abi/                   exported ABI for the web app
+│   ├── lib/                   vendored OpenZeppelin Contracts and forge-std
+│   ├── broadcast/             forge records of the Fuji deploy and demo run
+│   ├── DEPLOYMENT.md          deployment and demo-transaction record
+│   ├── INTERFACE.md           contract interface for the frontend
+│   └── RISKS.md               risk notes behind section 8.1
+├── web/                       Next.js app
+│   ├── src/app/               pages (/, /isletme, /alici, /fonlayan, /fatura) and api/demo
+│   ├── src/components/        UI components
+│   ├── src/hooks/             transaction, receivable and demo hooks
+│   ├── src/lib/               chain config, ABI, receivable math, server-side demo logic
+│   ├── src/i18n/              Turkish strings
+│   └── scripts/sync-abi.mjs   copies contracts/abi into the app
+├── scripts/check-submission.mjs   the template's submission check
+├── docs/                      the template's guide and examples
+├── hackathon.json             facts for the jury and the judge tool
+└── .env.example               every environment variable name, grouped by file
 ```
 
 ## 13. What works, what does not
