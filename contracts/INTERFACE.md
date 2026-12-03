@@ -69,6 +69,11 @@ An unknown id returns a struct of zeros with `status == 0`. It doesn't revert. I
 
 The contract never holds USDC. Approvals go to the market address, and the market moves funds directly between the parties.
 
+**⚠ The buyer's confirm screen must show the `seller` address prominently, not only the invoice hash.**
+Anyone can copy a pending `register` (same hash, buyer and amount) with themselves as seller. A buyer who
+confirms that copy lets an investor's USDC go to the copier. The buyer must check that the seller is the
+company they actually owe (see `RISKS.md`, Front-running row).
+
 ### Math (for display; all floor division)
 
 ```
@@ -124,3 +129,12 @@ the buyer repays 1,000, the investor gets 997 (profit 27), and the fee recipient
 
 `FEE_BPS = 1000` (10% of yield) · `GRACE_PERIOD = 600` s (demo-friendly: a receivable due in a few minutes
 can be marked defaulted ~10 minutes later) · `OWNER` and `FEE_RECIPIENT` default to the deployer.
+
+Run from `contracts/`. Forge reads `contracts/.env` (not the repo-root `.env`), and the script takes
+`PRIVATE_KEY` from there, so the key never goes on the command line. `--rpc-url fuji` is the public Fuji RPC
+set in `foundry.toml`.
+
+```powershell
+forge script script/Deploy.s.sol --rpc-url fuji
+```
+(that line is a dry run; add `--broadcast` only with the team's explicit OK)
