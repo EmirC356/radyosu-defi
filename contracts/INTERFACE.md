@@ -27,11 +27,15 @@ Re-sync the ABI (`npm run sync-abi`). Your existing calls keep the same signatur
 
 ## ⚠ Pre-deploy changes, 3 Dec night
 
-1. **`FeeRecipientUpdated`'s two addresses are now indexed** (Slither fix). topic0 is unchanged, but the log layout and the ABI changed. Re-sync the ABI.
-2. **Invoice hashes:** the contract deduplicates on the raw `bytes32` and can't check the seller salt, so a pending hash can still be copied, and a guessable invoice number can be squatted (`RISKS.md`, front-running row). For the web app:
-   - The file path (`hashFile`) isn't salted with the seller yet. Salt it the same way as the invoice number, e.g. `keccak256(abi.encodePacked(seller, sha256(file)))`.
-   - On the buyer's confirm screen, let the buyer enter the invoice number or drop the file. Recompute the hash with the **on-chain `seller`**, and warn loudly if it doesn't match `invoiceHash`.
-   - In the seller form, if `idOfHash` returns an id whose `seller` isn't the connected wallet, say "someone else registered this hash" rather than "already registered".
+1. **⚠ BREAKING: `idOfHash` now takes the seller: `idOfHash(address seller, bytes32 invoiceHash) → uint256`** (selector `0xea3a4d5a`; the old `idOfHash(bytes32)` is gone).
+   - The duplicate check is per seller. `register` reverts with `DuplicateHash(existingId)` only when **the same seller** registered that hash before.
+   - Someone who copies a seller's hash (from the mempool, or by guessing an invoice number) only fills their own slot, so they can't block the seller.
+   - **Web:** the seller form's pre-send check must call `idOfHash(connectedAddress, invoiceHash)`. The `DuplicateHash` message can stay as it is, since it now always means "you already registered this invoice".
+2. **`FeeRecipientUpdated`'s two addresses are now indexed** (Slither fix). topic0 is unchanged, but the log layout and the ABI changed.
+3. **Re-sync the ABI** (`npm run sync-abi`) for both changes.
+4. **A copied hash can still sit next to the real receivable**, with the copier as `seller` (`RISKS.md`, front-running row). The buyer must not confirm it. For the web app:
+   - On the buyer's confirm screen, show `seller` prominently. Let the buyer enter the invoice number or drop the file, recompute the hash with the **on-chain `seller`**, and warn loudly if it doesn't match `invoiceHash`.
+   - The file path (`hashFile`) isn't salted with the seller yet. Salt it the same way as the invoice number, e.g. `keccak256(abi.encodePacked(seller, sha256(file)))`, so that check also works for files.
 
 ## Changes from the interface the frontend started from (first build)
 
@@ -87,7 +91,7 @@ An unknown id returns a struct of zeros with `status == 0`. It doesn't revert. I
 | `markDefaulted(uint256 id)` | anyone | nothing | only after `dueDate + gracePeriod` |
 | `getReceivable(uint256 id) view returns (Receivable)` | | | |
 | `quote(uint256 id) view returns (uint256 price, uint256 fee)` | | | before funding: price to approve, plus the fee at the current rate. After funding: the paid price and the fixed fee. Unknown id returns (0, 0) |
-| `idOfHash(bytes32) view returns (uint256)` | | | 0 means "not registered yet". Use it for a duplicate check in the UI before sending |
+| `idOfHash(address seller, bytes32 invoiceHash) view returns (uint256)` | | | 0 means "this seller hasn't registered this hash". Call it with the connected wallet as `seller` for the duplicate check before sending |
 | `nextId() view returns (uint256)` | | | ids run from 1 to `nextId − 1`. Iterate over them to list receivables |
 | `feeBps()`, `feeRecipient()`, `gracePeriod()`, `usdc()`, `owner()` | | | |
 | `isFunderAllowed(address) view returns (bool)` | | | gate the Fund button with this |
@@ -135,7 +139,7 @@ the buyer repays 1,000, the investor gets 997 (profit 27), and the fee recipient
 | error | selector | when |
 |---|---|---|
 | `ZeroHash()` | `0xf1ae58d5` | register with `invoiceHash == 0` |
-| `DuplicateHash(uint256 existingId)` | `0xc9aaeec2` | hash already registered |
+| `DuplicateHash(uint256 existingId)` | `0xc9aaeec2` | the caller already registered this hash (per seller) |
 | `ZeroAddress()` | `0xd92e233d` | buyer (or an admin address) is zero |
 | `SellerIsBuyer()` | `0x8a392883` | register with buyer == caller |
 | `ZeroAmount()` | `0x1f2a2005` | faceAmount == 0 |
