@@ -76,7 +76,7 @@ contract InvoiceMarket is Ownable2Step, ReentrancyGuard {
     event Repaid(uint256 indexed id, address indexed payer, uint256 toInvestor, uint256 fee);
     event Defaulted(uint256 indexed id, address indexed caller);
     event FeeBpsUpdated(uint16 oldFeeBps, uint16 newFeeBps);
-    event FeeRecipientUpdated(address oldRecipient, address newRecipient);
+    event FeeRecipientUpdated(address indexed oldRecipient, address indexed newRecipient);
     event FunderAllowed(address indexed funder, bool allowed);
 
     error ZeroAddress();

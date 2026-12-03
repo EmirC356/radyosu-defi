@@ -48,6 +48,8 @@ contract InvoiceMarketTest is Test {
     event Repaid(uint256 indexed id, address indexed payer, uint256 toInvestor, uint256 fee);
     event FunderAllowed(address indexed funder, bool allowed);
     event Defaulted(uint256 indexed id, address indexed caller);
+    event FeeBpsUpdated(uint16 oldFeeBps, uint16 newFeeBps);
+    event FeeRecipientUpdated(address indexed oldRecipient, address indexed newRecipient);
 
     function setUp() public {
         vm.warp(1_796_000_000); // a realistic Dec-2026 timestamp
@@ -798,6 +800,8 @@ contract InvoiceMarketTest is Test {
     // ------------------------------------------------------------------ admin
 
     function test_admin_setFeeBps() public {
+        vm.expectEmit(address(market));
+        emit FeeBpsUpdated(FEE_BPS, 500);
         vm.prank(owner);
         market.setFeeBps(500);
         assertEq(market.feeBps(), 500);
@@ -813,6 +817,8 @@ contract InvoiceMarketTest is Test {
     }
 
     function test_admin_setFeeRecipient() public {
+        vm.expectEmit(address(market));
+        emit FeeRecipientUpdated(treasury, stranger);
         vm.prank(owner);
         market.setFeeRecipient(stranger);
         assertEq(market.feeRecipient(), stranger);
