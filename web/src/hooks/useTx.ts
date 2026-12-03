@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { readContract, simulateContract, waitForTransactionReceipt, writeContract } from "@wagmi/core";
 import { useCallback, useState } from "react";
-import { BaseError, UserRejectedRequestError, type Hash, type TransactionReceipt } from "viem";
+import { BaseError, ContractFunctionRevertedError, UserRejectedRequestError, type Hash, type TransactionReceipt } from "viem";
 import { useConfig, useConnection } from "wagmi";
 import { t } from "@/i18n";
 import { erc20Abi, marketAbi } from "@/lib/abi";
@@ -46,8 +46,15 @@ function isUserRejection(err: unknown) {
   return code === 4001;
 }
 
+/** Custom contract errors become a sentence from the strings file; anything else keeps viem's short message. */
 function errMessage(err: unknown) {
-  if (err instanceof BaseError) return err.shortMessage || err.message;
+  if (err instanceof BaseError) {
+    const revert = err.walk((e) => e instanceof ContractFunctionRevertedError) as ContractFunctionRevertedError | null;
+    const name = revert?.data?.errorName;
+    const known = name ? t.contractErrors[name as keyof typeof t.contractErrors] : undefined;
+    if (known) return typeof known === "function" ? known(String(revert?.data?.args?.[0] ?? "")) : known;
+    return err.shortMessage || err.message;
+  }
   return err instanceof Error ? err.message : String(err);
 }
 
@@ -66,16 +73,21 @@ export function useTx() {
   const run = useCallback(
     async (opts: {
       call: MarketWrite;
-      /** USDC the market will pull from the sender. */
-      spend?: bigint;
+      /** USDC the market will pull from the sender; "quote" reads the funding price from quote(id). */
+      spend?: bigint | "quote";
       onConfirmed?: (receipt: TransactionReceipt) => void;
     }) => {
       if (!MARKET_ADDRESS || !address) return;
       const market = MARKET_ADDRESS;
-      const { spend } = opts;
-      setState({ phase: "checking", approveAmount: spend });
+      setState({ phase: "checking" });
 
       try {
+        const spend =
+          opts.spend === "quote"
+            ? (await readContract(config, { address: market, abi: marketAbi, functionName: "quote", args: [opts.call.args[0] as bigint], chainId: CHAIN.id }))[0]
+            : opts.spend;
+        setState({ phase: "checking", approveAmount: spend });
+
         // 1. USDC balance and allowance
         if (spend && spend > 0n) {
           const [balance, allowance] = await Promise.all([

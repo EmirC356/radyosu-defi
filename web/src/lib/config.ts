@@ -30,3 +30,10 @@ export const LOGS_API = "https://api.routescan.io/v2/network/testnet/evm/43113/e
 /** Optional: block the market was deployed in, so log queries start there. */
 const rawDeployBlock = process.env.NEXT_PUBLIC_MARKET_DEPLOY_BLOCK?.trim() ?? "";
 export const MARKET_DEPLOY_BLOCK = /^\d+$/.test(rawDeployBlock) ? Number(rawDeployBlock) : 0;
+
+/**
+ * Optional: the team-controlled wallet that plays the buyer firm in the demo (simulated role).
+ * When set, the seller form offers it as a one-click buyer address.
+ */
+const rawDemoBuyer = process.env.NEXT_PUBLIC_DEMO_BUYER?.trim() ?? "";
+export const DEMO_BUYER: Address | null = isAddress(rawDemoBuyer) ? (rawDemoBuyer as Address) : null;
