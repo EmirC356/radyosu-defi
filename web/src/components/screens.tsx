@@ -105,6 +105,10 @@ export function InvestorScreen() {
   return (
     <Gate needsWallet={false}>
       <Notice tone="warning">{t.investor.risk}</Notice>
+      <div className="space-y-2">
+        <SimulatedBadge note={t.simulated.kyc} />
+        <SimulatedBadge note={t.simulated.usdc} />
+      </div>
       <ReceivableList
         title={t.investor.available}
         empty={t.investor.empty}

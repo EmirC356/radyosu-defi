@@ -5,8 +5,8 @@ import type { ReactNode } from "react";
 import { useConnection } from "wagmi";
 import { t } from "@/i18n";
 import type { EventName } from "@/lib/abi";
-import { bpsToPercent, dateFromSec, daysUntil, percent, shortAddr, usdc } from "@/lib/format";
-import { annualised, economics, effectiveFeeBps, returnRate, sameAddress, type Receivable } from "@/lib/receivable";
+import { bpsToPercent, dateFromSec, daysUntil, percent, ratePct, shortAddr, usdc } from "@/lib/format";
+import { annualised, discountTerms, economics, effectiveFeeBps, returnRate, sameAddress, type Receivable } from "@/lib/receivable";
 import { saveTx } from "@/lib/txlog";
 import { useMarketParams } from "@/hooks/useReceivables";
 import { useTx } from "@/hooks/useTx";
@@ -35,6 +35,12 @@ export function Party({ label, address }: { label: string; address: string }) {
       }
     />
   );
+}
+
+/** "60 gün vade · aylık ≈ %2,63": shown next to every discount. */
+export function termsText(r: Parameters<typeof discountTerms>[0]) {
+  const { days, monthly } = discountTerms(r);
+  return t.receivable.terms(days, ratePct(monthly));
 }
 
 /** Price, fee and investor profit for a receivable, using the fee fixed at funding or the current one. */
@@ -76,7 +82,11 @@ export function ReceivableRow({
         <Stat label={t.receivable.due} value={dateFromSec(r.dueDate)} sub={t.receivable.daysLeft(daysUntil(r.dueDate))} />
         {investorView ? (
           <>
-            <Stat label={t.receivable.price} value={usdc(e.price)} sub={`${t.receivable.discount} ${bpsToPercent(r.discountBps)}`} />
+            <Stat
+              label={t.receivable.price}
+              value={usdc(e.price)}
+              sub={`${t.receivable.discount} ${bpsToPercent(r.discountBps)} · ${termsText(r)}`}
+            />
             <Stat
               label={t.receivable.return}
               value={e.loaded ? `${usdc(e.profit)} (${percent(e.rate)})` : "…"}
@@ -85,7 +95,11 @@ export function ReceivableRow({
           </>
         ) : (
           <>
-            <Stat label={t.receivable.discount} value={bpsToPercent(r.discountBps)} sub={`${t.receivable.price}: ${usdc(e.price)}`} />
+            <Stat
+              label={t.receivable.discount}
+              value={bpsToPercent(r.discountBps)}
+              sub={`${termsText(r)} · ${t.receivable.price}: ${usdc(e.price)}`}
+            />
             {buyerView ? <Party label={t.receivable.seller} address={r.seller} /> : <Party label={t.receivable.buyer} address={r.buyer} />}
           </>
         )}

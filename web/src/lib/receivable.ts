@@ -77,3 +77,20 @@ export const canMarkDefaulted = (r: Receivable, gracePeriod: bigint) =>
 
 export const sameAddress = (a?: string | null, b?: string | null) =>
   !!a && !!b && a.toLowerCase() === b.toLowerCase();
+
+/**
+ * Term and implied monthly cost of the discount: discount / price, spread over the term,
+ * scaled to 30 days (simple, not compounded). The term runs from funding (or from now, if
+ * not funded yet) to the due date.
+ */
+export function discountTerms(
+  r: Pick<Receivable, "faceAmount" | "discountBps" | "dueDate"> & { fundedAt?: bigint },
+  nowSec = Math.floor(Date.now() / 1000),
+) {
+  const start = r.fundedAt && r.fundedAt > 0n ? Number(r.fundedAt) : nowSec;
+  const days = Math.max(1, Math.ceil((Number(r.dueDate) - start) / 86_400));
+  const discount = (r.faceAmount * BigInt(r.discountBps)) / BPS;
+  const price = r.faceAmount - discount;
+  const monthly = price > 0n ? (Number(discount) / Number(price)) * (30 / days) : 0;
+  return { days, monthly };
+}

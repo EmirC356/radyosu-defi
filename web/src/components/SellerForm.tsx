@@ -11,6 +11,7 @@ import { shortHash, usdc } from "@/lib/format";
 import { economics, sameAddress } from "@/lib/receivable";
 import { saveTx } from "@/lib/txlog";
 import { useTx } from "@/hooks/useTx";
+import { termsText } from "./Receivable";
 import { TxStatus } from "./TxStatus";
 import { Button, Card, Field, H2, inputCls, SimulatedBadge } from "./ui";
 
@@ -143,7 +144,7 @@ export function SellerForm() {
         <Field
           label={t.seller.discount}
           error={show("discount")}
-          help={parsed.face && parsed.bps !== null ? t.seller.discountHelp(discount, usdc(economics({ faceAmount: parsed.face, discountBps: parsed.bps }, 0).price)) : undefined}
+          help={parsed.face && parsed.bps !== null ? `${t.seller.discountHelp(discount, usdc(economics({ faceAmount: parsed.face, discountBps: parsed.bps }, 0).price))}${parsed.dueSec ? ` ${termsText({ faceAmount: parsed.face, discountBps: parsed.bps, dueDate: BigInt(parsed.dueSec) })}.` : ""}` : undefined}
         >
           <input className={inputCls} inputMode="decimal" value={discount} onChange={(e) => setDiscount(e.target.value)} />
         </Field>
@@ -181,6 +182,7 @@ export function SellerForm() {
             </p>
           )}
           <SimulatedBadge note={t.simulated.invoice} />
+          <SimulatedBadge note={t.simulated.usdc} />
         </div>
 
         <div className="sm:col-span-2">

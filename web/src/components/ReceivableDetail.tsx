@@ -12,7 +12,7 @@ import { bpsToPercent, dateFromSec, daysUntil, percent, usdc } from "@/lib/forma
 import { canMarkDefaulted, isPastDue, sameAddress, Status, type Receivable } from "@/lib/receivable";
 import { loadTx } from "@/lib/txlog";
 import { useMarketParams, useReceivable } from "@/hooks/useReceivables";
-import { ActionButton, Party, Stat, useEconomics } from "./Receivable";
+import { ActionButton, Party, Stat, termsText, useEconomics } from "./Receivable";
 import { Card, H1, H2, Notice, SimulatedBadge, StatusBadge } from "./ui";
 import { Gate, useOnFuji } from "./Wallet";
 import { SellerCheck } from "./screens";
@@ -162,7 +162,7 @@ function DetailBody({ r }: { r: Receivable }) {
             <Stat
               label={t.receivable.price}
               value={usdc(r.status >= Status.Funded ? r.fundedAmount : e.price)}
-              sub={`${t.receivable.discount} ${bpsToPercent(r.discountBps)}`}
+              sub={`${t.receivable.discount} ${bpsToPercent(r.discountBps)} · ${termsText(r)}`}
             />
             <Stat label={t.receivable.due} value={dateFromSec(r.dueDate)} sub={t.receivable.daysLeft(daysUntil(r.dueDate))} />
             <Stat
@@ -180,6 +180,7 @@ function DetailBody({ r }: { r: Receivable }) {
           <div className="space-y-2">
             <SimulatedBadge note={t.simulated.invoice} />
             <SimulatedBadge note={t.simulated.buyer} />
+            <SimulatedBadge note={t.simulated.usdc} />
           </div>
         </Card>
         <Card>
