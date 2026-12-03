@@ -74,5 +74,5 @@
     "Demo counterparties: team-run server wallets act as the demo buyer and the demo funder in the one-wallet demo path; their transactions are real Fuji transactions.",
     "Grace period: 600 seconds is a demo value so a default can be shown on stage; a real deployment would use days."
   ],
-  "aiTools": "TODO: which AI tools you used and what for, or None"
+  "aiTools": "Claude Code: wrote the InvoiceMarket contract, its Foundry tests and the Next.js web app under Emir Ceylan's direction, and filled in README.md and hackathon.json from the repo's files and on-chain records."
 }

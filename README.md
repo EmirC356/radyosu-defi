@@ -108,9 +108,13 @@ An idea you had earlier is fine. Open-source libraries, frameworks and
 starter kits are fine; list them. AI use is unlimited; say how you used it.
 -->
 
-- **First commit of the project:** TODO: date and time, with timezone (after kickoff)
-- **Open-source libraries / starter kits:** TODO: name and link, e.g. OpenZeppelin, `forge init`, `create-next-app`. Or "None".
-- **How you used AI:** TODO: which tools (e.g. Claude Code with the Avalanche MCP server, Cursor, Codex) and what for (contracts, tests, frontend, docs, debugging).
+- **First commit of the project:** 2026-12-03 20:55:22 +03:00 (Istanbul), 17:55:22 UTC: `3e82dbf`, "web: scaffold Next.js 16 app". The three earlier commits (30 Nov 2026) are the template's own, inherited through the fork.
+- **Open-source libraries / starter kits:**
+  - Starter: the [DeFi Hackathon template](https://github.com/Zireaelst/defi-hackathon-template) (this repo is a fork of it).
+  - Contracts (vendored in `contracts/lib`): [OpenZeppelin Contracts](https://github.com/OpenZeppelin/openzeppelin-contracts) 5.7.0 (`IERC20`, `SafeERC20`, `ReentrancyGuard`, `Ownable`, `Ownable2Step`) and [forge-std](https://github.com/foundry-rs/forge-std) 1.17.0 (tests and scripts), built and tested with [Foundry](https://github.com/foundry-rs/foundry).
+  - Web app (versions from `web/package-lock.json`): [Next.js](https://github.com/vercel/next.js) 16.5.0, scaffolded with `create-next-app`; [React](https://github.com/facebook/react) 19.3.1; [wagmi](https://github.com/wevm/wagmi) 3.7.12; [viem](https://github.com/wevm/viem) 2.58.8; [TanStack Query](https://github.com/TanStack/query) 5.108.4; [Tailwind CSS](https://github.com/tailwindlabs/tailwindcss) 4.3.3; TypeScript 5.9.3; ESLint 10.16.0 with `eslint-config-next` 16.5.0.
+  - External service: the web app depends on Routescan's Etherscan-compatible log API (`https://api.routescan.io/v2/network/testnet/evm/43113/etherscan/api`, the backend of Snowtrace) to find the transaction of each receivable step for its timeline, because the public Fuji RPC limits `eth_getLogs` to 100 blocks. It also uses the public Fuji RPC and links to Snowtrace.
+- **How you used AI:** Claude Code wrote the contract, the tests and the web app under Emir Ceylan's direction. Claude Code also filled in this README and `hackathon.json` from the repo's files and on-chain records.
 
 ---
 
