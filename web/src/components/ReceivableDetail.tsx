@@ -58,10 +58,17 @@ function Timeline({ r }: { r: Receivable }) {
         const fromLogs = logs.data?.[step];
         const hash = fromLogs?.hash ?? local[step];
         const bad = step === "Defaulted";
-        // Who acted: from the event's indexed address (Repaid: args.payer), else from the struct.
+        // Who acted: from the decoded event (Repaid: args.payer), else from the struct where that is certain.
+        // Repaid without a log is only surely the buyer before the due date (seller recourse needs a default).
         const actor =
           fromLogs?.actor ??
-          (step === "Confirmed" ? r.buyer : step === "Funded" && done ? r.investor : step === "Repaid" && done ? r.buyer : null);
+          (step === "Confirmed"
+            ? r.buyer
+            : step === "Funded" && done
+              ? r.investor
+              : step === "Repaid" && done && !defaulted && !isPastDue(r)
+                ? r.buyer
+                : null);
         const simulated =
           done && !!demo?.configured && (step === "Confirmed" || step === "Funded" || step === "Repaid") &&
           (sameAddress(actor, demo.buyer) || sameAddress(actor, demo.funder));
