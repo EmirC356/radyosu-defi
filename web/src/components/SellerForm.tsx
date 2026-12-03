@@ -1,0 +1,182 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { bytesToHex, isAddress, keccak256, parseUnits, toBytes, toEventSelector, type Hex, type TransactionReceipt } from "viem";
+import { useConnection } from "wagmi";
+import { t } from "@/i18n";
+import { marketAbi } from "@/lib/abi";
+import { MARKET_ADDRESS, USDC_DECIMALS } from "@/lib/config";
+import { shortHash, usdc } from "@/lib/format";
+import { fundPrice } from "@/lib/receivable";
+import { saveTx } from "@/lib/txlog";
+import { useTx } from "@/hooks/useTx";
+import { TxStatus } from "./TxStatus";
+import { Button, Card, Field, H2, inputCls, SimulatedBadge } from "./ui";
+
+const registeredSelector = toEventSelector(marketAbi.find((x) => x.type === "event" && x.name === "Registered")! as never);
+
+/** The new id, from the Registered event in the receipt (assumption A3: id is the first indexed arg). */
+function idFromReceipt(receipt: TransactionReceipt): bigint | null {
+  const logs = receipt.logs.filter((l) => l.address.toLowerCase() === MARKET_ADDRESS?.toLowerCase() && l.topics[1]);
+  const log = logs.find((l) => l.topics[0]?.toLowerCase() === registeredSelector.toLowerCase()) ?? logs[0];
+  return log?.topics[1] ? BigInt(log.topics[1]) : null;
+}
+
+/** SHA-256 of the file, computed in the browser. The file is never uploaded. */
+async function hashFile(file: File): Promise<Hex> {
+  const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+  return bytesToHex(new Uint8Array(digest));
+}
+
+const hashNumber = (n: string): Hex => keccak256(toBytes(n.trim().toUpperCase()));
+
+function defaultDue() {
+  const d = new Date(Date.now() + 60 * 86_400_000);
+  return d.toISOString().slice(0, 10);
+}
+const todayIso = () => new Date().toISOString().slice(0, 10);
+
+export function SellerForm() {
+  const { address } = useConnection();
+  const { state, run, reset, busy } = useTx();
+
+  const [today] = useState(todayIso);
+  const [amount, setAmount] = useState("100");
+  const [due, setDue] = useState(defaultDue);
+  const [buyer, setBuyer] = useState("");
+  const [discount, setDiscount] = useState("5");
+  const [invoiceNo, setInvoiceNo] = useState("");
+  const [fileHash, setFileHash] = useState<Hex | null>(null);
+  const [fileName, setFileName] = useState("");
+  const [hashing, setHashing] = useState(false);
+  const [tried, setTried] = useState(false);
+  const [newId, setNewId] = useState<bigint | null>(null);
+
+  const invoiceHash = fileHash ?? (invoiceNo.trim() ? hashNumber(invoiceNo) : null);
+
+  const parsed = useMemo(() => {
+    let face: bigint | null = null;
+    try {
+      face = parseUnits(amount.replace(",", ".").trim() as `${number}`, USDC_DECIMALS);
+    } catch {
+      face = null;
+    }
+    // Due at the end of that day, Istanbul time; today or later.
+    const dueSec = due && due >= today ? Math.floor(new Date(`${due}T23:59:59+03:00`).getTime() / 1000) : NaN;
+    const pct = Number(discount.replace(",", "."));
+    const bps = Math.round(pct * 100);
+    return {
+      face: face && face > 0n ? face : null,
+      dueSec: Number.isFinite(dueSec) ? dueSec : null,
+      bps: Number.isFinite(pct) && pct >= 0 && pct <= 50 ? bps : null,
+      buyerOk: isAddress(buyer.trim()),
+    };
+  }, [amount, due, discount, buyer, today]);
+
+  const errors = {
+    amount: !parsed.face ? t.seller.errors.amount : undefined,
+    dueDate: !parsed.dueSec ? t.seller.errors.dueDate : undefined,
+    buyer: !parsed.buyerOk ? t.seller.errors.buyer : undefined,
+    discount: parsed.bps === null ? t.seller.errors.discount : undefined,
+    invoice: !invoiceHash ? t.seller.errors.invoice : undefined,
+  };
+  const valid = !Object.values(errors).some(Boolean);
+
+  async function onFile(f: File | undefined) {
+    setFileHash(null);
+    setFileName(f?.name ?? "");
+    if (!f) return;
+    setHashing(true);
+    try {
+      setFileHash(await hashFile(f));
+    } finally {
+      setHashing(false);
+    }
+  }
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setTried(true);
+    if (!valid || !invoiceHash) return;
+    setNewId(null);
+    run({
+      call: {
+        functionName: "register",
+        args: [invoiceHash, buyer.trim() as `0x${string}`, parsed.face!, BigInt(parsed.dueSec!), parsed.bps!],
+      },
+      onConfirmed: (receipt) => {
+        const id = idFromReceipt(receipt);
+        if (id !== null) {
+          saveTx(id, "Registered", receipt.transactionHash);
+          setNewId(id);
+        }
+      },
+    });
+  }
+
+  const show = (k: keyof typeof errors) => (tried ? errors[k] : undefined);
+
+  return (
+    <Card>
+      <H2>{t.seller.formTitle}</H2>
+      <form onSubmit={submit} className="mt-4 grid gap-4 sm:grid-cols-2">
+        <Field label={t.seller.amount} error={show("amount")}>
+          <input className={inputCls} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        </Field>
+        <Field label={t.seller.dueDate} error={show("dueDate")}>
+          <input className={inputCls} type="date" min={today} value={due} onChange={(e) => setDue(e.target.value)} />
+        </Field>
+        <Field
+          label={t.seller.discount}
+          error={show("discount")}
+          help={parsed.face && parsed.bps !== null ? t.seller.discountHelp(discount, usdc(fundPrice({ faceAmount: parsed.face, discountBps: parsed.bps }))) : undefined}
+        >
+          <input className={inputCls} inputMode="decimal" value={discount} onChange={(e) => setDiscount(e.target.value)} />
+        </Field>
+        <Field label={t.seller.buyer} error={show("buyer")}>
+          <div className="flex gap-2">
+            <input className={`${inputCls} font-mono`} placeholder="0x…" value={buyer} onChange={(e) => setBuyer(e.target.value)} />
+            {address && (
+              <Button type="button" variant="secondary" className="shrink-0" onClick={() => setBuyer(address)}>
+                {t.seller.useMyAddress}
+              </Button>
+            )}
+          </div>
+        </Field>
+
+        <div className="space-y-2 sm:col-span-2">
+          <span className="text-sm font-medium">{t.seller.invoice}</span>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <input className={`${inputCls} file:mr-3 file:border-0 file:bg-surface-2 file:px-2 file:py-1`} type="file" aria-label={t.seller.invoiceFile} onChange={(e) => onFile(e.target.files?.[0])} />
+            <input className={inputCls} placeholder={t.seller.invoiceNumber} value={invoiceNo} disabled={!!fileHash} onChange={(e) => setInvoiceNo(e.target.value)} />
+          </div>
+          <p className="text-xs text-muted">{t.seller.invoicePrivacy}</p>
+          {(hashing || invoiceHash) && (
+            <p className="text-xs">
+              {t.seller.hash}: <span className="font-mono">{hashing ? t.seller.hashing : shortHash(invoiceHash!)}</span>
+              {fileName && fileHash && <span className="text-muted"> · {fileName}</span>}
+            </p>
+          )}
+          {show("invoice") && <p className="text-xs text-danger">{errors.invoice}</p>}
+          <SimulatedBadge note={t.simulated.invoice} />
+        </div>
+
+        <div className="sm:col-span-2">
+          <Button type="submit" disabled={busy || hashing}>
+            {t.seller.submit}
+          </Button>
+          <TxStatus state={state} onReset={reset} />
+          {state.phase === "confirmed" && newId !== null && (
+            <p className="mt-2 text-sm">
+              {t.seller.registeredAs(newId.toString())}{" "}
+              <Link className="text-primary underline" href={`/fatura?id=${newId}`}>
+                {t.receivable.details} →
+              </Link>
+            </p>
+          )}
+        </div>
+      </form>
+    </Card>
+  );
+}
