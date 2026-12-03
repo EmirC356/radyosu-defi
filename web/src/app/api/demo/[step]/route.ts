@@ -6,9 +6,26 @@ export const maxDuration = 60;
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store", ...headers } });
 
+/**
+ * Key for the per-IP limit. On Vercel (VERCEL=1) the platform sets x-real-ip to the client's public IP
+ * (it is what @vercel/functions' ipAddress() reads; the docs call it identical to x-forwarded-for,
+ * which Vercel overwrites to prevent spoofing). Anywhere else no proxy vouches for these headers, so
+ * none is trusted and all requests share one bucket (the global limit still applies).
+ */
 function clientIp(req: NextRequest) {
-  // On Vercel the platform sets these; locally they are absent and every request is "local".
-  return req.headers.get("x-real-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
+  if (process.env.VERCEL !== "1") return "untrusted";
+  const ip = req.headers.get("x-real-ip")?.trim() || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  return ip || "unknown";
+}
+
+function sameOrigin(req: NextRequest) {
+  const origin = req.headers.get("origin");
+  if (!origin) return true; // no Origin header (non-browser clients): allowed, the limits still apply
+  try {
+    return new URL(origin).host === req.headers.get("host");
+  } catch {
+    return false; // e.g. "null" from a sandboxed frame
+  }
 }
 
 /**
@@ -19,8 +36,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/demo/[step]
   const { step } = await ctx.params;
   try {
     // Only this site's own pages may trigger the demo wallets.
-    const origin = req.headers.get("origin");
-    if (origin && new URL(origin).host !== req.headers.get("host")) throw new DemoError("forbidden-origin", 403);
+    if (!sameOrigin(req)) throw new DemoError("forbidden-origin", 403);
     if (!DEMO_STEPS.includes(step as DemoStep)) throw new DemoError("bad-request", 404);
 
     const body = (await req.json().catch(() => null)) as { id?: unknown } | null;
