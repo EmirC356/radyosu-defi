@@ -335,7 +335,9 @@ Nothing reads a `.env` in the repo root. The root `.env.example` lists every var
 
 | Name | Role in this project | GitHub | Contact (X / LinkedIn) |
 |---|---|---|---|
-| TODO | TODO | TODO | TODO |
+| Emir Ceylan | TODO | [EmirC356](https://github.com/EmirC356) | TODO |
+| Ada | TODO | TODO | TODO |
+| Naz | TODO | TODO | TODO |
 
 **After the hackathon:** PENDING-HUMAN: team commitment
 
