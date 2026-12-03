@@ -34,6 +34,8 @@ export default function Home() {
         <div className="mt-5 space-y-2">
           <SimulatedBadge note={t.simulated.invoice} />
           <SimulatedBadge note={t.simulated.buyer} />
+          <SimulatedBadge note={t.simulated.usdc} />
+          <SimulatedBadge note={t.simulated.kyc} />
         </div>
       </Card>
 

@@ -8,7 +8,7 @@ import { WalletButton } from "./Wallet";
 const links = [
   { href: "/isletme", label: t.nav.seller },
   { href: "/alici", label: t.nav.buyer },
-  { href: "/yatirimci", label: t.nav.investor },
+  { href: "/fonlayan", label: t.nav.investor },
 ];
 
 export function Header() {
