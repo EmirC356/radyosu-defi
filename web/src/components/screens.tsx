@@ -4,6 +4,7 @@ import { useConnection } from "wagmi";
 import { t } from "@/i18n";
 import { usdc } from "@/lib/format";
 import { isPastDue, sameAddress, Status, type Receivable } from "@/lib/receivable";
+import { useIsFunder } from "@/hooks/useReceivables";
 import { ReceivableList } from "./Lists";
 import { ActionButton, ReceivableRow, useEconomics } from "./Receivable";
 import { SellerForm } from "./SellerForm";
@@ -12,6 +13,16 @@ import { FaucetHint, Gate, useOnFuji } from "./Wallet";
 
 export function RolesHint() {
   return <p className="text-xs text-muted">{t.home.roles}</p>;
+}
+
+/** Seller's recourse: after a default the seller may repay the funder (contract allows it only from Defaulted). */
+export function RecourseAction({ r }: { r: Receivable }) {
+  return (
+    <div className="space-y-2">
+      <p className="text-sm text-danger">{t.seller.recourseInfo}</p>
+      <ActionButton r={r} action="repay" label={t.seller.recourse(usdc(r.faceAmount))} />
+    </div>
+  );
 }
 
 export function SellerScreen() {
@@ -23,7 +34,7 @@ export function SellerScreen() {
         title={t.seller.mine}
         empty={t.seller.empty}
         filter={(r) => sameAddress(r.seller, address)}
-        render={(r) => <ReceivableRow r={r} />}
+        render={(r) => <ReceivableRow r={r} action={r.status === Status.Defaulted ? <RecourseAction r={r} /> : undefined} />}
       />
       <RolesHint />
     </Gate>
@@ -94,16 +105,36 @@ function FundAction({ r }: { r: Receivable }) {
   const { address } = useConnection();
   const onFuji = useOnFuji();
   const { price } = useEconomics(r);
+  const funder = useIsFunder(address);
   if (!onFuji) return <p className="text-sm text-muted">{t.wallet.connectFirst}</p>;
   if (sameAddress(r.seller, address) || sameAddress(r.buyer, address))
     return <p className="text-sm text-muted">{t.investor.ownReceivable}</p>;
+  if (funder.data === false) return <p className="text-sm text-muted">{t.investor.notApproved}</p>;
+  if (funder.data !== true) return null;
   return <ActionButton r={r} action="fund" label={t.investor.fund(usdc(price))} />;
+}
+
+/** Clear allowlist state for the connected wallet. */
+export function FunderStatus() {
+  const { address } = useConnection();
+  const onFuji = useOnFuji();
+  const funder = useIsFunder(address);
+  if (!onFuji || funder.data === undefined) return null;
+  return funder.data ? (
+    <Notice tone="success">✓ {t.investor.approved}</Notice>
+  ) : (
+    <Notice tone="danger">
+      <p className="font-medium">{t.investor.notApproved}</p>
+      <p className="mt-1 text-xs text-muted">{t.investor.notApprovedHint}</p>
+    </Notice>
+  );
 }
 
 export function InvestorScreen() {
   const { address } = useConnection();
   return (
     <Gate needsWallet={false}>
+      <FunderStatus />
       <Notice tone="warning">{t.investor.risk}</Notice>
       <div className="space-y-2">
         <SimulatedBadge note={t.simulated.kyc} />

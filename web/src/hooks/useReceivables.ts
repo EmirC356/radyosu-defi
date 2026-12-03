@@ -69,3 +69,14 @@ export function useMarketParams() {
     },
   });
 }
+
+/** Whether a wallet is on the market's funder allowlist (fund reverts otherwise). */
+export function useIsFunder(address?: `0x${string}`) {
+  const config = useConfig();
+  return useQuery({
+    queryKey: ["isFunder", MARKET_ADDRESS, address],
+    enabled: !!MARKET_ADDRESS && !!address,
+    staleTime: 30_000,
+    queryFn: () => readContract(config, { ...market(), functionName: "isFunderAllowed", args: [address!] }),
+  });
+}

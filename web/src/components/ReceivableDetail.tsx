@@ -11,11 +11,11 @@ import { fetchSteps } from "@/lib/events";
 import { bpsToPercent, dateFromSec, daysUntil, percent, usdc } from "@/lib/format";
 import { canMarkDefaulted, isPastDue, sameAddress, Status, type Receivable } from "@/lib/receivable";
 import { loadTx } from "@/lib/txlog";
-import { useMarketParams, useReceivable } from "@/hooks/useReceivables";
+import { useIsFunder, useMarketParams, useReceivable } from "@/hooks/useReceivables";
 import { ActionButton, Party, Stat, termsText, useEconomics } from "./Receivable";
 import { Card, H1, H2, Notice, SimulatedBadge, StatusBadge } from "./ui";
 import { Gate, useOnFuji } from "./Wallet";
-import { SellerCheck } from "./screens";
+import { RecourseAction, SellerCheck } from "./screens";
 
 function parseId(raw: string | null): bigint | null {
   return raw && /^\d+$/.test(raw) ? BigInt(raw) : null;
@@ -64,7 +64,9 @@ function Timeline({ r }: { r: Receivable }) {
               {done ? (bad ? "!" : "✓") : ""}
             </span>
             <div className="text-sm">
-              <div className={done ? "font-medium" : "text-muted"}>{t.receivable.steps[step]}</div>
+              <div className={done ? "font-medium" : "text-muted"}>
+                {step === "Repaid" && sameAddress(fromLogs?.actor, r.seller) ? t.receivable.steps.RepaidRecourse : t.receivable.steps[step]}
+              </div>
               {done && (
                 <div className="text-xs text-muted">
                   {fromLogs?.timestamp ? `${fmtDateTime(fromLogs.timestamp)} · ` : ""}
@@ -93,6 +95,7 @@ function Actions({ r }: { r: Receivable }) {
   const onFuji = useOnFuji();
   const params = useMarketParams();
   const { price } = useEconomics(r);
+  const funder = useIsFunder(address);
   if (!onFuji) return null;
 
   const isBuyer = sameAddress(r.buyer, address);
@@ -107,14 +110,17 @@ function Actions({ r }: { r: Receivable }) {
         <ActionButton r={r} action="confirm" label={t.buyer.confirm} />
       </div>,
     );
-  if (r.status === Status.Confirmed && !isPastDue(r) && !isBuyer && !isSeller)
+  const canFund = r.status === Status.Confirmed && !isPastDue(r) && !isBuyer && !isSeller;
+  if (canFund && funder.data === true)
     buttons.push(<ActionButton key="f" r={r} action="fund" label={t.investor.fund(usdc(price))} />);
+  if (r.status === Status.Defaulted && isSeller) buttons.push(<RecourseAction key="rc" r={r} />);
   if ((r.status === Status.Funded || r.status === Status.Defaulted) && isBuyer)
     buttons.push(<ActionButton key="r" r={r} action="repay" label={t.buyer.repay(usdc(r.faceAmount))} />);
   if (grace !== null && canMarkDefaulted(r, grace))
     buttons.push(<ActionButton key="d" r={r} action="markDefaulted" label={t.receivable.markDefaulted} variant="secondary" />);
 
   const notes = [];
+  if (canFund && funder.data === false) notes.push(t.investor.notApproved);
   if ((r.status === Status.Registered || r.status === Status.Confirmed) && isPastDue(r)) notes.push(t.buyer.pastDue);
   if (r.status === Status.Funded && grace !== null && !canMarkDefaulted(r, grace))
     notes.push(t.receivable.graceInfo(fmtDateTime(Number(r.dueDate + grace))));
