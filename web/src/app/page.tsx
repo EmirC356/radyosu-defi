@@ -30,6 +30,7 @@ export default function Home() {
           </Link>
           <span className="text-xs text-muted">{t.home.needs}</span>
         </div>
+        <p className="mt-3 text-xs text-muted">{t.home.roles}</p>
         <div className="mt-5 space-y-2">
           <SimulatedBadge note={t.simulated.invoice} />
           <SimulatedBadge note={t.simulated.buyer} />

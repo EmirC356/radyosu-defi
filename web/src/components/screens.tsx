@@ -3,12 +3,16 @@
 import { useConnection } from "wagmi";
 import { t } from "@/i18n";
 import { usdc } from "@/lib/format";
-import { fundPrice, sameAddress, Status } from "@/lib/receivable";
+import { isPastDue, sameAddress, Status, type Receivable } from "@/lib/receivable";
 import { ReceivableList } from "./Lists";
-import { ActionButton, ReceivableRow } from "./Receivable";
+import { ActionButton, ReceivableRow, useEconomics } from "./Receivable";
 import { SellerForm } from "./SellerForm";
 import { Notice, SimulatedBadge } from "./ui";
 import { FaucetHint, Gate, useOnFuji } from "./Wallet";
+
+export function RolesHint() {
+  return <p className="text-xs text-muted">{t.home.roles}</p>;
+}
 
 export function SellerScreen() {
   const { address } = useConnection();
@@ -21,13 +25,28 @@ export function SellerScreen() {
         filter={(r) => sameAddress(r.seller, address)}
         render={(r) => <ReceivableRow r={r} />}
       />
+      <RolesHint />
     </Gate>
+  );
+}
+
+function ConfirmAction({ r }: { r: Receivable }) {
+  if (isPastDue(r)) return <p className="text-sm text-muted">{t.buyer.pastDue}</p>;
+  return <ActionButton r={r} action="confirm" label={t.buyer.confirm} />;
+}
+
+function RepayAction({ r }: { r: Receivable }) {
+  return (
+    <div className="space-y-2">
+      {r.status === Status.Defaulted && <p className="text-sm text-danger">{t.buyer.late}</p>}
+      <ActionButton r={r} action="repay" label={t.buyer.repay(usdc(r.faceAmount))} />
+    </div>
   );
 }
 
 export function BuyerScreen() {
   const { address } = useConnection();
-  const mine = (r: { buyer: string }) => sameAddress(r.buyer, address);
+  const mine = (r: Receivable) => sameAddress(r.buyer, address);
   return (
     <Gate>
       <SimulatedBadge note={t.simulated.buyer} />
@@ -35,29 +54,34 @@ export function BuyerScreen() {
         title={t.buyer.toConfirm}
         empty={t.buyer.toConfirmEmpty}
         filter={(r) => mine(r) && r.status === Status.Registered}
-        render={(r) => <ReceivableRow r={r} action={<ActionButton r={r} action="confirm" label={t.buyer.confirm} />} />}
+        render={(r) => <ReceivableRow r={r} action={<ConfirmAction r={r} />} />}
       />
       <ReceivableList
         title={t.buyer.toRepay}
         empty={t.buyer.toRepayEmpty}
-        filter={(r) => mine(r) && r.status === Status.Funded}
-        render={(r) => <ReceivableRow r={r} action={<ActionButton r={r} action="repay" label={t.buyer.repay(usdc(r.faceAmount))} />} />}
+        filter={(r) => mine(r) && (r.status === Status.Funded || r.status === Status.Defaulted)}
+        render={(r) => <ReceivableRow r={r} action={<RepayAction r={r} />} />}
       />
       <ReceivableList
         title={t.buyer.done}
         empty={t.buyer.doneEmpty}
-        filter={(r) => mine(r) && [Status.Confirmed, Status.Repaid, Status.Defaulted].includes(r.status)}
+        filter={(r) => mine(r) && (r.status === Status.Confirmed || r.status === Status.Repaid)}
         render={(r) => <ReceivableRow r={r} />}
       />
       <FaucetHint />
+      <RolesHint />
     </Gate>
   );
 }
 
-function FundAction({ r }: { r: Parameters<typeof ActionButton>[0]["r"] }) {
+function FundAction({ r }: { r: Receivable }) {
+  const { address } = useConnection();
   const onFuji = useOnFuji();
+  const { price } = useEconomics(r);
   if (!onFuji) return <p className="text-sm text-muted">{t.wallet.connectFirst}</p>;
-  return <ActionButton r={r} action="fund" label={t.investor.fund(usdc(fundPrice(r)))} />;
+  if (sameAddress(r.seller, address) || sameAddress(r.buyer, address))
+    return <p className="text-sm text-muted">{t.investor.ownReceivable}</p>;
+  return <ActionButton r={r} action="fund" label={t.investor.fund(usdc(price))} />;
 }
 
 export function InvestorScreen() {
@@ -68,7 +92,7 @@ export function InvestorScreen() {
       <ReceivableList
         title={t.investor.available}
         empty={t.investor.empty}
-        filter={(r) => r.status === Status.Confirmed}
+        filter={(r) => r.status === Status.Confirmed && !isPastDue(r)}
         render={(r) => <ReceivableRow r={r} investorView action={<FundAction r={r} />} />}
       />
       {address && (
@@ -80,6 +104,7 @@ export function InvestorScreen() {
         />
       )}
       <FaucetHint />
+      <RolesHint />
     </Gate>
   );
 }

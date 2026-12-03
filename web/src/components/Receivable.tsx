@@ -6,8 +6,9 @@ import { useConnection } from "wagmi";
 import { t } from "@/i18n";
 import type { EventName } from "@/lib/abi";
 import { bpsToPercent, dateFromSec, daysUntil, percent, shortAddr, usdc } from "@/lib/format";
-import { annualisedReturn, fundPrice, investorProfit, returnRate, sameAddress, type Receivable } from "@/lib/receivable";
+import { annualised, economics, effectiveFeeBps, returnRate, sameAddress, type Receivable } from "@/lib/receivable";
 import { saveTx } from "@/lib/txlog";
+import { useMarketParams } from "@/hooks/useReceivables";
 import { useTx } from "@/hooks/useTx";
 import { TxStatus } from "./TxStatus";
 import { Button, StatusBadge } from "./ui";
@@ -36,9 +37,18 @@ export function Party({ label, address }: { label: string; address: string }) {
   );
 }
 
+/** Price, fee and investor profit for a receivable, using the fee fixed at funding or the current one. */
+export function useEconomics(r: Receivable) {
+  const params = useMarketParams();
+  const feeBps = effectiveFeeBps(r, params.data?.feeBps ?? 0);
+  const e = economics(r, feeBps);
+  const rate = returnRate(e.price, e.profit);
+  return { ...e, feeBps, rate, annual: annualised(rate, r.dueDate), loaded: params.isSuccess };
+}
+
 /** Compact receivable summary used in every list. */
 export function ReceivableRow({ r, action, investorView = false }: { r: Receivable; action?: ReactNode; investorView?: boolean }) {
-  const annual = annualisedReturn(r);
+  const e = useEconomics(r);
   return (
     <div className="rounded-card border border-line bg-surface p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -55,16 +65,16 @@ export function ReceivableRow({ r, action, investorView = false }: { r: Receivab
         <Stat label={t.receivable.due} value={dateFromSec(r.dueDate)} sub={t.receivable.daysLeft(daysUntil(r.dueDate))} />
         {investorView ? (
           <>
-            <Stat label={t.receivable.price} value={usdc(fundPrice(r))} sub={`${t.receivable.discount} ${bpsToPercent(r.discountBps)}`} />
+            <Stat label={t.receivable.price} value={usdc(e.price)} sub={`${t.receivable.discount} ${bpsToPercent(r.discountBps)}`} />
             <Stat
               label={t.receivable.return}
-              value={`${usdc(investorProfit(r))} (${percent(returnRate(r))})`}
-              sub={annual !== null ? `${percent(annual)} ${t.receivable.annual}` : undefined}
+              value={e.loaded ? `${usdc(e.profit)} (${percent(e.rate)})` : "…"}
+              sub={e.loaded ? [e.annual !== null ? `${percent(e.annual)} ${t.receivable.annual}` : null, t.investor.fee(String(e.feeBps / 100))].filter(Boolean).join(" · ") : undefined}
             />
           </>
         ) : (
           <>
-            <Stat label={t.receivable.discount} value={bpsToPercent(r.discountBps)} sub={`${t.receivable.price}: ${usdc(fundPrice(r))}`} />
+            <Stat label={t.receivable.discount} value={bpsToPercent(r.discountBps)} sub={`${t.receivable.price}: ${usdc(e.price)}`} />
             <Party label={t.receivable.buyer} address={r.buyer} />
           </>
         )}
@@ -94,7 +104,8 @@ export function ActionButton({
   variant?: "primary" | "secondary";
 }) {
   const { state, run, reset, busy } = useTx();
-  const spend = action === "fund" ? fundPrice(r) : action === "repay" ? r.faceAmount : undefined;
+  // fund approves exactly quote(id).price; repay approves faceAmount (INTERFACE.md)
+  const spend = action === "fund" ? ("quote" as const) : action === "repay" ? r.faceAmount : undefined;
   return (
     <div>
       <Button

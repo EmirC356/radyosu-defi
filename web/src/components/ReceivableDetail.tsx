@@ -9,10 +9,10 @@ import type { EventName } from "@/lib/abi";
 import { MARKET_ADDRESS, txUrl } from "@/lib/config";
 import { fetchSteps } from "@/lib/events";
 import { bpsToPercent, dateFromSec, daysUntil, percent, usdc } from "@/lib/format";
-import { annualisedReturn, fundPrice, investorProfit, isPastDue, returnRate, sameAddress, Status, type Receivable } from "@/lib/receivable";
+import { canMarkDefaulted, isPastDue, sameAddress, Status, type Receivable } from "@/lib/receivable";
 import { loadTx } from "@/lib/txlog";
-import { useReceivable } from "@/hooks/useReceivables";
-import { ActionButton, Party, Stat } from "./Receivable";
+import { useMarketParams, useReceivable } from "@/hooks/useReceivables";
+import { ActionButton, Party, Stat, useEconomics } from "./Receivable";
 import { Card, H1, H2, Notice, SimulatedBadge, StatusBadge } from "./ui";
 import { Gate, useOnFuji } from "./Wallet";
 
@@ -20,33 +20,36 @@ function parseId(raw: string | null): bigint | null {
   return raw && /^\d+$/.test(raw) ? BigInt(raw) : null;
 }
 
-const reachedAt: Record<EventName, (s: Status) => boolean> = {
-  Registered: (s) => s >= Status.Registered,
-  Confirmed: (s) => s >= Status.Confirmed,
-  Funded: (s) => s >= Status.Funded,
-  Repaid: (s) => s === Status.Repaid,
-  Defaulted: (s) => s === Status.Defaulted,
-};
+const fmtDateTime = (sec: number) => new Date(sec * 1000).toLocaleString(t.locale, { dateStyle: "medium", timeStyle: "short" });
 
 function Timeline({ r }: { r: Receivable }) {
-  const steps: EventName[] = ["Registered", "Confirmed", "Funded", r.status === Status.Defaulted ? "Defaulted" : "Repaid"];
   const logs = useQuery({
     queryKey: ["steps", MARKET_ADDRESS, r.id.toString(), r.status],
     queryFn: () => fetchSteps(r.id),
     retry: 1,
   });
   // Hashes this browser sent (localStorage, so read on the client only)
-  const localQ = useQuery({
+  const local = useQuery({
     queryKey: ["localtx", MARKET_ADDRESS, r.id.toString(), r.status],
     queryFn: (): Partial<Record<EventName, string>> =>
-      Object.fromEntries(steps.map((s) => [s, loadTx(r.id, s)]).filter(([, h]) => h)),
-  });
-  const local = localQ.data ?? {};
+      Object.fromEntries((["Registered", "Confirmed", "Funded", "Defaulted", "Repaid"] as const).map((s) => [s, loadTx(r.id, s)]).filter(([, h]) => h)),
+  }).data ?? {};
+
+  // A late repayment goes Defaulted → Repaid, so Defaulted shows whenever it happened.
+  const defaulted = r.status === Status.Defaulted || !!logs.data?.Defaulted || !!local.Defaulted;
+  const steps: EventName[] = ["Registered", "Confirmed", "Funded", ...(defaulted ? (["Defaulted"] as const) : []), "Repaid"];
+  const reached: Record<EventName, boolean> = {
+    Registered: r.status >= Status.Registered,
+    Confirmed: r.status >= Status.Confirmed,
+    Funded: r.status >= Status.Funded,
+    Defaulted: defaulted,
+    Repaid: r.status === Status.Repaid,
+  };
 
   return (
     <ol className="space-y-3">
       {steps.map((step) => {
-        const done = reachedAt[step](r.status);
+        const done = reached[step];
         const fromLogs = logs.data?.[step];
         const hash = fromLogs?.hash ?? local[step];
         const bad = step === "Defaulted";
@@ -63,7 +66,7 @@ function Timeline({ r }: { r: Receivable }) {
               <div className={done ? "font-medium" : "text-muted"}>{t.receivable.steps[step]}</div>
               {done && (
                 <div className="text-xs text-muted">
-                  {fromLogs?.timestamp ? `${new Date(fromLogs.timestamp * 1000).toLocaleString(t.locale)} · ` : ""}
+                  {fromLogs?.timestamp ? `${fmtDateTime(fromLogs.timestamp)} · ` : ""}
                   {hash ? (
                     <a className="text-primary underline" href={txUrl(hash)} target="_blank" rel="noreferrer">
                       {t.receivable.viewTx}
@@ -83,33 +86,58 @@ function Timeline({ r }: { r: Receivable }) {
   );
 }
 
+/** The actions the connected account can take on this receivable right now, per the contract's rules. */
 function Actions({ r }: { r: Receivable }) {
   const { address } = useConnection();
   const onFuji = useOnFuji();
+  const params = useMarketParams();
+  const { price } = useEconomics(r);
   if (!onFuji) return null;
+
   const isBuyer = sameAddress(r.buyer, address);
-  if (r.status === Status.Registered && isBuyer) return <ActionButton r={r} action="confirm" label={t.buyer.confirm} />;
-  if (r.status === Status.Confirmed) return <ActionButton r={r} action="fund" label={t.investor.fund(usdc(fundPrice(r)))} />;
-  if (r.status === Status.Funded)
-    return (
-      <div className="flex flex-wrap gap-6">
-        {isBuyer && <ActionButton r={r} action="repay" label={t.buyer.repay(usdc(r.faceAmount))} />}
-        {isPastDue(r) && <ActionButton r={r} action="markDefaulted" label={t.receivable.markDefaulted} variant="secondary" />}
-      </div>
-    );
-  return null;
+  const isSeller = sameAddress(r.seller, address);
+  const grace = params.data?.gracePeriod ?? null;
+  const buttons = [];
+
+  if (r.status === Status.Registered && isBuyer && !isPastDue(r))
+    buttons.push(<ActionButton key="c" r={r} action="confirm" label={t.buyer.confirm} />);
+  if (r.status === Status.Confirmed && !isPastDue(r) && !isBuyer && !isSeller)
+    buttons.push(<ActionButton key="f" r={r} action="fund" label={t.investor.fund(usdc(price))} />);
+  if ((r.status === Status.Funded || r.status === Status.Defaulted) && isBuyer)
+    buttons.push(<ActionButton key="r" r={r} action="repay" label={t.buyer.repay(usdc(r.faceAmount))} />);
+  if (grace !== null && canMarkDefaulted(r, grace))
+    buttons.push(<ActionButton key="d" r={r} action="markDefaulted" label={t.receivable.markDefaulted} variant="secondary" />);
+
+  const notes = [];
+  if ((r.status === Status.Registered || r.status === Status.Confirmed) && isPastDue(r)) notes.push(t.buyer.pastDue);
+  if (r.status === Status.Funded && grace !== null && !canMarkDefaulted(r, grace))
+    notes.push(t.receivable.graceInfo(fmtDateTime(Number(r.dueDate + grace))));
+  if (!buttons.length && r.status < Status.Repaid && !(r.status === Status.Funded && !isBuyer)) notes.push(t.receivable.switchAccount);
+
+  if (!buttons.length && !notes.length) return null;
+  return (
+    <div className="space-y-2">
+      {buttons.length > 0 && <div className="flex flex-wrap gap-6">{buttons}</div>}
+      {notes.map((n) => (
+        <p key={n} className="text-sm text-muted">
+          {n}
+        </p>
+      ))}
+    </div>
+  );
 }
 
 function Detail() {
   const id = parseId(useSearchParams().get("id"));
   const q = useReceivable(id);
-
   if (id === null || q.data === null) return <Notice>{t.receivable.notFound}</Notice>;
   if (q.isPending) return <p className="text-sm text-muted">{t.common.loading}</p>;
   if (q.isError) return <Notice tone="danger">{t.common.error}</Notice>;
-  const r = q.data!;
-  const annual = annualisedReturn(r);
+  return <DetailBody r={q.data!} />;
+}
 
+function DetailBody({ r }: { r: Receivable }) {
+  const e = useEconomics(r);
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
@@ -120,13 +148,18 @@ function Detail() {
         <Card className="space-y-5 md:col-span-2">
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
             <Stat label={t.receivable.face} value={usdc(r.faceAmount)} />
-            <Stat label={t.receivable.price} value={usdc(fundPrice(r))} sub={`${t.receivable.discount} ${bpsToPercent(r.discountBps)}`} />
+            <Stat
+              label={t.receivable.price}
+              value={usdc(r.status >= Status.Funded ? r.fundedAmount : e.price)}
+              sub={`${t.receivable.discount} ${bpsToPercent(r.discountBps)}`}
+            />
             <Stat label={t.receivable.due} value={dateFromSec(r.dueDate)} sub={t.receivable.daysLeft(daysUntil(r.dueDate))} />
             <Stat
               label={t.receivable.profit}
-              value={`${usdc(investorProfit(r))} (${percent(returnRate(r))})`}
-              sub={annual !== null ? `${percent(annual)} ${t.receivable.annual}` : undefined}
+              value={e.loaded ? `${usdc(e.profit)} (${percent(e.rate)})` : "…"}
+              sub={e.loaded && e.annual !== null ? `${percent(e.annual)} ${t.receivable.annual}` : undefined}
             />
+            <Stat label={t.receivable.fee} value={e.loaded ? usdc(e.fee) : "…"} sub={e.loaded ? t.investor.fee(String(e.feeBps / 100)) : undefined} />
             <Party label={t.receivable.seller} address={r.seller} />
             <Party label={t.receivable.buyer} address={r.buyer} />
             {r.status >= Status.Funded && <Party label={t.receivable.investor} address={r.investor} />}
@@ -152,7 +185,16 @@ function Detail() {
 export function ReceivableDetail() {
   return (
     <Gate needsWallet={false}>
-      <Link href="/" className="text-sm text-primary hover:underline" onClick={(e) => { if (history.length > 1) { e.preventDefault(); history.back(); } }}>
+      <Link
+        href="/"
+        className="text-sm text-primary hover:underline"
+        onClick={(e) => {
+          if (history.length > 1) {
+            e.preventDefault();
+            history.back();
+          }
+        }}
+      >
         ← {t.receivable.back}
       </Link>
       <Detail />

@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { bytesToHex, isAddress, keccak256, parseUnits, toBytes, toEventSelector, type Hex, type TransactionReceipt } from "viem";
-import { useConnection } from "wagmi";
+import { useConnection, useReadContract } from "wagmi";
 import { t } from "@/i18n";
 import { marketAbi } from "@/lib/abi";
-import { MARKET_ADDRESS, USDC_DECIMALS } from "@/lib/config";
+import { CHAIN, DEMO_BUYER, MARKET_ADDRESS, USDC_DECIMALS } from "@/lib/config";
 import { shortHash, usdc } from "@/lib/format";
-import { fundPrice } from "@/lib/receivable";
+import { economics, sameAddress } from "@/lib/receivable";
 import { saveTx } from "@/lib/txlog";
 import { useTx } from "@/hooks/useTx";
 import { TxStatus } from "./TxStatus";
@@ -16,7 +16,7 @@ import { Button, Card, Field, H2, inputCls, SimulatedBadge } from "./ui";
 
 const registeredSelector = toEventSelector(marketAbi.find((x) => x.type === "event" && x.name === "Registered")! as never);
 
-/** The new id, from the Registered event in the receipt (assumption A3: id is the first indexed arg). */
+/** The new id: first indexed argument of the Registered event in the receipt. */
 function idFromReceipt(receipt: TransactionReceipt): bigint | null {
   const logs = receipt.logs.filter((l) => l.address.toLowerCase() === MARKET_ADDRESS?.toLowerCase() && l.topics[1]);
   const log = logs.find((l) => l.topics[0]?.toLowerCase() === registeredSelector.toLowerCase()) ?? logs[0];
@@ -69,19 +69,30 @@ export function SellerForm() {
     return {
       face: face && face > 0n ? face : null,
       dueSec: Number.isFinite(dueSec) ? dueSec : null,
-      bps: Number.isFinite(pct) && pct >= 0 && pct <= 50 ? bps : null,
+      bps: Number.isFinite(pct) && bps >= 1 && bps <= 5000 ? bps : null,
       buyerOk: isAddress(buyer.trim()),
+      buyerIsMe: sameAddress(buyer.trim(), address),
     };
-  }, [amount, due, discount, buyer, today]);
+  }, [amount, due, discount, buyer, today, address]);
 
   const errors = {
     amount: !parsed.face ? t.seller.errors.amount : undefined,
     dueDate: !parsed.dueSec ? t.seller.errors.dueDate : undefined,
-    buyer: !parsed.buyerOk ? t.seller.errors.buyer : undefined,
+    buyer: !parsed.buyerOk ? t.seller.errors.buyer : parsed.buyerIsMe ? t.seller.buyerNotSelf : undefined,
     discount: parsed.bps === null ? t.seller.errors.discount : undefined,
     invoice: !invoiceHash ? t.seller.errors.invoice : undefined,
   };
-  const valid = !Object.values(errors).some(Boolean);
+  // Duplicate check before sending: idOfHash returns 0 for a new invoice.
+  const existing = useReadContract({
+    address: MARKET_ADDRESS!,
+    abi: marketAbi,
+    functionName: "idOfHash",
+    args: invoiceHash ? [invoiceHash] : undefined,
+    chainId: CHAIN.id,
+    query: { enabled: !!invoiceHash && !!MARKET_ADDRESS },
+  });
+  const duplicateId = existing.data && existing.data > 0n && state.phase !== "confirmed" ? existing.data : null;
+  const valid = !Object.values(errors).some(Boolean) && !duplicateId;
 
   async function onFile(f: File | undefined) {
     setFileHash(null);
@@ -130,16 +141,16 @@ export function SellerForm() {
         <Field
           label={t.seller.discount}
           error={show("discount")}
-          help={parsed.face && parsed.bps !== null ? t.seller.discountHelp(discount, usdc(fundPrice({ faceAmount: parsed.face, discountBps: parsed.bps }))) : undefined}
+          help={parsed.face && parsed.bps !== null ? t.seller.discountHelp(discount, usdc(economics({ faceAmount: parsed.face, discountBps: parsed.bps }, 0).price)) : undefined}
         >
           <input className={inputCls} inputMode="decimal" value={discount} onChange={(e) => setDiscount(e.target.value)} />
         </Field>
         <Field label={t.seller.buyer} error={show("buyer")}>
           <div className="flex gap-2">
             <input className={`${inputCls} font-mono`} placeholder="0x…" value={buyer} onChange={(e) => setBuyer(e.target.value)} />
-            {address && (
-              <Button type="button" variant="secondary" className="shrink-0" onClick={() => setBuyer(address)}>
-                {t.seller.useMyAddress}
+            {DEMO_BUYER && (
+              <Button type="button" variant="secondary" className="shrink-0" onClick={() => setBuyer(DEMO_BUYER!)} title={t.simulated.buyer}>
+                {t.seller.useDemoBuyer}
               </Button>
             )}
           </div>
@@ -159,6 +170,14 @@ export function SellerForm() {
             </p>
           )}
           {show("invoice") && <p className="text-xs text-danger">{errors.invoice}</p>}
+          {duplicateId && (
+            <p className="text-xs text-danger">
+              {t.seller.duplicate(duplicateId.toString())}{" "}
+              <Link className="underline" href={`/fatura?id=${duplicateId}`}>
+                {t.receivable.details} →
+              </Link>
+            </p>
+          )}
           <SimulatedBadge note={t.simulated.invoice} />
         </div>
 
