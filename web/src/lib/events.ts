@@ -39,8 +39,11 @@ export async function fetchSteps(id: bigint): Promise<Partial<Record<EventName, 
     fromBlock: String(MARKET_DEPLOY_BLOCK),
     toBlock: "latest",
     topic1: idTopic,
+    // Routescan sits behind a Cloudflare edge cache that can return a response from before the
+    // latest step was indexed; a changing parameter gets a fresh answer.
+    t: String(Date.now()),
   });
-  const res = await fetch(`${LOGS_API}?${params}`);
+  const res = await fetch(`${LOGS_API}?${params}`, { cache: "no-store" });
   if (!res.ok) throw new Error(`logs API ${res.status}`);
   const body = (await res.json()) as { status: string; message: string; result: ApiLog[] | string };
   if (!Array.isArray(body.result)) return {}; // "No records found" comes back as status 0

@@ -31,6 +31,15 @@ function Timeline({ r }: { r: Receivable }) {
     queryKey: ["steps", MARKET_ADDRESS, r.id.toString(), r.status],
     queryFn: () => fetchSteps(r.id),
     retry: 1,
+    // The indexer trails the chain by a few seconds: poll until every step the status implies has its log.
+    refetchInterval: (q) => {
+      const d = q.state.data;
+      if (!d) return false;
+      const expected = (["Registered", "Confirmed", "Funded", "Repaid"] as const).filter(
+        (s, i) => r.status >= i + 1 && (s !== "Repaid" || r.status === Status.Repaid),
+      );
+      return expected.every((s) => d[s]) || q.state.dataUpdateCount > 20 ? false : 4000;
+    },
   });
   // Hashes this browser sent (localStorage, so read on the client only)
   const local = useQuery({
