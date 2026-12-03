@@ -46,7 +46,7 @@ export function SellerForm() {
   const { state, run, reset, busy } = useTx();
 
   const [today] = useState(todayIso);
-  const [amount, setAmount] = useState("100");
+  const [amount, setAmount] = useState("20");
   const [due, setDue] = useState(defaultDue);
   const [buyer, setBuyer] = useState("");
   const [discount, setDiscount] = useState("5");

@@ -59,8 +59,8 @@ export class DemoError extends Error {
   }
 }
 
-/** Face-amount cap for receivables the demo wallets will touch. 100 USDC unless DEMO_MAX_FACE_USDC says otherwise. */
-const DEFAULT_CAP_USDC = "100";
+/** Face-amount cap for receivables the demo wallets will touch. 20 USDC unless DEMO_MAX_FACE_USDC says otherwise. */
+const DEFAULT_CAP_USDC = "20";
 
 /** Gas units reserved per request (approve ≈ 50k + fund/repay ≈ 120k, with margin). */
 const GAS_UNITS = 400_000n;
