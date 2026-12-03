@@ -178,3 +178,107 @@ set in `foundry.toml`.
 forge script script/Deploy.s.sol --rpc-url fuji
 ```
 (that line is a dry run; add `--broadcast` only with the team's explicit OK)
+
+---
+
+# PeshinPool: interface for the frontend (`pool` branch only)
+
+**Status: not deployed.** It ships only if it is deployed, verified and fully tested by Fri 4 Dec 20:00
+Istanbul; otherwise the `pool` branch is dropped and nothing below applies. Address and deploy block will be
+added here after the deploy.
+
+Source: `contracts/src/PeshinPool.sol` · full ABI: [`contracts/abi/PeshinPool.abi.json`](abi/PeshinPool.abi.json)
+(regenerate with `forge inspect PeshinPool abi --json > abi/PeshinPool.abi.json`). It is a standard
+OpenZeppelin ERC-4626 vault, so any ERC-4626 or ERC-20 tooling works on it.
+
+**What it is:** a vault over the same USDC as the market. Allowlisted depositors deposit USDC and get shares;
+an underwriter account funds buyer-confirmed receivables from the pool's idle cash. On the market the pool is
+just another allowlisted funder: `getReceivable(id).investor == POOL_ADDRESS` for receivables it funded, and
+the buyer repays exactly as before (the repayment goes to the pool).
+
+**Units.** Assets are USDC base units (6 decimals). **Shares have 12 decimals** (`decimals()` = 12, because of
+the inflation-attack offset): 1 USDC deposited into a fresh pool gives `1e12` shares, displayed as 1.0 share.
+Value of one share in USDC base units: `convertToAssets(1e12)`.
+
+## Settings (constructor immutables)
+
+| getter | value | meaning |
+|---|---|---|
+| `market()` | live InvoiceMarket | the market it funds on |
+| `asset()` | `0x4B0a…562a` | USDC |
+| `maxInvoiceBps()` | 2000 | one receivable's price ≤ 20% of NAV |
+| `maxBuyerBps()` | 3000 | all `Funded` cost of one buyer, including the new one, ≤ 30% of NAV |
+| `maxTenor()` | 10368000 (120 days) | the due date must be at most this far from now |
+| `MAX_ACTIVE()` | 20 | receivables tracked at once |
+| `marketGracePeriod()` | 600 | copied from the market |
+
+## Reads
+
+| function | returns |
+|---|---|
+| `totalAssets()` | NAV: idle USDC + cost of receivables still `Funded` and not past `dueDate + gracePeriod` |
+| `idleAssets()` | USDC the pool holds (withdrawable / fundable now) |
+| `activeInvoices()` | `uint256[]` receivable ids the pool tracks (funded by it, not yet pruned) |
+| `invoiceValue(id)` | what that receivable adds to NAV now: its cost, or 0 if repaid, defaulted or past grace |
+| `buyerExposure(buyer)` | cost of the pool's still-`Funded` receivables with that buyer |
+| `isDepositor(account)` | allowlisted depositor? (mock KYC) |
+| `underwriter()` | the account that can call `fundInvoice` |
+| `balanceOf(account)`, `totalSupply()` | shares (12 decimals) |
+| `convertToAssets(shares)`, `previewRedeem(shares)` | USDC value of shares |
+| `maxDeposit(account)` | 0 if not allowlisted, otherwise unlimited |
+| `maxWithdraw(account)`, `maxRedeem(account)` | capped at idle cash |
+
+**Show a receivable's pool value** with `invoiceValue(id)`, and the share price with `convertToAssets(1e12)`.
+NAV does not accrue: it moves at repayment (up by the yield) and at `dueDate + gracePeriod` if unpaid (down by
+the cost). See RISKS.md → PeshinPool for the two limitations to state in the UI.
+
+## Writes
+
+| function | who | before calling |
+|---|---|---|
+| `deposit(assets, receiver)` | allowlisted depositor (caller and receiver both) | `USDC.approve(POOL, assets)` |
+| `mint(shares, receiver)` | same | approve `previewMint(shares)` |
+| `withdraw(assets, receiver, owner)` | share owner (or approved spender) | `assets ≤ maxWithdraw(owner)` |
+| `redeem(shares, receiver, owner)` | share owner (or approved spender) | `shares ≤ maxRedeem(owner)` |
+| `transfer(to, shares)` | holder | `to` must be allowlisted |
+| `fundInvoice(id)` | underwriter only | receivable `Confirmed`, within the caps; no approval needed (the pool approves the market itself) |
+| `prune()` | anyone | removes repaid/defaulted ids from `activeInvoices()`; NAV unchanged |
+| `setUnderwriter(a)`, `setDepositorAllowed(a, bool)` | owner | |
+
+## Events
+
+| event | when |
+|---|---|
+| `Deposit(sender, owner, assets, shares)` | ERC-4626 standard |
+| `Withdraw(sender, receiver, owner, assets, shares)` | ERC-4626 standard |
+| `InvoiceFunded(uint256 indexed id, address indexed buyer, uint256 price, uint256 navBefore)` | the pool funded a receivable (the market also emits `Funded` with `investor` = pool) |
+| `InvoiceRemoved(uint256 indexed id, uint8 status)` | pruned; status 4 = Repaid, 5 = Defaulted |
+| `DepositorAllowed(address indexed account, bool allowed)` | allowlist change |
+| `UnderwriterUpdated(address indexed oldUnderwriter, address indexed newUnderwriter)` | also emitted once at deploy |
+
+## Errors
+
+| error | selector | meaning |
+|---|---|---|
+| `ERC4626ExceededMaxDeposit(address,uint256,uint256)` | `0x79012fb2` | receiver not an allowlisted depositor |
+| `ERC4626ExceededMaxMint(address,uint256,uint256)` | `0x284ff667` | same, for `mint` |
+| `DepositorNotAllowed(address)` | `0x269ec892` | caller of a deposit, or share-transfer recipient, not allowlisted |
+| `ERC4626ExceededMaxWithdraw(address,uint256,uint256)` | `0xfe9cceec` | more than idle cash (or the owner's balance) |
+| `ERC4626ExceededMaxRedeem(address,uint256,uint256)` | `0xb94abeec` | same, in shares |
+| `NotUnderwriter()` | `0xb7ae6378` | `fundInvoice` by anyone but the underwriter |
+| `NotConfirmed(uint8 status)` | `0x8eb694c8` | receivable isn't `Confirmed` (unknown, not yet confirmed, or already funded) |
+| `TenorTooLong(uint64 dueDate, uint256 latestAllowed)` | `0xdc2c48b3` | due more than 120 days out |
+| `InvoiceCapExceeded(uint256 price, uint256 cap)` | `0x92f77819` | price above 20% of NAV |
+| `BuyerCapExceeded(uint256 exposureAfter, uint256 cap)` | `0x9965c0ea` | buyer exposure would pass 30% of NAV |
+| `InsufficientIdle(uint256 price, uint256 idle)` | `0xc8564bd3` | not enough idle cash |
+| `TooManyActive()` | `0xb7fa45ff` | 20 receivables already funded and unpaid |
+| `FunderNotAllowed()` | from the market | the pool has been removed as a market funder |
+| `ZeroAddress()`, `InvalidCap()`, `OwnableUnauthorizedAccount(address)`, `ReentrancyGuardReentrantCall()` | | admin / constructor / reentrancy |
+
+## Deploy and demo scripts
+
+- `script/DeployPool.s.sol`: deploys the pool (owner = deployer = the market owner), then sends the one owner
+  transaction on the live market, `setFunderAllowed(pool, true)`, then allowlists `POOL_DEPOSITORS`.
+- `script/PoolDemoFlow.s.sol`: demo funder deposits 500 USDC, seller registers a 20 USDC invoice (4% of NAV),
+  buyer confirms, the underwriter funds it from the pool, buyer repays. Logs NAV and the share price before and
+  after (rehearsed on a local Fuji fork: NAV 500 → 500.54 USDC, one share 1.000000 → 1.001079 USDC).
