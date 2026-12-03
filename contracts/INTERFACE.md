@@ -3,8 +3,10 @@
 Source: `contracts/src/InvoiceMarket.sol` · full ABI: [`contracts/abi/InvoiceMarket.abi.json`](abi/InvoiceMarket.abi.json)
 (regenerate with `forge inspect InvoiceMarket abi --json > abi/InvoiceMarket.abi.json`).
 
-**Network:** Fuji, chain 43113. **Deployed:** `0x5D67eF514E42A3F952B1d7A5A29059dB5e9c1284` in block **62041813**
-(use that as the log-scan start block), verified on Routescan and Builder Hub. Full record: [`DEPLOYMENT.md`](DEPLOYMENT.md).
+**Network:** Fuji, chain 43113. **Deployed:** `0x2526ce29A3f98373b2ee121aE1A899c9F140D8c4` in block **62042630**
+(use that as the log-scan start block), verified on Routescan and Builder Hub. Fee recipient: `0x11fA9dAA5832ac80Ac2c32cd403968f533a054A4`.
+**⚠ This replaces the first deployment `0x5D67…1284` (block 62041813). Update `MARKET_ADDRESS` and `MARKET_DEPLOY_BLOCK`.**
+The ABI is unchanged. Full record: [`DEPLOYMENT.md`](DEPLOYMENT.md).
 README §3.1 and `hackathon.json` still need the address (not edited from this folder).
 **Token:** the hackathon DEX USDC `0x4B0a3494DfE605bEDD545c5c16e6282Ad79e562a` ("Test USD Coin", symbol USDC,
 **6 decimals**, read on-chain 2026-12-03). All amounts are in base units: 1 USDC = `1_000_000`.
