@@ -23,7 +23,7 @@
 | **Network** | Avalanche Fuji (43113) |
 | **L1 bonus claimed** | No |
 | **Tech stack** | Solidity 0.8.28, Foundry, OpenZeppelin Contracts 5.7.0, Next.js 16, React 19, wagmi 3, viem 2, TanStack Query 5, Tailwind CSS 4 |
-| **Team** | Emir Ceylan, Ada, Naz ([Team](#14-team)) |
+| **Team** | Emir Ceylan, Ada Sarabil, Naz Zağlı ([Team](#14-team)) |
 | **Status** | TODO: Working end to end / Partially working / Prototype with mocked parts |
 
 ## 2. Event partner technologies
@@ -335,9 +335,9 @@ Nothing reads a `.env` in the repo root. The root `.env.example` lists every var
 
 | Name | Role in this project | GitHub | Contact (X / LinkedIn) |
 |---|---|---|---|
-| Emir Ceylan | TODO | [EmirC356](https://github.com/EmirC356) | TODO |
-| Ada | TODO | TODO | TODO |
-| Naz | TODO | TODO | TODO |
+| Emir Ceylan | Team lead, smart contracts and web app | [EmirC356](https://github.com/EmirC356) | TODO |
+| Ada Sarabil | Market research, business model, testing, deployment | TODO | TODO |
+| Naz Zağlı | Brand and UI design, pitch deck, demo video | TODO | TODO |
 
 **After the hackathon:** PENDING-HUMAN: team commitment
 
