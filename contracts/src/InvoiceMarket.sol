@@ -54,8 +54,10 @@ contract InvoiceMarket is Ownable2Step, ReentrancyGuard {
     address public feeRecipient;
     /// @notice Id the next registered receivable gets. Ids start at 1; 0 means "none".
     uint256 public nextId = 1;
-    /// @notice Receivable id for an invoice hash, or 0 if the hash was never registered.
-    mapping(bytes32 => uint256) public idOfHash;
+    /// @notice Receivable id a seller registered under an invoice hash, or 0 if that seller never registered it.
+    /// @dev Keyed per seller, so copying someone else's hash (from the mempool or by guessing an invoice number)
+    ///      can't block that seller: the copy only occupies the copier's own slot.
+    mapping(address seller => mapping(bytes32 invoiceHash => uint256 id)) public idOfHash;
     /// @notice Addresses allowed to call `fund`. Maintained by the owner.
     mapping(address => bool) public isFunderAllowed;
 
@@ -109,13 +111,14 @@ contract InvoiceMarket is Ownable2Step, ReentrancyGuard {
 
     // ------------------------------------------------------------------ lifecycle
 
-    /// @notice Seller registers a receivable. The same invoice hash can never be registered twice.
+    /// @notice Seller registers a receivable. A seller can't register the same invoice hash twice; a different
+    ///         seller can, which is why the buyer must check `seller` before confirming.
     function register(bytes32 invoiceHash, address buyer, uint256 faceAmount, uint64 dueDate, uint16 discountBps)
         external
         returns (uint256 id)
     {
         if (invoiceHash == bytes32(0)) revert ZeroHash();
-        uint256 existing = idOfHash[invoiceHash];
+        uint256 existing = idOfHash[msg.sender][invoiceHash];
         if (existing != 0) revert DuplicateHash(existing);
         if (buyer == address(0)) revert ZeroAddress();
         if (buyer == msg.sender) revert SellerIsBuyer();
@@ -133,7 +136,7 @@ contract InvoiceMarket is Ownable2Step, ReentrancyGuard {
         r.dueDate = dueDate;
         r.discountBps = discountBps;
         r.status = Status.Registered;
-        idOfHash[invoiceHash] = id;
+        idOfHash[msg.sender][invoiceHash] = id;
 
         emit Registered(id, msg.sender, buyer, invoiceHash, faceAmount, dueDate, discountBps);
     }

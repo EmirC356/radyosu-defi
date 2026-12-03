@@ -125,7 +125,8 @@ contract InvoiceMarketTest is Test {
 
         assertEq(id, 1);
         assertEq(market.nextId(), 2);
-        assertEq(market.idOfHash(HASH), 1);
+        assertEq(market.idOfHash(seller, HASH), 1);
+        assertEq(market.idOfHash(stranger, HASH), 0);
         InvoiceMarket.Receivable memory r = market.getReceivable(id);
         assertEq(r.invoiceHash, HASH);
         assertEq(r.seller, seller);
@@ -149,14 +150,39 @@ contract InvoiceMarketTest is Test {
 
     function test_register_revertsOnDuplicateHash() public {
         _register();
-        // same seller
+        // same seller, same terms
         vm.prank(seller);
         vm.expectRevert(abi.encodeWithSelector(InvoiceMarket.DuplicateHash.selector, 1));
         market.register(HASH, buyer, FACE, due, DISCOUNT);
-        // different seller, different terms: the hash is still taken
-        vm.prank(stranger);
+        // same seller, different buyer and terms: still a duplicate
+        vm.prank(seller);
         vm.expectRevert(abi.encodeWithSelector(InvoiceMarket.DuplicateHash.selector, 1));
-        market.register(HASH, buyer, 5e6, due + 1, 100);
+        market.register(HASH, stranger, 5e6, due + 1, 100);
+    }
+
+    /// Front-running / squatting: a copier who registers the seller's hash first doesn't block the seller.
+    function test_register_copiedHashDoesNotBlockRealSeller() public {
+        // the copier gets in first with the exact same hash, buyer and terms
+        vm.prank(stranger);
+        uint256 copyId = market.register(HASH, buyer, FACE, due, DISCOUNT);
+        // the real seller's registration still goes through, in its own slot
+        uint256 realId = _register();
+        assertEq(copyId, 1);
+        assertEq(realId, 2);
+        assertEq(market.idOfHash(stranger, HASH), copyId);
+        assertEq(market.idOfHash(seller, HASH), realId);
+        assertEq(market.getReceivable(realId).seller, seller);
+        assertEq(market.getReceivable(copyId).seller, stranger);
+
+        // the buyer confirms only the real one; the copy can't be funded without the buyer's confirmation
+        vm.prank(buyer);
+        market.confirm(realId);
+        vm.prank(investor);
+        vm.expectRevert(abi.encodeWithSelector(InvoiceMarket.InvalidStatus.selector, InvoiceMarket.Status.Registered));
+        market.fund(copyId);
+        vm.prank(investor);
+        market.fund(realId);
+        assertEq(market.getReceivable(realId).investor, investor);
     }
 
     function test_register_revertsOnZeroHash() public {
