@@ -24,6 +24,8 @@ import {InvoiceMarket} from "../src/InvoiceMarket.sol";
 ///   FEE_RECIPIENT  [the deployer]
 ///   FEE_BPS        [1000 = 10% of the investor's yield; max 2000]
 ///   GRACE_PERIOD   [600 seconds, demo-friendly; use days for anything real]
+///   FUNDERS        [none] comma-separated funder addresses to allowlist right after deploy
+///                  (only when the deployer is also the owner, since setFunderAllowed is owner-only)
 contract Deploy is Script {
     uint256 internal constant FUJI_CHAIN_ID = 43113;
     address internal constant FUJI_USDC = 0x4B0a3494DfE605bEDD545c5c16e6282Ad79e562a;
@@ -41,6 +43,8 @@ contract Deploy is Script {
         address feeRecipient = vm.envOr("FEE_RECIPIENT", deployer);
         uint256 feeBpsRaw = vm.envOr("FEE_BPS", uint256(1_000));
         uint256 graceRaw = vm.envOr("GRACE_PERIOD", uint256(600));
+        address[] memory funders = vm.envOr("FUNDERS", ",", new address[](0));
+        require(funders.length == 0 || owner_ == deployer, "Deploy: FUNDERS needs the deployer to be OWNER");
 
         require(owner_ != DEFAULT_SENDER && feeRecipient != DEFAULT_SENDER, "Deploy: owner/feeRecipient is forge's default sender");
         require(feeBpsRaw <= 2_000, "Deploy: FEE_BPS above 2000");
@@ -65,8 +69,14 @@ contract Deploy is Script {
         // casting is safe: both values were bounds-checked above
         // forge-lint: disable-next-line(unsafe-typecast)
         market = new InvoiceMarket(IERC20(usdc), owner_, feeRecipient, uint16(feeBpsRaw), uint64(graceRaw));
+        for (uint256 i; i < funders.length; i++) {
+            market.setFunderAllowed(funders[i], true);
+        }
         vm.stopBroadcast();
 
         console2.log("InvoiceMarket  ", address(market));
+        for (uint256 i; i < funders.length; i++) {
+            console2.log("funder allowed ", funders[i]);
+        }
     }
 }
