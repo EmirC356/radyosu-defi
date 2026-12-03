@@ -68,10 +68,41 @@ forge verify-contract --chain-id 43113 --verifier etherscan --verifier-url https
 
 ## Demo transactions
 
-**Not run yet**: waiting for the team's OK. `script/DemoFlow.s.sol` runs register → confirm → fund → repay
-with the three keys above (100 USDC face, 3% discount: the funder pays 97, the buyer repays 100, the funder
-gets 99.7, the fee recipient gets 0.3). It has been tested end to end on a local fork only.
-The transaction hashes will be recorded here after it runs:
+One full lifecycle was run on Fuji on 2026-12-03, between 19:55:54 and 19:56:12 UTC (blocks 62041931–62041943), with
+`script/DemoFlow.s.sol` and the three demo keys above. All six transactions succeeded (status 1).
+
+- **Receivable id:** 1
+- **Invoice number:** `DEMO-1796327747`
+- **Invoice hash:** `0x8f5ae1670dd706fd5b12b094a0d9e596603dfe989227ad2a04f2af9f3b63e5ce` = `keccak256(abi.encodePacked(seller, "DEMO-1796327747"))`, the same scheme as the web app's invoice-number path
+- **Terms:** face 100 USDC, discount 300 bps (price 97 USDC), due 1796414147 (24 h after registering)
+
+| step | signer | block | tx |
+|---|---|---|---|
+| register | seller | 62041931 | [`0x4e8038b8…b3112fa1`](https://testnet.snowtrace.io/tx/0x4e8038b884f6cc95c107f995565f38c157a3f85cff2531ac6884e10db3112fa1) |
+| confirm | buyer | 62041932 | [`0x64b8e482…97cba0cf`](https://testnet.snowtrace.io/tx/0x64b8e482624d5e803361885202264181adec17c8138d3314afcf6e9097cba0cf) |
+| approve 97 USDC | funder | 62041934 | [`0xddce6ccb…25065c79`](https://testnet.snowtrace.io/tx/0xddce6ccbbcb162b6a76bf1bec36f1473bdeb866f1690da74e4253ce825065c79) |
+| fund | funder | 62041936 | [`0x5ca9b29f…39bf4bbb`](https://testnet.snowtrace.io/tx/0x5ca9b29f33ceb39483c33b801bafd3fca1cede823d0bb007c94c251439bf4bbb) |
+| approve 100 USDC | buyer | 62041939 | [`0x05432c4a…3a1aed6c`](https://testnet.snowtrace.io/tx/0x05432c4a2b42717a0bdfa8d1e01bfb95816b461d54c94f364ec3d89e3a1aed6c) |
+| repay | buyer | 62041943 | [`0x130f10a9…bb0d8297`](https://testnet.snowtrace.io/tx/0x130f10a96dd704a85a972e1a6fdf0c877507978075fe9c98f05b4df4bb0d8297) |
+
+Full hashes:
+- register: `0x4e8038b884f6cc95c107f995565f38c157a3f85cff2531ac6884e10db3112fa1`
+- confirm: `0x64b8e482624d5e803361885202264181adec17c8138d3314afcf6e9097cba0cf`
+- approve 97 USDC: `0xddce6ccbbcb162b6a76bf1bec36f1473bdeb866f1690da74e4253ce825065c79`
+- fund: `0x5ca9b29f33ceb39483c33b801bafd3fca1cede823d0bb007c94c251439bf4bbb`
+- approve 100 USDC: `0x05432c4a2b42717a0bdfa8d1e01bfb95816b461d54c94f364ec3d89e3a1aed6c`
+- repay: `0x130f10a96dd704a85a972e1a6fdf0c877507978075fe9c98f05b4df4bb0d8297`
+
+**Checked on-chain afterwards:**
+- `getReceivable(1)`: status `Repaid` (4), investor = demo funder, fundedAmount = 97 USDC, feeBps = 1000.
+- `idOfHash(seller, hash)` = 1.
+- **USDC movements** (all three started at 1,000):
+  - Seller, who is also the fee recipient: 1,097.3 (+97 funding, +0.3 fee).
+  - Buyer: 900 (−100).
+  - Funder: 1,002.7 (−97, +99.7).
+- The market holds 0 USDC, and every allowance to the market is back at 0, because each approval was for the exact amount.
+
+To run another lifecycle (each run uses a new, timestamped invoice number):
 
 ```powershell
 $env:MARKET_ADDRESS = "0x5D67eF514E42A3F952B1d7A5A29059dB5e9c1284"
@@ -80,11 +111,4 @@ $env:MARKET_ADDRESS = "0x5D67eF514E42A3F952B1d7A5A29059dB5e9c1284"
 forge script script/DemoFlow.s.sol --rpc-url fuji --broadcast --slow
 ```
 
-| step | signer | tx |
-|---|---|---|
-| register | seller | – |
-| confirm | buyer | – |
-| approve (price) | funder | – |
-| fund | funder | – |
-| approve (face) | buyer | – |
-| repay | buyer | – |
+Forge's record of this run is in `broadcast/DemoFlow.s.sol/43113/run-latest.json`.
