@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { JudgePath } from "@/components/Demo";
 import { HomeStats } from "@/components/HomeStats";
 import { Card, H1, H2, SimulatedBadge } from "@/components/ui";
 import { t } from "@/i18n";
@@ -11,6 +12,8 @@ export default function Home() {
         <H1>{t.home.title}</H1>
         <p className="max-w-3xl text-muted">{t.home.lead}</p>
       </div>
+
+      <JudgePath />
 
       <Card>
         <H2>{t.home.flowTitle}</H2>
@@ -36,6 +39,7 @@ export default function Home() {
           <SimulatedBadge note={t.simulated.buyer} />
           <SimulatedBadge note={t.simulated.usdc} />
           <SimulatedBadge note={t.simulated.kyc} />
+          <SimulatedBadge note={t.simulated.demoStep} />
         </div>
       </Card>
 

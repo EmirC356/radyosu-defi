@@ -8,6 +8,7 @@ import { useIsFunder } from "@/hooks/useReceivables";
 import { ReceivableList } from "./Lists";
 import { ActionButton, ReceivableRow, useEconomics } from "./Receivable";
 import { SellerForm } from "./SellerForm";
+import { DemoAction } from "./Demo";
 import { Notice, SimulatedBadge } from "./ui";
 import { FaucetHint, Gate, useOnFuji } from "./Wallet";
 
@@ -34,7 +35,17 @@ export function SellerScreen() {
         title={t.seller.mine}
         empty={t.seller.empty}
         filter={(r) => sameAddress(r.seller, address)}
-        render={(r) => <ReceivableRow r={r} action={r.status === Status.Defaulted ? <RecourseAction r={r} /> : undefined} />}
+        render={(r) => (
+          <ReceivableRow
+            r={r}
+            action={
+              <>
+                {r.status === Status.Defaulted && <RecourseAction r={r} />}
+                <DemoAction r={r} compact />
+              </>
+            }
+          />
+        )}
       />
       <RolesHint />
     </Gate>

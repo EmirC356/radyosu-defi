@@ -104,7 +104,7 @@ export function ReceivableRow({
           </>
         )}
       </div>
-      {action && <div className="mt-4">{action}</div>}
+      {action && <div className="mt-4 space-y-3 empty:hidden">{action}</div>}
     </div>
   );
 }

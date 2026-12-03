@@ -16,6 +16,9 @@ import { ActionButton, Party, Stat, termsText, useEconomics } from "./Receivable
 import { Card, H1, H2, Notice, SimulatedBadge, StatusBadge } from "./ui";
 import { Gate, useOnFuji } from "./Wallet";
 import { RecourseAction, SellerCheck } from "./screens";
+import { DemoAction, useIsDemoReceivable } from "./Demo";
+import { useDemoStatus } from "@/hooks/useDemo";
+import { shortAddr } from "@/lib/format";
 
 function parseId(raw: string | null): bigint | null {
   return raw && /^\d+$/.test(raw) ? BigInt(raw) : null;
@@ -35,6 +38,7 @@ function Timeline({ r }: { r: Receivable }) {
     queryFn: (): Partial<Record<EventName, string>> =>
       Object.fromEntries((["Registered", "Confirmed", "Funded", "Defaulted", "Repaid"] as const).map((s) => [s, loadTx(r.id, s)]).filter(([, h]) => h)),
   }).data ?? {};
+  const demo = useDemoStatus().data;
 
   // A late repayment goes Defaulted → Repaid, so Defaulted shows whenever it happened.
   const defaulted = r.status === Status.Defaulted || !!logs.data?.Defaulted || !!local.Defaulted;
@@ -54,6 +58,13 @@ function Timeline({ r }: { r: Receivable }) {
         const fromLogs = logs.data?.[step];
         const hash = fromLogs?.hash ?? local[step];
         const bad = step === "Defaulted";
+        // Who acted: from the event's indexed address (Repaid: args.payer), else from the struct.
+        const actor =
+          fromLogs?.actor ??
+          (step === "Confirmed" ? r.buyer : step === "Funded" && done ? r.investor : step === "Repaid" && done ? r.buyer : null);
+        const simulated =
+          done && !!demo?.configured && (step === "Confirmed" || step === "Funded" || step === "Repaid") &&
+          (sameAddress(actor, demo.buyer) || sameAddress(actor, demo.funder));
         return (
           <li key={step} className="flex items-start gap-3">
             <span
@@ -66,7 +77,18 @@ function Timeline({ r }: { r: Receivable }) {
             <div className="text-sm">
               <div className={done ? "font-medium" : "text-muted"}>
                 {step === "Repaid" && sameAddress(fromLogs?.actor, r.seller) ? t.receivable.steps.RepaidRecourse : t.receivable.steps[step]}
+                {simulated && (
+                  <span className="ml-2 rounded-full bg-sim px-2 py-0.5 text-xs font-semibold text-primary-fg" title={t.simulated.demoStep}>
+                    {t.demo.tag}
+                  </span>
+                )}
               </div>
+              {done && step === "Repaid" && fromLogs?.actor && (
+                <div className="text-xs text-muted">
+                  {t.receivable.paidBy}: <span className="font-mono">{shortAddr(fromLogs.actor)}</span> (
+                  {sameAddress(fromLogs.actor, r.seller) ? t.receivable.seller : t.receivable.buyer})
+                </div>
+              )}
               {done && (
                 <div className="text-xs text-muted">
                   {fromLogs?.timestamp ? `${fmtDateTime(fromLogs.timestamp)} · ` : ""}
@@ -96,7 +118,9 @@ function Actions({ r }: { r: Receivable }) {
   const params = useMarketParams();
   const { price } = useEconomics(r);
   const funder = useIsFunder(address);
-  if (!onFuji) return null;
+  const isDemo = useIsDemoReceivable(r);
+  // The simulated counterparties need no wallet at all; the user's own actions need Fuji.
+  if (!onFuji) return <DemoAction r={r} />;
 
   const isBuyer = sameAddress(r.buyer, address);
   const isSeller = sameAddress(r.seller, address);
@@ -124,11 +148,12 @@ function Actions({ r }: { r: Receivable }) {
   if ((r.status === Status.Registered || r.status === Status.Confirmed) && isPastDue(r)) notes.push(t.buyer.pastDue);
   if (r.status === Status.Funded && grace !== null && !canMarkDefaulted(r, grace))
     notes.push(t.receivable.graceInfo(fmtDateTime(Number(r.dueDate + grace))));
-  if (!buttons.length && r.status < Status.Repaid && !(r.status === Status.Funded && !isBuyer)) notes.push(t.receivable.switchAccount);
+  if (!isDemo && !buttons.length && r.status < Status.Repaid && !(r.status === Status.Funded && !isBuyer))
+    notes.push(t.receivable.switchAccount);
 
-  if (!buttons.length && !notes.length) return null;
   return (
     <div className="space-y-2">
+      <DemoAction r={r} />
       {buttons.length > 0 && <div className="flex flex-wrap gap-6">{buttons}</div>}
       {notes.map((n) => (
         <p key={n} className="text-sm text-muted">
