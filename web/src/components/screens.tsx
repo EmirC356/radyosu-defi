@@ -30,9 +30,25 @@ export function SellerScreen() {
   );
 }
 
+/** contracts/INTERFACE.md: the buyer must see the seller's full address before confirming (front-running risk). */
+export function SellerCheck({ r }: { r: Receivable }) {
+  return (
+    <Notice tone="warning">
+      <div className="text-xs text-muted">{t.buyer.sellerLabel}</div>
+      <div className="break-all font-mono text-sm font-medium">{r.seller}</div>
+      <p className="mt-1 text-xs">{t.buyer.checkSeller}</p>
+    </Notice>
+  );
+}
+
 function ConfirmAction({ r }: { r: Receivable }) {
   if (isPastDue(r)) return <p className="text-sm text-muted">{t.buyer.pastDue}</p>;
-  return <ActionButton r={r} action="confirm" label={t.buyer.confirm} />;
+  return (
+    <div className="space-y-3">
+      <SellerCheck r={r} />
+      <ActionButton r={r} action="confirm" label={t.buyer.confirm} />
+    </div>
+  );
 }
 
 function RepayAction({ r }: { r: Receivable }) {
@@ -54,19 +70,19 @@ export function BuyerScreen() {
         title={t.buyer.toConfirm}
         empty={t.buyer.toConfirmEmpty}
         filter={(r) => mine(r) && r.status === Status.Registered}
-        render={(r) => <ReceivableRow r={r} action={<ConfirmAction r={r} />} />}
+        render={(r) => <ReceivableRow r={r} buyerView action={<ConfirmAction r={r} />} />}
       />
       <ReceivableList
         title={t.buyer.toRepay}
         empty={t.buyer.toRepayEmpty}
         filter={(r) => mine(r) && (r.status === Status.Funded || r.status === Status.Defaulted)}
-        render={(r) => <ReceivableRow r={r} action={<RepayAction r={r} />} />}
+        render={(r) => <ReceivableRow r={r} buyerView action={<RepayAction r={r} />} />}
       />
       <ReceivableList
         title={t.buyer.done}
         empty={t.buyer.doneEmpty}
         filter={(r) => mine(r) && (r.status === Status.Confirmed || r.status === Status.Repaid)}
-        render={(r) => <ReceivableRow r={r} />}
+        render={(r) => <ReceivableRow r={r} buyerView />}
       />
       <FaucetHint />
       <RolesHint />

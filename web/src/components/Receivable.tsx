@@ -47,7 +47,18 @@ export function useEconomics(r: Receivable) {
 }
 
 /** Compact receivable summary used in every list. */
-export function ReceivableRow({ r, action, investorView = false }: { r: Receivable; action?: ReactNode; investorView?: boolean }) {
+export function ReceivableRow({
+  r,
+  action,
+  investorView = false,
+  buyerView = false,
+}: {
+  r: Receivable;
+  action?: ReactNode;
+  investorView?: boolean;
+  /** Buyer's lists show who issued the invoice instead of the buyer (themselves). */
+  buyerView?: boolean;
+}) {
   const e = useEconomics(r);
   return (
     <div className="rounded-card border border-line bg-surface p-4">
@@ -75,7 +86,7 @@ export function ReceivableRow({ r, action, investorView = false }: { r: Receivab
         ) : (
           <>
             <Stat label={t.receivable.discount} value={bpsToPercent(r.discountBps)} sub={`${t.receivable.price}: ${usdc(e.price)}`} />
-            <Party label={t.receivable.buyer} address={r.buyer} />
+            {buyerView ? <Party label={t.receivable.seller} address={r.seller} /> : <Party label={t.receivable.buyer} address={r.buyer} />}
           </>
         )}
       </div>

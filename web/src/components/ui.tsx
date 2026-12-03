@@ -33,7 +33,7 @@ export function Button({ variant = "primary", className = "", ...rest }: BtnProp
 export function SimulatedBadge({ note }: { note?: string }) {
   return (
     <div className="flex items-start gap-2 rounded-card border border-sim/40 bg-sim/5 px-3 py-2 text-sm">
-      <span className="shrink-0 rounded-full bg-sim px-2 py-0.5 text-xs font-semibold text-white">{t.simulated.label}</span>
+      <span className="shrink-0 rounded-full bg-sim px-2 py-0.5 text-xs font-semibold text-primary-fg">{t.simulated.label}</span>
       {note && <span className="text-muted">{note}</span>}
     </div>
   );

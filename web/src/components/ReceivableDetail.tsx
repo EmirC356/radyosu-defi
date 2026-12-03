@@ -15,6 +15,7 @@ import { useMarketParams, useReceivable } from "@/hooks/useReceivables";
 import { ActionButton, Party, Stat, useEconomics } from "./Receivable";
 import { Card, H1, H2, Notice, SimulatedBadge, StatusBadge } from "./ui";
 import { Gate, useOnFuji } from "./Wallet";
+import { SellerCheck } from "./screens";
 
 function parseId(raw: string | null): bigint | null {
   return raw && /^\d+$/.test(raw) ? BigInt(raw) : null;
@@ -57,7 +58,7 @@ function Timeline({ r }: { r: Receivable }) {
           <li key={step} className="flex items-start gap-3">
             <span
               className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs ${
-                done ? (bad ? "bg-danger text-white" : "bg-success text-white") : "border border-line bg-surface"
+                done ? (bad ? "bg-danger text-primary-fg" : "bg-success text-primary-fg") : "border border-line bg-surface"
               }`}
             >
               {done ? (bad ? "!" : "✓") : ""}
@@ -100,7 +101,12 @@ function Actions({ r }: { r: Receivable }) {
   const buttons = [];
 
   if (r.status === Status.Registered && isBuyer && !isPastDue(r))
-    buttons.push(<ActionButton key="c" r={r} action="confirm" label={t.buyer.confirm} />);
+    buttons.push(
+      <div key="c" className="space-y-3">
+        <SellerCheck r={r} />
+        <ActionButton r={r} action="confirm" label={t.buyer.confirm} />
+      </div>,
+    );
   if (r.status === Status.Confirmed && !isPastDue(r) && !isBuyer && !isSeller)
     buttons.push(<ActionButton key="f" r={r} action="fund" label={t.investor.fund(usdc(price))} />);
   if ((r.status === Status.Funded || r.status === Status.Defaulted) && isBuyer)

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { bytesToHex, isAddress, keccak256, parseUnits, toBytes, toEventSelector, type Hex, type TransactionReceipt } from "viem";
+import { bytesToHex, encodePacked, isAddress, keccak256, parseUnits, toEventSelector, type Hex, type TransactionReceipt } from "viem";
 import { useConnection, useReadContract } from "wagmi";
 import { t } from "@/i18n";
 import { marketAbi } from "@/lib/abi";
@@ -29,7 +29,9 @@ async function hashFile(file: File): Promise<Hex> {
   return bytesToHex(new Uint8Array(digest));
 }
 
-const hashNumber = (n: string): Hex => keccak256(toBytes(n.trim().toUpperCase()));
+/** Invoice numbers are only unique per issuer, so the seller's address is part of the hash. */
+const hashNumber = (seller: `0x${string}`, n: string): Hex =>
+  keccak256(encodePacked(["address", "string"], [seller, n.trim().toUpperCase()]));
 
 function defaultDue() {
   const d = new Date(Date.now() + 60 * 86_400_000);
@@ -53,7 +55,7 @@ export function SellerForm() {
   const [tried, setTried] = useState(false);
   const [newId, setNewId] = useState<bigint | null>(null);
 
-  const invoiceHash = fileHash ?? (invoiceNo.trim() ? hashNumber(invoiceNo) : null);
+  const invoiceHash = fileHash ?? (invoiceNo.trim() && address ? hashNumber(address, invoiceNo) : null);
 
   const parsed = useMemo(() => {
     let face: bigint | null = null;
