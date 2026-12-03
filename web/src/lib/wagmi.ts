@@ -1,5 +1,5 @@
 import { createConfig, http, injected } from "wagmi";
-import { CHAIN } from "./config";
+import { CHAIN, RPC_URL } from "./config";
 
 /**
  * Browser wallets only (Core, MetaMask, Rabby…, found through EIP-6963 or window.ethereum).
@@ -10,7 +10,7 @@ export const wagmiConfig = createConfig({
   chains: [CHAIN],
   connectors: [injected()],
   multiInjectedProviderDiscovery: true,
-  transports: { [CHAIN.id]: http() },
+  transports: { [CHAIN.id]: http(RPC_URL) },
   ssr: true,
 });
 

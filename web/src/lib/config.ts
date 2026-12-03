@@ -4,6 +4,9 @@ import { isAddress, zeroAddress, type Address } from "viem";
 /** Avalanche Fuji testnet (chain 43113). The only chain this app talks to. */
 export const CHAIN = avalancheFuji;
 
+/** Optional RPC for browser reads (default: the public Fuji endpoint). */
+export const RPC_URL = process.env.NEXT_PUBLIC_FUJI_RPC_URL?.trim() || undefined;
+
 /** Market contract. Set NEXT_PUBLIC_MARKET_ADDRESS once it is deployed; until then the UI says so. */
 const rawMarket = process.env.NEXT_PUBLIC_MARKET_ADDRESS?.trim() ?? "";
 export const MARKET_ADDRESS: Address | null =
