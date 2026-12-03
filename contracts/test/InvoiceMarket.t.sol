@@ -45,7 +45,8 @@ contract InvoiceMarketTest is Test {
     );
     event Confirmed(uint256 indexed id, address indexed buyer);
     event Funded(uint256 indexed id, address indexed investor, uint256 price);
-    event Repaid(uint256 indexed id, address indexed buyer, uint256 toInvestor, uint256 fee);
+    event Repaid(uint256 indexed id, address indexed payer, uint256 toInvestor, uint256 fee);
+    event FunderAllowed(address indexed funder, bool allowed);
     event Defaulted(uint256 indexed id, address indexed caller);
 
     function setUp() public {
@@ -53,6 +54,8 @@ contract InvoiceMarketTest is Test {
         usdc = new MockUSDC();
         market = new InvoiceMarket(IERC20(address(usdc)), owner, treasury, FEE_BPS, GRACE);
         due = uint64(block.timestamp + 30 days);
+        vm.prank(owner);
+        market.setFunderAllowed(investor, true);
 
         usdc.mint(investor, 1_000_000e6);
         usdc.mint(buyer, 1_000_000e6);
@@ -334,6 +337,8 @@ contract InvoiceMarketTest is Test {
     function test_fund_revertsWithoutAllowance() public {
         uint256 id = _confirmed();
         usdc.mint(stranger, FACE);
+        vm.prank(owner);
+        market.setFunderAllowed(stranger, true);
         vm.prank(stranger);
         vm.expectRevert(
             abi.encodeWithSelector(IERC20Errors.ERC20InsufficientAllowance.selector, address(market), 0, PRICE)
@@ -344,6 +349,8 @@ contract InvoiceMarketTest is Test {
 
     function test_fund_revertsWithoutBalance() public {
         uint256 id = _confirmed();
+        vm.prank(owner);
+        market.setFunderAllowed(stranger, true);
         vm.startPrank(stranger);
         usdc.approve(address(market), PRICE);
         vm.expectRevert(
@@ -351,6 +358,93 @@ contract InvoiceMarketTest is Test {
         );
         market.fund(id);
         vm.stopPrank();
+    }
+
+    // ------------------------------------------------------------------ funder allowlist
+
+    function test_fund_revertsForNonAllowlistedFunder() public {
+        uint256 id = _confirmed();
+        usdc.mint(stranger, FACE);
+        vm.startPrank(stranger);
+        usdc.approve(address(market), PRICE);
+        vm.expectRevert(InvoiceMarket.FunderNotAllowed.selector);
+        market.fund(id);
+        vm.stopPrank();
+        assertEq(uint8(_status(id)), uint8(InvoiceMarket.Status.Confirmed));
+        assertEq(usdc.balanceOf(seller), 0);
+    }
+
+    function test_fund_succeedsOnceAllowlisted() public {
+        uint256 id = _confirmed();
+        usdc.mint(stranger, FACE);
+        vm.prank(stranger);
+        usdc.approve(address(market), PRICE);
+        vm.prank(owner);
+        market.setFunderAllowed(stranger, true);
+        vm.prank(stranger);
+        market.fund(id);
+        assertEq(market.getReceivable(id).investor, stranger);
+        assertEq(usdc.balanceOf(seller), PRICE);
+    }
+
+    function test_fund_revertsAfterFunderRemoved() public {
+        uint256 id = _confirmed();
+        vm.prank(owner);
+        market.setFunderAllowed(investor, false);
+        vm.prank(investor);
+        vm.expectRevert(InvoiceMarket.FunderNotAllowed.selector);
+        market.fund(id);
+    }
+
+    function test_fund_allowlistedSellerOrBuyerStillCannotSelfFund() public {
+        uint256 id = _confirmed();
+        vm.startPrank(owner);
+        market.setFunderAllowed(seller, true);
+        market.setFunderAllowed(buyer, true);
+        vm.stopPrank();
+        vm.prank(seller);
+        vm.expectRevert(InvoiceMarket.SelfFunding.selector);
+        market.fund(id);
+        vm.prank(buyer);
+        vm.expectRevert(InvoiceMarket.SelfFunding.selector);
+        market.fund(id);
+    }
+
+    function test_removedFunder_stillGetsRepaid() public {
+        uint256 id = _funded();
+        vm.prank(owner);
+        market.setFunderAllowed(investor, false);
+        uint256 before = usdc.balanceOf(investor);
+        vm.prank(buyer);
+        market.repay(id);
+        assertEq(usdc.balanceOf(investor) - before, TO_INVESTOR);
+    }
+
+    function test_admin_setFunderAllowed_emitsAndToggles() public {
+        assertFalse(market.isFunderAllowed(stranger));
+        vm.expectEmit(address(market));
+        emit FunderAllowed(stranger, true);
+        vm.prank(owner);
+        market.setFunderAllowed(stranger, true);
+        assertTrue(market.isFunderAllowed(stranger));
+
+        vm.expectEmit(address(market));
+        emit FunderAllowed(stranger, false);
+        vm.prank(owner);
+        market.setFunderAllowed(stranger, false);
+        assertFalse(market.isFunderAllowed(stranger));
+    }
+
+    function test_admin_setFunderAllowed_revertsForNonOwnerOrZero() public {
+        vm.prank(stranger);
+        vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, stranger));
+        market.setFunderAllowed(stranger, true);
+        vm.prank(investor); // an allowlisted funder can't add others either
+        vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, investor));
+        market.setFunderAllowed(stranger, true);
+        vm.prank(owner);
+        vm.expectRevert(InvoiceMarket.ZeroAddress.selector);
+        market.setFunderAllowed(address(0), true);
     }
 
     // ------------------------------------------------------------------ repay
@@ -396,7 +490,7 @@ contract InvoiceMarketTest is Test {
         address[3] memory callers = [stranger, seller, investor];
         for (uint256 i; i < callers.length; i++) {
             vm.prank(callers[i]);
-            vm.expectRevert(InvoiceMarket.NotBuyer.selector);
+            vm.expectRevert(InvoiceMarket.NotAuthorizedRepayer.selector);
             market.repay(id);
         }
     }
@@ -449,6 +543,98 @@ contract InvoiceMarketTest is Test {
         market.repay(id);
         assertEq(usdc.balanceOf(treasury), 0);
         assertEq(usdc.balanceOf(investor), 1_000_000e6 - PRICE + FACE);
+    }
+
+    // ------------------------------------------------------------------ recourse (seller repays after default)
+
+    function _defaulted() internal returns (uint256 id) {
+        id = _funded();
+        vm.warp(uint256(due) + GRACE + 1);
+        market.markDefaulted(id);
+        usdc.mint(seller, FACE);
+        vm.prank(seller);
+        usdc.approve(address(market), FACE);
+    }
+
+    function test_recourse_sellerRepaysAfterDefault_funderPaidAsNormal() public {
+        uint256 id = _defaulted();
+        uint256 sellerBefore = usdc.balanceOf(seller);
+        uint256 buyerBefore = usdc.balanceOf(buyer);
+        uint256 investorBefore = usdc.balanceOf(investor);
+
+        vm.expectEmit(address(market));
+        emit Repaid(id, seller, TO_INVESTOR, FEE);
+        vm.prank(seller);
+        market.repay(id);
+
+        assertEq(sellerBefore - usdc.balanceOf(seller), FACE, "seller paid face");
+        assertEq(usdc.balanceOf(buyer), buyerBefore, "buyer paid nothing");
+        assertEq(usdc.balanceOf(investor) - investorBefore, TO_INVESTOR, "funder paid as normal");
+        assertEq(usdc.balanceOf(treasury), FEE);
+        assertEq(usdc.balanceOf(address(market)), 0);
+        assertEq(uint8(_status(id)), uint8(InvoiceMarket.Status.Repaid));
+    }
+
+    function test_recourse_sellerCannotRepayBeforeDefault() public {
+        uint256 id = _funded();
+        usdc.mint(seller, FACE);
+        vm.startPrank(seller);
+        usdc.approve(address(market), FACE);
+        vm.expectRevert(InvoiceMarket.NotAuthorizedRepayer.selector);
+        market.repay(id);
+        vm.stopPrank();
+        // still not allowed after the due date while the grace period runs (status is still Funded)
+        vm.warp(uint256(due) + 1);
+        vm.prank(seller);
+        vm.expectRevert(InvoiceMarket.NotAuthorizedRepayer.selector);
+        market.repay(id);
+    }
+
+    function test_recourse_strangerAndFunderStillCannotRepayAfterDefault() public {
+        uint256 id = _defaulted();
+        usdc.mint(stranger, FACE);
+        vm.prank(stranger);
+        usdc.approve(address(market), FACE);
+
+        address[2] memory callers = [stranger, investor];
+        for (uint256 i; i < callers.length; i++) {
+            vm.prank(callers[i]);
+            vm.expectRevert(InvoiceMarket.NotAuthorizedRepayer.selector);
+            market.repay(id);
+        }
+        assertEq(uint8(_status(id)), uint8(InvoiceMarket.Status.Defaulted));
+    }
+
+    function test_recourse_sellerWithoutAllowanceReverts() public {
+        uint256 id = _defaulted();
+        vm.prank(seller);
+        usdc.approve(address(market), 0);
+        vm.prank(seller);
+        vm.expectRevert(
+            abi.encodeWithSelector(IERC20Errors.ERC20InsufficientAllowance.selector, address(market), 0, TO_INVESTOR)
+        );
+        market.repay(id);
+        assertEq(uint8(_status(id)), uint8(InvoiceMarket.Status.Defaulted));
+    }
+
+    function test_recourse_cannotRepayTwice() public {
+        uint256 id = _defaulted();
+        vm.prank(seller);
+        market.repay(id);
+        vm.prank(buyer);
+        vm.expectRevert(_invalidStatus(InvoiceMarket.Status.Repaid));
+        market.repay(id);
+        vm.prank(seller);
+        vm.expectRevert(_invalidStatus(InvoiceMarket.Status.Repaid));
+        market.repay(id);
+    }
+
+    function test_recourse_sellerCannotRepayUnfundedReceivable() public {
+        uint256 id = _confirmed();
+        vm.warp(uint256(due) + GRACE + 1);
+        vm.prank(seller);
+        vm.expectRevert(_invalidStatus(InvoiceMarket.Status.Confirmed));
+        market.repay(id);
     }
 
     // ------------------------------------------------------------------ markDefaulted
@@ -506,6 +692,8 @@ contract InvoiceMarketTest is Test {
 
     function test_markDefaulted_zeroGraceDemo() public {
         InvoiceMarket m = new InvoiceMarket(IERC20(address(usdc)), owner, treasury, FEE_BPS, 0);
+        vm.prank(owner);
+        m.setFunderAllowed(investor, true);
         vm.prank(seller);
         uint256 id = m.register(HASH, buyer, FACE, uint64(block.timestamp + 60), DISCOUNT);
         vm.prank(buyer);
@@ -675,6 +863,8 @@ contract InvoiceMarketTest is Test {
         market.setFeeBps(feeBps_);
 
         address inv = makeAddr("fuzzInvestor");
+        vm.prank(owner);
+        market.setFunderAllowed(inv, true);
         address buy = makeAddr("fuzzBuyer");
         usdc.mint(inv, face);
         usdc.mint(buy, face);
@@ -727,6 +917,8 @@ contract InvoiceMarketReentrancyTest is Test {
         evil = new ReentrantToken();
         market = new InvoiceMarket(IERC20(address(evil)), owner, treasury, 1_000, 1 days);
         due = uint64(block.timestamp + 30 days);
+        vm.prank(owner);
+        market.setFunderAllowed(investor, true);
         evil.mint(investor, 10_000e6);
         evil.mint(buyer, 10_000e6);
         vm.prank(investor);
@@ -788,6 +980,26 @@ contract InvoiceMarketReentrancyTest is Test {
         assertEq(evil.balanceOf(investor) - investorBefore, 997e6, "investor paid exactly once");
         assertEq(evil.balanceOf(treasury), 3e6);
         assertEq(uint8(market.getReceivable(id).status), uint8(InvoiceMarket.Status.Repaid));
+    }
+
+    function test_reentrancy_recourseRepayReenteringRepayIsBlocked() public {
+        uint256 id = _confirmed("a");
+        vm.prank(investor);
+        market.fund(id);
+        vm.warp(uint256(due) + 1 days + 1);
+        market.markDefaulted(id);
+        evil.mint(seller, FACE);
+        vm.prank(seller);
+        evil.approve(address(market), FACE);
+
+        evil.arm(address(market), abi.encodeCall(InvoiceMarket.repay, (id)));
+        uint256 investorBefore = evil.balanceOf(investor);
+        vm.prank(seller);
+        market.repay(id);
+
+        assertFalse(evil.reentrySucceeded());
+        assertEq(evil.reentryRevertData(), _guardError());
+        assertEq(evil.balanceOf(investor) - investorBefore, 997e6, "funder paid exactly once");
     }
 
     function test_reentrancy_repayReenteringFundIsBlocked() public {
