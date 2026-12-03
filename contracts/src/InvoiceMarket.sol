@@ -8,10 +8,12 @@ import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 
 /// @title InvoiceMarket
-/// @notice Invoice finance in USDC. A seller registers a receivable, the buyer confirms it on-chain,
-///         an investor funds it at a discount (USDC goes straight to the seller), and the buyer repays
-///         the face amount to the investor, minus a protocol fee taken from the investor's yield only.
+/// @notice Invoice-finance settlement in USDC. A seller registers a receivable, the buyer confirms it on-chain,
+///         an allowlisted funder (in production: a licensed factoring company) funds it at a discount (USDC goes
+///         straight to the seller), and the buyer repays the face amount to the funder, minus a protocol fee
+///         taken from the funder's yield only. After a default the seller may repay instead (recourse).
 /// @dev The contract never holds USDC: every transfer goes directly between the parties.
+///      "investor" in storage, events and errors means the funder.
 ///      All amounts are in the token's base units (the Fuji hackathon USDC has 6 decimals).
 contract InvoiceMarket is Ownable2Step, ReentrancyGuard {
     using SafeERC20 for IERC20;
@@ -54,6 +56,8 @@ contract InvoiceMarket is Ownable2Step, ReentrancyGuard {
     uint256 public nextId = 1;
     /// @notice Receivable id for an invoice hash, or 0 if the hash was never registered.
     mapping(bytes32 => uint256) public idOfHash;
+    /// @notice Addresses allowed to call `fund`. Maintained by the owner.
+    mapping(address => bool) public isFunderAllowed;
 
     mapping(uint256 => Receivable) private _receivables;
 
@@ -68,10 +72,12 @@ contract InvoiceMarket is Ownable2Step, ReentrancyGuard {
     );
     event Confirmed(uint256 indexed id, address indexed buyer);
     event Funded(uint256 indexed id, address indexed investor, uint256 price);
-    event Repaid(uint256 indexed id, address indexed buyer, uint256 toInvestor, uint256 fee);
+    /// @param payer the buyer, or the seller when repaying a defaulted receivable (recourse)
+    event Repaid(uint256 indexed id, address indexed payer, uint256 toInvestor, uint256 fee);
     event Defaulted(uint256 indexed id, address indexed caller);
     event FeeBpsUpdated(uint16 oldFeeBps, uint16 newFeeBps);
     event FeeRecipientUpdated(address oldRecipient, address newRecipient);
+    event FunderAllowed(address indexed funder, bool allowed);
 
     error ZeroAddress();
     error ZeroHash();
@@ -85,6 +91,8 @@ contract InvoiceMarket is Ownable2Step, ReentrancyGuard {
     error InvalidStatus(Status current);
     error NotBuyer();
     error SelfFunding();
+    error FunderNotAllowed();
+    error NotAuthorizedRepayer();
     error PastDue();
     error GracePeriodNotOver();
 
@@ -141,12 +149,13 @@ contract InvoiceMarket is Ownable2Step, ReentrancyGuard {
         emit Confirmed(id, msg.sender);
     }
 
-    /// @notice Investor pays face minus discount; it goes straight to the seller in this transaction.
-    /// @dev The investor must first approve `quote(id).price` to this contract.
+    /// @notice An allowlisted funder pays face minus discount; it goes straight to the seller in this transaction.
+    /// @dev The funder must first approve `quote(id).price` to this contract.
     function fund(uint256 id) external nonReentrant {
         Receivable storage r = _receivables[id];
         if (r.status != Status.Confirmed) revert InvalidStatus(r.status);
         if (msg.sender == r.seller || msg.sender == r.buyer) revert SelfFunding();
+        if (!isFunderAllowed[msg.sender]) revert FunderNotAllowed();
         if (block.timestamp >= r.dueDate) revert PastDue();
 
         uint256 price = _price(r.faceAmount, r.discountBps);
@@ -166,13 +175,15 @@ contract InvoiceMarket is Ownable2Step, ReentrancyGuard {
         usdc.safeTransferFrom(msg.sender, seller, price);
     }
 
-    /// @notice Buyer repays the face amount: the investor gets face minus the protocol fee, the fee
-    ///         recipient gets the fee. Also allowed after the receivable was marked defaulted (late payment).
-    /// @dev The buyer must first approve `faceAmount` to this contract.
+    /// @notice Pays the face amount: the funder gets face minus the protocol fee, the fee recipient gets the fee.
+    ///         The buyer can repay while Funded or Defaulted (late payment). After a default the seller can
+    ///         repay instead (recourse); the funder is paid exactly the same way. Nobody else can repay.
+    /// @dev The payer (msg.sender) must first approve `faceAmount` to this contract.
     function repay(uint256 id) external nonReentrant {
         Receivable storage r = _receivables[id];
         if (r.status != Status.Funded && r.status != Status.Defaulted) revert InvalidStatus(r.status);
-        if (msg.sender != r.buyer) revert NotBuyer();
+        bool recourse = r.status == Status.Defaulted && msg.sender == r.seller;
+        if (msg.sender != r.buyer && !recourse) revert NotAuthorizedRepayer();
 
         uint256 face = r.faceAmount;
         uint256 fee = _fee(face, r.fundedAmount, r.feeBps);
@@ -229,6 +240,14 @@ contract InvoiceMarket is Ownable2Step, ReentrancyGuard {
         if (newFeeBps > MAX_FEE_BPS) revert FeeTooHigh();
         emit FeeBpsUpdated(feeBps, newFeeBps);
         feeBps = newFeeBps;
+    }
+
+    /// @notice Adds or removes a funder. Removing one only stops new fundings: receivables it already funded
+    ///         are still repaid to it.
+    function setFunderAllowed(address funder, bool allowed) external onlyOwner {
+        if (funder == address(0)) revert ZeroAddress();
+        isFunderAllowed[funder] = allowed;
+        emit FunderAllowed(funder, allowed);
     }
 
     function setFeeRecipient(address newRecipient) external onlyOwner {
