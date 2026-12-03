@@ -255,7 +255,12 @@ TODO: a short tree of the important folders and files, e.g.
 
 | Feature | Status | Notes |
 |---|---|---|
-| TODO | ✅ Working / 🟡 Partial / 🧪 Mocked / ❌ Not started | TODO |
+| Invoice verification | 🧪 Mocked | The invoice is not checked against e-Fatura (GİB). The contract stores the hash it is given; the buyer's on-chain confirmation is the only proof the debt exists. Labelled in the UI |
+| Buyer firm | 🧪 Mocked | The team plays the buyer: a team test wallet (or the user with a second wallet account) confirms and repays. No real buyer firm takes part. Labelled in the UI |
+| Settlement currency | 🧪 Mocked | Test USDC on Fuji (the hackathon DEX token `0x4B0a…562a`) stands in for TL, which would be settled off-chain. Labelled in the UI |
+| Funder KYC | 🧪 Mocked | The funder allowlist is enforced on-chain, but the team adds the addresses with no real KYC or licence check. Labelled in the UI |
+| Demo buyer and demo funder | 🧪 Mocked | In the one-wallet demo path, team-run server wallets (`DEMO_BUYER_KEY`, `DEMO_FUNDER_KEY`) act as the demo buyer and the demo funder. Their transactions are real Fuji transactions; the counterparties are not real firms. Tagged "simüle" in the UI |
+| Grace period | 🧪 Mocked | 600 s, immutable (read on-chain), so that a default can be shown on stage. A real deployment would use days, which means a new deployment. Not yet labelled as a demo value in the UI |
 
 **Known limitations:** TODO
 

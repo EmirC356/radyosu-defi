@@ -66,6 +66,13 @@
       "txHash": "0x1f9b9fde0edb39c759931b8bbf3cbff1b64ebb4e6e5c778e71aeebe017db41e4"
     }
   ],
-  "mocked": [],
+  "mocked": [
+    "Invoice verification: the invoice is not checked against e-Fatura (GİB); the buyer's on-chain confirmation is the only proof the debt exists.",
+    "Buyer firm: the team plays the buyer (a team test wallet, or the user with a second wallet account); no real buyer firm takes part.",
+    "Settlement currency: test USDC on Fuji stands in for TL, which would be settled off-chain.",
+    "Funder KYC: the funder allowlist is enforced on-chain, but the team adds addresses with no real KYC or licence check.",
+    "Demo counterparties: team-run server wallets act as the demo buyer and the demo funder in the one-wallet demo path; their transactions are real Fuji transactions.",
+    "Grace period: 600 seconds is a demo value so a default can be shown on stage; a real deployment would use days."
+  ],
   "aiTools": "TODO: which AI tools you used and what for, or None"
 }
