@@ -33,7 +33,9 @@ export function useUsdcBalance() {
 
 function ConnectButtons() {
   const connectors = useConnectors();
-  const { connect, isPending, error } = useConnect();
+  const { connect, isPending, error, variables } = useConnect();
+  // Only the wallet that was clicked shows "connecting"; the others stay usable as a way out.
+  const pendingUid = isPending ? (variables?.connector as { uid?: string } | undefined)?.uid : undefined;
   // EIP-6963 wallets have their own entry; the generic "Injected" one is only a fallback.
   const named = connectors.filter((c) => c.id !== "injected");
   const list = named.length ? named : connectors;
@@ -50,8 +52,8 @@ function ConnectButtons() {
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
       {list.map((c) => (
-        <Button key={c.uid} onClick={() => connect({ connector: c, chainId: CHAIN.id })} disabled={isPending}>
-          {isPending ? t.wallet.connecting : list.length > 1 ? `${c.name}` : t.wallet.connect}
+        <Button key={c.uid} onClick={() => connect({ connector: c, chainId: CHAIN.id })} disabled={pendingUid === c.uid}>
+          {pendingUid === c.uid ? t.wallet.connecting : list.length > 1 ? `${c.name}` : t.wallet.connect}
         </Button>
       ))}
       {error && <span className="w-full text-right text-xs text-danger">{error.message.split("\n")[0]}</span>}
