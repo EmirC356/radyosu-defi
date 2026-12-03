@@ -132,7 +132,12 @@ function Detail() {
   const q = useReceivable(id);
   if (id === null || q.data === null) return <Notice>{t.receivable.notFound}</Notice>;
   if (q.isPending) return <p className="text-sm text-muted">{t.common.loading}</p>;
-  if (q.isError) return <Notice tone="danger">{t.common.error}</Notice>;
+  if (q.isError)
+    return (
+      <Notice tone="danger">
+        {t.common.error} <span className="font-mono text-xs">{(q.error as Error).message.split("\n")[0]}</span>
+      </Notice>
+    );
   return <DetailBody r={q.data!} />;
 }
 

@@ -204,7 +204,7 @@ export const tr = {
 
   common: {
     loading: "Yükleniyor…",
-    error: "Veri okunamadı. Ağ bağlantınızı kontrol edin.",
+    error: "Kontrattan veri okunamadı. Ağ bağlantısını ve kontrat adresini kontrol edin.",
     refresh: "Yenile",
   },
 };
