@@ -34,9 +34,11 @@ Re-sync the ABI (`npm run sync-abi`). Your existing calls keep the same signatur
    - **Web:** the seller form's pre-send check must call `idOfHash(connectedAddress, invoiceHash)`. The `DuplicateHash` message can stay as it is, since it now always means "you already registered this invoice".
 2. **`FeeRecipientUpdated`'s two addresses are now indexed** (Slither fix). topic0 is unchanged, but the log layout and the ABI changed.
 3. **Re-sync the ABI** (`npm run sync-abi`) for both changes.
-4. **A copied hash can still sit next to the real receivable**, with the copier as `seller` (`RISKS.md`, front-running row). The buyer must not confirm it. For the web app:
-   - On the buyer's confirm screen, show `seller` prominently. Let the buyer enter the invoice number or drop the file, recompute the hash with the **on-chain `seller`**, and warn loudly if it doesn't match `invoiceHash`.
-   - The file path (`hashFile`) isn't salted with the seller yet. Salt it the same way as the invoice number, e.g. `keccak256(abi.encodePacked(seller, sha256(file)))`, so that check also works for files.
+4. **A copied hash can still sit next to the real receivable**, with the copier as `seller` (`RISKS.md`, front-running row). The buyer must not confirm it. What the web app does, and what it doesn't (final for the hackathon):
+   - **Invoice hash:** an invoice number is hashed as `keccak256(abi.encodePacked(seller, UPPER(TRIM(invoiceNo))))`. An uploaded file is hashed as plain SHA-256, with no seller in it. The contract treats both as opaque `bytes32`, and the duplicate check is already per seller, so the salt adds no protection.
+   - **Seller form:** before sending, it calls `idOfHash(connectedAddress, invoiceHash)` and shows the existing id if this wallet already registered that hash.
+   - **Buyer confirm screen:** above the Confirm button, a warning box shows the receivable's full `seller` address. It asks the buyer to check that this is the business that actually invoiced them, and warns that someone else may have registered the same invoice.
+   - **Not built and not planned:** salting file hashes, and recomputing the hash on the confirm screen. The buyer's manual check of the seller address is the only safeguard against confirming a copy.
 
 ## Changes from the interface the frontend started from (first build)
 
