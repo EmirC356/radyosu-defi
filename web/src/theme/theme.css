@@ -1,0 +1,44 @@
+/*
+ * The one place for colors, fonts and radii. Neutral placeholders for now:
+ * replace the values with Naz's style note (Radyosu-4vision/naz/…_stil.md) when it lands.
+ * Components only use the Tailwind names defined below (bg-surface, text-muted, …).
+ */
+
+:root {
+  --rf-bg: #f7f7f8;
+  --rf-surface: #ffffff;
+  --rf-surface-2: #f0f1f3;
+  --rf-border: #e2e4e8;
+  --rf-text: #16181d;
+  --rf-muted: #5f6672;
+  --rf-primary: #2b4acb;
+  --rf-primary-fg: #ffffff;
+  --rf-success: #17803d;
+  --rf-warning: #a15c00;
+  --rf-danger: #b42318;
+  --rf-info: #2b4acb;
+  --rf-sim: #7a4cc2; /* "simulated for the demo" badge */
+
+  --rf-font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --rf-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --rf-radius: 10px;
+}
+
+@theme inline {
+  --color-bg: var(--rf-bg);
+  --color-surface: var(--rf-surface);
+  --color-surface-2: var(--rf-surface-2);
+  --color-line: var(--rf-border);
+  --color-ink: var(--rf-text);
+  --color-muted: var(--rf-muted);
+  --color-primary: var(--rf-primary);
+  --color-primary-fg: var(--rf-primary-fg);
+  --color-success: var(--rf-success);
+  --color-warning: var(--rf-warning);
+  --color-danger: var(--rf-danger);
+  --color-info: var(--rf-info);
+  --color-sim: var(--rf-sim);
+  --font-sans: var(--rf-font-sans);
+  --font-mono: var(--rf-font-mono);
+  --radius-card: var(--rf-radius);
+}
