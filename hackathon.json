@@ -4,10 +4,16 @@
   "project": {
     "name": "TODO",
     "oneLiner": "TODO: one sentence, what it does and for whom",
-    "tracks": ["TODO: trading | lending | payments | infra | rwa | tokenization"]
+    "tracks": [
+      "TODO: trading | lending | payments | infra | rwa | tokenization"
+    ]
   },
   "team": [
-    { "name": "TODO", "github": "TODO", "role": "TODO" }
+    {
+      "name": "TODO",
+      "github": "TODO",
+      "role": "TODO"
+    }
   ],
   "links": {
     "repository": "TODO: https://github.com/you/your-fork",
@@ -20,16 +26,45 @@
   "l1": null,
   "deployments": [
     {
-      "name": "TODO: contract name",
-      "role": "TODO: what it does in the product",
+      "name": "InvoiceMarket",
+      "role": "Receivable market: the seller registers an invoice hash, the buyer confirms the debt, an allowlisted funder pays the discounted price straight to the seller, and the buyer (or the seller after a default) repays the face amount to the funder minus a fee. Never holds USDC.",
       "chainId": 43113,
-      "address": "0x0000000000000000000000000000000000000000",
-      "deployTx": "",
-      "verified": false
+      "address": "0x2526ce29A3f98373b2ee121aE1A899c9F140D8c4",
+      "deployTx": "0x37292e8a0cb55a8ae1e8c3a870dacce3d305e8c2514bec15aa01a004439b6eb2",
+      "verified": true
     }
   ],
   "demoTransactions": [
-    { "what": "TODO: the user action this transaction shows", "chainId": 43113, "txHash": "" }
+    {
+      "what": "Seller registers receivable #1 (face 100 USDC, 300 bps discount), sent by contracts/script/DemoFlow.s.sol",
+      "chainId": 43113,
+      "txHash": "0x2c8d882197f2e186a3b553dc36cafbcb5cae7feb0fa03d7493a5719674cfd2d0"
+    },
+    {
+      "what": "Buyer confirms receivable #1 on-chain",
+      "chainId": 43113,
+      "txHash": "0x39240bb4d93c5551949e1a4b53d6ad6fbc239d5e94644f37c5146b1de729e366"
+    },
+    {
+      "what": "Funder approves 97 USDC to the market",
+      "chainId": 43113,
+      "txHash": "0x1f19163d78d28c4cecae74bbd2c20cc963c0f3444717238c62b4a625cb214219"
+    },
+    {
+      "what": "Funder funds receivable #1: 97 USDC from the funder to the seller",
+      "chainId": 43113,
+      "txHash": "0xf1b93d2d7a3586b113ed14f3017c8a5f71fdd8ce4a1bcbae4414988b92c28a85"
+    },
+    {
+      "what": "Buyer approves 100 USDC to the market",
+      "chainId": 43113,
+      "txHash": "0xfe906e275c02723521f4974a27ce847678e11bf4c0d9114da2f6c0d00eea31a7"
+    },
+    {
+      "what": "Buyer repays receivable #1: 99.7 USDC to the funder, 0.3 USDC fee to the fee recipient",
+      "chainId": 43113,
+      "txHash": "0x1f9b9fde0edb39c759931b8bbf3cbff1b64ebb4e6e5c778e71aeebe017db41e4"
+    }
   ],
   "mocked": [],
   "aiTools": "TODO: which AI tools you used and what for, or None"

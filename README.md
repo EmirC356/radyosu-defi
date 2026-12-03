@@ -46,8 +46,8 @@ list them if you used them.
 
 | Partner | Product | What it does in your project | How central is it? |
 |---|---|---|---|
-| Avalanche | TODO: e.g. C-Chain, own L1, ICM, ICTT, Builder Console, Avalanche MCP | TODO: the feature that relies on it | TODO: Core (the project does not work without it) / Supporting / Minor |
-| TODO | TODO | TODO | TODO |
+| Avalanche | Fuji C-Chain (testnet) | Runs the `InvoiceMarket` contract. Every register, confirm, fund and repay is a Fuji transaction, and the web app reads receivable state from Fuji | Core (the project does not work without it) |
+| Avalanche | Builder Hub contract verifier | `InvoiceMarket`'s source is verified through it (and on Routescan) | Minor |
 
 **Bonus tasks attempted:** None.
 
@@ -65,25 +65,38 @@ and the explorer for verified source. If your project deploys nothing, write
 
 | Network | Contract / purpose | Address | Explorer link | Verified source |
 |---|---|---|---|---|
-| TODO: e.g. Avalanche Fuji | TODO | `0x…` | TODO | TODO: Yes / No |
+| Avalanche Fuji (43113) | `InvoiceMarket`: registers receivables, records the buyer's confirmation, and moves USDC directly between the parties on `fund` and `repay` (it never holds USDC) | `0x2526ce29A3f98373b2ee121aE1A899c9F140D8c4` | [Snowtrace](https://testnet.snowtrace.io/address/0x2526ce29A3f98373b2ee121aE1A899c9F140D8c4) · [deploy tx](https://testnet.snowtrace.io/tx/0x37292e8a0cb55a8ae1e8c3a870dacce3d305e8c2514bec15aa01a004439b6eb2) | Yes (Routescan and Avalanche Builder Hub) |
+
+Deployed in block 62042630 (2026-12-03 20:16:20 UTC). Settings, read back on-chain: token = the hackathon's Fuji test USDC `0x4B0a3494DfE605bEDD545c5c16e6282Ad79e562a` (6 decimals, not our contract), fee = 1000 bps of the funder's yield, fee recipient `0x11fA9dAA5832ac80Ac2c32cd403968f533a054A4`, grace period 600 s (a demo value, see section 13), one allowlisted demo funder ([allowlist tx](https://testnet.snowtrace.io/tx/0xf1d4fd5968971a3b608ee0ef8f7176b92635760cc06585becc696ac5ee25dd11)). Full record: [contracts/DEPLOYMENT.md](contracts/DEPLOYMENT.md).
+
+A first deployment of the same source, `0x5D67eF514E42A3F952B1d7A5A29059dB5e9c1284` (block 62041813), is superseded: its fee recipient was the deployer, and the app no longer uses it.
 
 ### 3.2 Transactions the demo shows
 
 | What happens | Network | Explorer link |
 |---|---|---|
-| TODO: e.g. user deposits 100 USDC into the vault | TODO | TODO |
+| Seller registers receivable #1 (invoice `DEMO-1796329201`, face 100 USDC, 300 bps discount, due in 24 h) | Avalanche Fuji | [0x2c8d8821…74cfd2d0](https://testnet.snowtrace.io/tx/0x2c8d882197f2e186a3b553dc36cafbcb5cae7feb0fa03d7493a5719674cfd2d0) |
+| Buyer confirms the debt on-chain | Avalanche Fuji | [0x39240bb4…e729e366](https://testnet.snowtrace.io/tx/0x39240bb4d93c5551949e1a4b53d6ad6fbc239d5e94644f37c5146b1de729e366) |
+| Funder approves 97 USDC to the market | Avalanche Fuji | [0x1f19163d…cb214219](https://testnet.snowtrace.io/tx/0x1f19163d78d28c4cecae74bbd2c20cc963c0f3444717238c62b4a625cb214219) |
+| Funder funds it: 97 USDC goes from the funder straight to the seller | Avalanche Fuji | [0xf1b93d2d…92c28a85](https://testnet.snowtrace.io/tx/0xf1b93d2d7a3586b113ed14f3017c8a5f71fdd8ce4a1bcbae4414988b92c28a85) |
+| Buyer approves 100 USDC to the market | Avalanche Fuji | [0xfe906e27…0eea31a7](https://testnet.snowtrace.io/tx/0xfe906e275c02723521f4974a27ce847678e11bf4c0d9114da2f6c0d00eea31a7) |
+| Buyer repays 100 USDC: 99.7 to the funder, 0.3 fee to the fee recipient | Avalanche Fuji | [0x1f9b9fde…17db41e4](https://testnet.snowtrace.io/tx/0x1f9b9fde0edb39c759931b8bbf3cbff1b64ebb4e6e5c778e71aeebe017db41e4) |
+
+These six transactions are one full lifecycle, sent on 2026-12-03 between 20:20:10 and 20:20:22 UTC (blocks 62042767–62042778) by `contracts/script/DemoFlow.s.sol` with the team's Fuji test wallets (seller, demo buyer, demo funder). They were not sent through the web app. Checked on-chain afterwards: receivable #1 is `Repaid`, and the market holds 0 USDC. Details: [contracts/DEPLOYMENT.md](contracts/DEPLOYMENT.md).
 
 ### 3.3 Own Avalanche L1
 
 <!-- Only if you claim the L1 bonus. Otherwise write "N/A: we run on C-Chain." -->
 
+N/A: we run on C-Chain (the Fuji testnet).
+
 | | |
 |---|---|
-| **Name / chain ID** | TODO |
-| **RPC URL** | TODO: must stay reachable through judging |
-| **Explorer** | TODO |
-| **Gas token, validators, allowlists** | TODO |
-| **Why not C-Chain** | TODO: the technical reason (own gas token, permissioned access, compliance, fee model, custom VM) |
+| **Name / chain ID** | N/A |
+| **RPC URL** | N/A |
+| **Explorer** | N/A |
+| **Gas token, validators, allowlists** | N/A |
+| **Why not C-Chain** | N/A |
 
 ## 4. Built at the event
 
