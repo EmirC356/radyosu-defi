@@ -180,3 +180,17 @@ Running log. The final report is at the bottom.
 8. Invoice #3 on Fuji (from the earlier session: its buyer `0x0b49…` isn't in your wallet) still sits in Registered.
    The contract has no cancel; it stops showing as actionable after its due date. Nothing to do unless it bothers you.
 9. Nothing is pushed or deployed. The branch has my eight commits (the last one only touches these notes) plus the README commits from the other session.
+
+## Morning follow-up (4 Dec)
+
+- PeshinPool is live (`0x68D9…6599`), merged into main. `contracts/INTERFACE.md` and both ABIs on main match what
+  `web/` was built against (re-synced: no change). `NEXT_PUBLIC_POOL_ADDRESS` is now in `web/.env.local`.
+- `/pool` read-only on live Fuji: NAV 501.08 USDC, share price 1.002159, 500 shares, idle 501.08; #5 and #6
+  Repaid. Fix (`dcc2664`): the table now lists every receivable the pool funded, read from the market, because the
+  pool had already pruned #5 from `activeInvoices()`. Demo funder → "approved depositor", 500 shares worth 501.08;
+  another wallet → "Not an approved depositor". No deposit or withdraw sent. Screenshots `screenshots/pool-*.png`.
+- "Watch a live run" on live Fuji with the new `DEMO_SELLER_KEY` (`0x7060…328B`): one click, no wallet → invoice
+  #10 registered, confirmed, funded, repaid in 18 s; checked on-chain (status Repaid, all four txs successful from
+  seller, buyer, funder, buyer). Screenshot `screenshots/live-run.png`.
+- The pool's underwriter was rotated (contracts side). The web app never reads or shows the underwriter, so no
+  change needed.
