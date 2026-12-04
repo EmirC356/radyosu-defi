@@ -120,9 +120,13 @@ starter kits are fine; list them. AI use is unlimited; say how you used it.
 
 ## 5. Problem
 
-PENDING-HUMAN: problem and first user
+**Who benefits: the SME exporter.** Take a textile manufacturer in Denizli that sells to a buyer abroad on open account, with payment terms of PENDING-HUMAN days <!-- claimed: 60–120 days (PROJE.md "Kim kim"); no source yet -->. The goods leave first and the money arrives later. The risk in that receivable is really the foreign buyer's, but the exporter carries it and borrows against it at Turkish SME rates. For comparison, turning a domestic receivable into cash in Turkey costs about 3.5–6% a month in Turkish lira, according to sector guides (secondary sources: [kobipratik](https://www.kobipratik.com/pratik-kobi-rehberi/cek-ve-senet-iskontosu-ile-nakit-yonetimi-2026-rehber), [factoring calculator](https://www.kobipratik.com/pratik-araclar/faktoring-hesaplama); not yet confirmed with a primary source).
 
-PENDING-HUMAN: market need
+**Who pays us: a licensed factoring company.** It checks the invoice and the customs and shipping documents, makes the funding decision and pays our fee. That is our answer to "who uses this first". Factoring is a licensed activity in Turkey: factoring companies are licensed by the banking regulator (BDDK) under Law No. 6361 ([BDDK](https://www.bddk.org.tr/Mevzuat/Liste/49)).
+
+**Market need.** Turkey's goods exports in 2025 were PENDING-HUMAN <!-- claimed: USD 273.3 billion; source: TİM; found by Emir, Ada to verify against the primary source -->. About PENDING-HUMAN of exports are shipped cash against goods (*mal mukabili*: the goods go first and the money follows), which is the open-account case above <!-- claimed: about two thirds (66.22% for 2014–2023); source: TÜİK compilation; Ada to verify -->. PENDING-HUMAN <!-- claimed: Turkey ranks near the top worldwide in export factoring; source: FCI; the volume or share figure is still being looked for -->
+
+**Why today's options fall short.** The exporter's receivable is a claim on a buyer abroad, but the money to carry it comes from the exporter's own borrowing at home. Few funders can price that foreign buyer's risk directly.
 
 ## 6. Solution
 
