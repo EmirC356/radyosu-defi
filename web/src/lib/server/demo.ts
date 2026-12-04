@@ -3,16 +3,22 @@ import "server-only";
 import {
   BaseError,
   ContractFunctionRevertedError,
+  NonceTooLowError,
   createPublicClient,
   createWalletClient,
+  decodeErrorResult,
+  encodeFunctionData,
+  fallback,
   http,
+  keccak256,
   parseUnits,
   type Address,
   type Hash,
+  type Hex,
 } from "viem";
 import { privateKeyToAccount, type PrivateKeyAccount } from "viem/accounts";
 import { erc20Abi, marketAbi } from "@/lib/abi";
-import { CHAIN, MARKET_ADDRESS, USDC_ADDRESS, USDC_DECIMALS } from "@/lib/config";
+import { CHAIN, MARKET_ADDRESS, rpcList, USDC_ADDRESS, USDC_DECIMALS } from "@/lib/config";
 import { parseReceivable, sameAddress, Status } from "@/lib/receivable";
 
 /*
@@ -47,6 +53,7 @@ export type DemoErrorCode =
   | "low-usdc"
   | "would-revert"
   | "approve-failed"
+  | "busy"
   | "rpc";
 
 export class DemoError extends Error {
@@ -61,6 +68,9 @@ export class DemoError extends Error {
 
 /** Face-amount cap for receivables the demo wallets will touch. 20 USDC unless DEMO_MAX_FACE_USDC says otherwise. */
 const DEFAULT_CAP_USDC = "20";
+
+/** Allowance the demo wallets give the market: 50 × the cap (1,000 test USDC by default). */
+const demoAllowance = (cap: bigint) => cap * 50n;
 
 /** Gas units reserved per request (approve ≈ 50k + fund/repay ≈ 120k, with margin). */
 const GAS_UNITS = 400_000n;
@@ -95,7 +105,8 @@ export function demoConfig() {
   return { buyer, funder, ok: distinct && !!MARKET_ADDRESS, distinct, cap: readCap() };
 }
 
-const transport = http(process.env.FUJI_RPC_URL?.trim() || undefined);
+/** Server reads and sends: FUJI_RPC_URL (default: the public endpoint), then FUJI_RPC_FALLBACK_URL ("none" = off). */
+const transport = fallback(rpcList(process.env.FUJI_RPC_URL, process.env.FUJI_RPC_FALLBACK_URL).map((u) => http(u)));
 export const publicClient = createPublicClient({ chain: CHAIN, transport });
 
 /** Public facts about the demo wallets, for the UI to show an honest state before anyone clicks. */
@@ -155,20 +166,114 @@ export function rateLimit(ip: string) {
   if (wait) throw new DemoError("rate-limited", 429, { retryAfter: String(wait) });
 }
 
-/* ---------- one transaction at a time per wallet, so nonces don't collide ---------- */
+/* ---------- sending: one transaction at a time per wallet, explicit nonces, retry on nonce errors ---------- */
 
-const queues = new Map<string, Promise<unknown>>();
+/*
+ * What this guarantees, and what it doesn't:
+ * - Within one server instance, sends from a demo wallet run strictly one after another (a promise queue per
+ *   wallet), each with an explicit nonce: the pending nonce from the chain, or the last nonce this instance
+ *   used + 1 if that is higher and recent (public RPC nodes behind a load balancer can lag).
+ * - Across instances (Vercel may run several), nothing is shared. Two instances can pick the same nonce; the
+ *   chain then rejects one ("nonce too low", "already known", "replacement transaction underpriced") and that
+ *   request re-reads the receivable, re-simulates and resends with a fresh nonce, up to 3 times. A same-nonce
+ *   transaction with a higher fee could instead replace the other one in the mempool; the other visitor's
+ *   page then sees the receipt of the replacement and the receivable's real status. A strict guarantee would
+ *   need a shared lock (e.g. a KV store), which we don't have.
+ */
+
+const MAX_QUEUE = 6; // requests waiting per wallet before we answer "busy"
+const queues = new Map<string, { tail: Promise<unknown>; waiting: number }>();
+
 function serial<T>(key: string, fn: () => Promise<T>): Promise<T> {
-  const prev = queues.get(key) ?? Promise.resolve();
-  const next = prev.catch(() => undefined).then(fn);
-  queues.set(key, next);
+  const q = queues.get(key) ?? { tail: Promise.resolve(), waiting: 0 };
+  if (q.waiting >= MAX_QUEUE) throw new DemoError("busy", 503, { retryAfter: "10" });
+  q.waiting++;
+  const next = q.tail.catch(() => undefined).then(fn);
+  q.tail = next.catch(() => undefined).finally(() => q.waiting--);
+  queues.set(key, q);
   return next;
 }
 
+const lastNonce = new Map<string, { nonce: number; at: number }>();
+const NONCE_FRESH_MS = 30_000;
+
+async function nextNonce(address: Address) {
+  const pending = await publicClient.getTransactionCount({ address, blockTag: "pending" });
+  const last = lastNonce.get(address);
+  return last && Date.now() - last.at < NONCE_FRESH_MS && last.nonce + 1 > pending ? last.nonce + 1 : pending;
+}
+
+const NONCE_RE = /nonce too low|nonce has already been used|replacement transaction underpriced|nonce.*too low/i;
+const KNOWN_RE = /already known|known transaction/i;
+const errText = (err: unknown) => (err instanceof BaseError ? `${err.shortMessage} ${err.details ?? ""} ${err.message}` : String(err));
+export function isNonceError(err: unknown): boolean {
+  if (err instanceof BaseError && err.walk((e) => e instanceof NonceTooLowError)) return true;
+  return NONCE_RE.test(errText(err));
+}
+
+type Wallet = ReturnType<typeof createWalletClient<typeof transport, typeof CHAIN, PrivateKeyAccount>>;
+
+/**
+ * Signs locally and sends the raw transaction, returning its hash. If a node answers "already known" (the same
+ * signed transaction reached the mempool earlier, e.g. through the fallback RPC after a timeout), that is a
+ * success: we know the hash because we signed it. So a lost response never turns into a second transaction.
+ */
+async function signAndSend(wallet: Wallet, tx: { to: Address; data: Hex; nonce: number }): Promise<Hash> {
+  let prepared;
+  try {
+    prepared = await wallet.prepareTransactionRequest({ ...tx, account: wallet.account, chain: CHAIN });
+  } catch (err) {
+    // Gas estimation reverted: the state changed after our simulation (e.g. another request did this step).
+    if (revertName(err) || /execution reverted/i.test(errText(err))) throw revertError(err);
+    throw err;
+  }
+  const serializedTransaction = await wallet.signTransaction(prepared as never);
+  const hash = keccak256(serializedTransaction);
+  try {
+    await wallet.sendRawTransaction({ serializedTransaction });
+  } catch (err) {
+    if (!KNOWN_RE.test(errText(err))) throw err;
+  }
+  return hash;
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Sends with an explicit nonce; on a nonce error, runs `build` again (it re-reads and re-simulates) and resends. */
+async function sendWithNonce(address: Address, build: (nonce: number) => Promise<Hash | null>): Promise<Hash | null> {
+  for (let attempt = 1; ; attempt++) {
+    const nonce = await nextNonce(address);
+    try {
+      const hash = await build(nonce);
+      if (hash) lastNonce.set(address, { nonce, at: Date.now() });
+      return hash;
+    } catch (err) {
+      if (!isNonceError(err) || attempt >= 3) throw err;
+      lastNonce.delete(address);
+      console.warn("demo: nonce clash, retrying", attempt, address);
+      await sleep(700 * attempt);
+    }
+  }
+}
+
+/** The contract's custom error name, from a simulation error or from a raw "custom error 0x…: …" node message. */
 function revertName(err: unknown): string | null {
   if (!(err instanceof BaseError)) return null;
   const revert = err.walk((e) => e instanceof ContractFunctionRevertedError) as ContractFunctionRevertedError | null;
-  return revert?.data?.errorName ?? null;
+  if (revert?.data?.errorName) return revert.data.errorName;
+  const m = /custom error (0x[0-9a-fA-F]{8}):?\s*([0-9a-fA-F]*)/.exec(errText(err));
+  if (!m) return null;
+  try {
+    return decodeErrorResult({ abi: marketAbi, data: `${m[1]}${m[2]}` as Hex }).errorName;
+  } catch {
+    return null;
+  }
+}
+
+/** A revert on a step: InvalidStatus means someone else already moved the receivable on. */
+function revertError(err: unknown): DemoError {
+  const name = revertName(err);
+  return name === "InvalidStatus" ? new DemoError("wrong-status", 409) : new DemoError("would-revert", 409, { error: name ?? "" });
 }
 
 /**
@@ -227,26 +332,38 @@ export async function runDemoStep(step: DemoStep, id: bigint): Promise<{ hash: H
   return serial(account.address, async () => {
     let approveHash: Hash | undefined;
     if (spend > 0n) {
-      const allowance = await publicClient.readContract({
-        address: USDC_ADDRESS,
-        abi: erc20Abi,
-        functionName: "allowance",
-        args: [account.address, market],
+      // A fixed, generous allowance instead of the exact amount: concurrent requests (even on other server
+      // instances) then all approve the same value, so one visitor's approve can't shrink another's.
+      const target = spend > demoAllowance(cfg.cap) ? spend : demoAllowance(cfg.cap);
+      const h = await sendWithNonce(account.address, async (nonce) => {
+        const allowance = await publicClient.readContract({
+          address: USDC_ADDRESS,
+          abi: erc20Abi,
+          functionName: "allowance",
+          args: [account.address, market],
+        });
+        if (allowance >= spend) return null;
+        const data = encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [market, target] });
+        return signAndSend(wallet, { to: USDC_ADDRESS, data, nonce });
       });
-      if (allowance < spend) {
-        approveHash = await wallet.writeContract({ address: USDC_ADDRESS, abi: erc20Abi, functionName: "approve", args: [market, spend] });
-        const rcpt = await publicClient.waitForTransactionReceipt({ hash: approveHash, timeout: 30_000 });
-        if (rcpt.status !== "success") throw new DemoError("approve-failed", 502, { hash: approveHash });
+      if (h) {
+        approveHash = h;
+        const rcpt = await publicClient.waitForTransactionReceipt({ hash: h, timeout: 30_000 });
+        if (rcpt.status !== "success") throw new DemoError("approve-failed", 502, { hash: h });
       }
     }
 
-    let request;
-    try {
-      ({ request } = await publicClient.simulateContract({ account, address: market, abi: marketAbi, functionName: step, args: [id] }));
-    } catch (err) {
-      throw new DemoError("would-revert", 409, { error: revertName(err) ?? "" });
-    }
-    const hash = await wallet.writeContract(request);
-    return { hash, approveHash, from: account.address, spend: spend.toString() };
+    const hash = await sendWithNonce(account.address, async (nonce) => {
+      // Re-read every attempt: another request may have done this step in the meantime.
+      const now = parseReceivable(id, await publicClient.readContract({ address: market, abi: marketAbi, functionName: "getReceivable", args: [id] }));
+      if (!now || !wantStatus[step].includes(now.status)) throw new DemoError("wrong-status", 409, { status: String(now?.status ?? 0) });
+      try {
+        await publicClient.simulateContract({ account, address: market, abi: marketAbi, functionName: step, args: [id] });
+      } catch (err) {
+        throw revertError(err);
+      }
+      return signAndSend(wallet, { to: market, data: encodeFunctionData({ abi: marketAbi, functionName: step, args: [id] }), nonce });
+    });
+    return { hash: hash!, approveHash, from: account.address, spend: spend.toString() };
   });
 }

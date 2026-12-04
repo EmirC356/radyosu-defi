@@ -327,7 +327,7 @@ export const en = {
     viewTx: "View transaction",
     txUnknown: "Transaction link not found",
     markDefaulted: "Mark as defaulted",
-    graceInfo: (when: string) => `If unpaid, it can be marked as defaulted after ${when}.`,
+    graceInfo: (when: string) => `If unpaid, it can be marked as defaulted after ${when} (the grace period is a demo value).`,
     switchAccount: "This step belongs to another role: switch to that account in your wallet.",
     back: "Back",
     explorer: "Contract on Snowtrace",

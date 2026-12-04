@@ -52,10 +52,10 @@ type DemoReply =
 
 function demoErrorText(reply: Extract<DemoReply, { ok: false }>) {
   const base = t.demo.errors[reply.code] ?? t.demo.errors.rpc;
-  if (reply.code === "rate-limited" && reply.retryAfter) return `${base} ${t.demo.retryIn(reply.retryAfter)}`;
+  if ((reply.code === "rate-limited" || reply.code === "busy") && reply.retryAfter) return `${base} ${t.demo.retryIn(reply.retryAfter)}`;
   if (reply.code === "would-revert" && reply.error) {
     const known = t.contractErrors[reply.error];
-    return `${base} ${typeof known === "string" ? known : reply.error}`;
+    return `${base} ${typeof known === "string" ? known : typeof known === "function" ? known("") : reply.error}`;
   }
   return base;
 }
