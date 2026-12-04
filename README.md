@@ -225,7 +225,11 @@ If a funded receivable is still unpaid at `dueDate + gracePeriod`, anyone can ca
 1. **Three wallet accounts.** The user plays all three roles with three accounts in one browser wallet, switching accounts between the seller, buyer and funder pages. The contract refuses self-confirmation and self-funding, so the roles must be different accounts. Every step is signed in the user's wallet and needs test AVAX and test USDC; the funding account must be on the funder allowlist.
 2. **One wallet, simulated counterparties.** The user registers an invoice as the seller with the demo buyer's address, then, on the receivable's page, triggers the buyer's confirmation, the funding and the buyer's repayment one by one. `POST /api/demo/{confirm|fund|repay}` signs each step with the team's demo buyer or demo funder wallet (server-only keys). Each is a real Fuji transaction, tagged as simulated in the UI. The server acts only on receivables whose buyer is the demo buyer and whose face amount is within a cap (20 USDC by default), re-checks the status, due date and allowlist on-chain, approves the exact USDC amount, simulates before sending, rejects requests from other origins (requests without an Origin header are let through), and rate-limits per IP and globally.
 
-**Design decisions:** TODO: the two or three choices that shaped the system and why you made them.
+**Design decisions:**
+
+1. **The contract never holds funds.** `fund` moves USDC from the funder straight to the exporter, and `repay` from the payer straight to the funder and the fee wallet, in the same transaction. There is no balance to drain, nothing to sweep, no admin path to anyone's money, and one receivable's default cannot touch another's funds.
+2. **Funding is allowlisted.** Only addresses the owner adds can call `fund`. Factoring is a licensed activity in Turkey, so in production the list would hold licensed factoring companies and the funders they work with. The owner can stop new funding or add a funder, but cannot move anyone's USDC, take a receivable away from its funder or block repayment; a funder removed later is still repaid, and every change emits an event.
+3. **Seller recourse after a default.** Once a funded receivable passes its due date plus the grace period unpaid and is marked defaulted, the exporter can repay it itself, and the funder is paid exactly as if the buyer had paid. This mirrors recourse factoring. The contract offers the path, but cannot make the exporter use it.
 
 ### 8.1 Security and risks
 
@@ -257,7 +261,7 @@ No other function moves funds: `register`, `confirm` and `markDefaulted` move no
 | Layer | Technology | Why this choice |
 |---|---|---|
 | Contracts | Solidity 0.8.28, Foundry (forge 1.10.1), OpenZeppelin Contracts 5.7.0 (`SafeERC20`, `ReentrancyGuard`, `Ownable2Step`) | Audited building blocks for the parts that guard money (token transfers, reentrancy, two-step ownership) instead of our own; Foundry runs the unit, reentrancy and fuzz tests in Solidity. Compiled for the `cancun` EVM version because C-Chain and Fuji support Cancun, not Pectra (`contracts/foundry.toml`) |
-| Frontend | Next.js 16 (App Router), React 19, TypeScript, wagmi 3, viem 2, TanStack Query 5, Tailwind CSS 4 | One deployable app holds both the pages and the server-side demo routes. wagmi and viem give typed contract calls from the exported ABI and let every transaction be simulated before the wallet signs it; TanStack Query caches and refreshes the on-chain reads |
+| Frontend | Next.js 16 (App Router), React 19, TypeScript, wagmi 3, viem 2, TanStack Query 5, Tailwind CSS 4 | One deployable app holds both the pages and the server-side demo routes. wagmi and viem give typed contract calls from the exported ABI and let each market call be simulated before the wallet signs it; TanStack Query caches and refreshes the on-chain reads |
 | Backend / indexing | No backend of our own beyond Next.js route handlers (`/api/demo`); Routescan's Etherscan-compatible log API for event history | The route handlers keep the demo wallets' keys on the server. The log API finds each step's transaction for the timeline, because the public Fuji RPC limits `eth_getLogs` to 100 blocks (`web/src/lib/config.ts`) |
 | Oracles / data | None | No price is involved: every amount is fixed in USDC when the receivable is registered, so there is nothing to price and no oracle to manipulate or go stale (`contracts/RISKS.md`) |
 | AI / ML | None in the product | The product makes no model calls. AI was used to build it (section 4) |
@@ -361,7 +365,17 @@ Nothing reads a `.env` in the repo root. The root `.env.example` lists every var
 
 PENDING-HUMAN: confirm that the deployed web app labels all seven mocks on the screens where they apply <!-- at the time of writing the web session's English UI with all seven labels was not yet committed; the committed UI labelled 1–4 and the demo wallets, in older wording -->
 
-**Known limitations:** TODO
+**Known limitations:**
+
+- **Copied invoices.** Anyone can register a copy of a receivable with themselves as the seller: the same hash, buyer and amount. The duplicate check is per seller, so the copy cannot block the real exporter, but it can sit next to the real one. If the buyer confirms the copy and a funder funds it, the funder's USDC goes to the copier. The only safeguard is the buyer checking the seller address the confirm screen shows; commit-reveal registration is not built.
+- **Recourse can't be enforced on-chain.** If neither the buyer nor the exporter pays, the funder bears the loss. There is no collateral, insurance or liquidation.
+- **Fake invoices and collusion.** The contract cannot detect a seller and buyer who collude on a fake invoice: the buyer's confirmation is the only proof the debt exists, and documents are not checked (mock 1). The contract limits the damage (no funding before confirmation, no self-funding, recourse), but stopping fake invoices is an off-chain check.
+- **Duplicates are only checked per seller.** The same invoice gets different hashes depending on whether it is entered as an uploaded file or as an invoice number, and a seller with a second wallet can register it again. The contract is not connected to Turkey's central invoice register.
+- **The off-chain steps are not connected.** The on-chain/off-chain table in section 6 is the production design. The deployed contract pays the exporter and collects from the buyer in USDC; reflecting a bank payout and an off-chain collection on-chain is not built.
+- **Everything is public.** Amounts, addresses, due dates and statuses are visible on-chain, including who sells to whom.
+- **Admin is a single key.** In the demo the owner is the deployer, which is also the demo seller. In production the owner would be a multisig.
+- **The grace period is fixed at deployment** (600 s here, mock 6), so a production value means a new deployment.
+- **Token assumptions.** The contract is built for a standard ERC-20 such as USDC. A fee-on-transfer or blacklisting token would short-change or block a party; we have not read the source of the hackathon's test USDC.
 
 **Next steps:** PENDING-HUMAN: roadmap
 
