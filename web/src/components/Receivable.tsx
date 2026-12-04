@@ -1,42 +1,41 @@
 "use client";
 
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { useConnection } from "wagmi";
 import { POOL_ADDRESS } from "@/lib/config";
 import { t } from "@/i18n";
 import type { EventName } from "@/lib/abi";
-import { bpsToPercent, dateFromSec, daysUntil, percent, ratePct, shortAddr, usdc } from "@/lib/format";
-import { annualised, discountTerms, economics, effectiveFeeBps, returnRate, sameAddress, type Receivable } from "@/lib/receivable";
+import { dateFromSec, daysUntil, ratePct, shortAddr, usdc } from "@/lib/format";
+import { annualised, canMarkDefaulted, discountTerms, economics, effectiveFeeBps, isPastDue, returnRate, sameAddress, Status, type Receivable } from "@/lib/receivable";
 import { saveTx } from "@/lib/txlog";
 import { useMarketParams } from "@/hooks/useReceivables";
 import { useTx } from "@/hooks/useTx";
-import { TxStatus } from "./TxStatus";
-import { Button, Eyebrow, StatusBadge } from "./ui";
+import { TxStatus, txButton } from "./TxStatus";
+import { Button, Eyebrow, Pill, Row, type PillTone } from "./ui";
 
 export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
   return (
     <div className="min-w-0">
       <Eyebrow>{label}</Eyebrow>
-      <div className="mt-1 font-medium">{value}</div>
-      {sub && <div className="mt-0.5 text-xs text-muted">{sub}</div>}
+      <div className="mt-1.5 text-[17px] font-semibold tabular-nums">{value}</div>
+      {sub && <div className="mt-0.5 text-[14px] text-muted">{sub}</div>}
     </div>
   );
 }
 
-export function Party({ label, address }: { label: string; address: string }) {
+/** An address with "(you)" / "(PeshinPool)" when it is the connected wallet or the pool. */
+export function PartyValue({ address }: { address: string }) {
   const { address: me } = useConnection();
   return (
-    <Stat
-      label={label}
-      value={
-        <span className="font-mono text-sm">
-          {shortAddr(address)} {sameAddress(address, me) && <span className="font-sans text-xs text-muted">{t.receivable.you}</span>}
-          {sameAddress(address, POOL_ADDRESS) && <span className="font-sans text-xs text-muted">(PeshinPool)</span>}
-        </span>
-      }
-    />
+    <span className="font-mono text-[15px]">
+      {shortAddr(address)} {sameAddress(address, me) && <span className="font-sans text-[14px] text-muted">{t.receivable.you}</span>}
+      {sameAddress(address, POOL_ADDRESS) && <span className="font-sans text-[14px] text-muted">(PeshinPool)</span>}
+    </span>
   );
+}
+
+export function Party({ label, address }: { label: string; address: string }) {
+  return <Stat label={label} value={<PartyValue address={address} />} />;
 }
 
 /** "90-day term · implied 10.26% a year": shown next to every discount. */
@@ -54,60 +53,36 @@ export function useEconomics(r: Receivable) {
   return { ...e, feeBps, rate, annual: annualised(rate, r.dueDate, r.fundedAt), loaded: params.isSuccess };
 }
 
-/** Compact receivable summary used in every list. */
-export function ReceivableRow({
-  r,
-  action,
-  investorView = false,
-  buyerView = false,
-}: {
-  r: Receivable;
-  action?: ReactNode;
-  investorView?: boolean;
-  /** Buyer's lists show who issued the invoice instead of the buyer (themselves). */
-  buyerView?: boolean;
-}) {
-  const e = useEconomics(r);
+/** Days before the due date from which a funded invoice shows "Due soon". */
+const DUE_SOON_DAYS = 7;
+
+/**
+ * The time-aware status pill: the contract's status, plus due soon / past due · in grace / grace period over,
+ * which the status alone doesn't say. `recourse`: the repayment came from the exporter (known from the event log).
+ */
+export function StatusPill({ r, recourse = false }: { r: Receivable; recourse?: boolean }) {
+  const grace = useMarketParams().data?.gracePeriod ?? null;
+  let tone: PillTone;
+  let word: string;
+  if (r.status === Status.Repaid) [tone, word] = ["ok", recourse ? t.pill.repaidRecourse : t.pill.byStatus[Status.Repaid]];
+  else if (r.status === Status.Defaulted) [tone, word] = ["bad", t.pill.byStatus[Status.Defaulted]];
+  else if (r.status === Status.Funded && grace !== null && canMarkDefaulted(r, grace)) [tone, word] = ["bad", t.pill.graceOver];
+  else if (r.status === Status.Funded && isPastDue(r)) [tone, word] = ["wait", t.pill.inGrace];
+  else if (r.status === Status.Funded && daysUntil(r.dueDate) < DUE_SOON_DAYS) [tone, word] = ["wait", t.pill.dueSoon];
+  else if ((r.status === Status.Registered || r.status === Status.Confirmed) && isPastDue(r)) [tone, word] = ["wait", t.pill.pastDue];
+  else [tone, word] = [r.status === Status.Registered ? "wait" : "prog", t.pill.byStatus[r.status]];
+  return <Pill tone={tone}>{word}</Pill>;
+}
+
+/** One invoice as a list row: amount, `Invoice #N · due …` (or another line), the status pill, a chevron. */
+export function InvoiceRow({ r, line }: { r: Receivable; line?: ReactNode }) {
   return (
-    <div className="rounded-card border border-line bg-surface p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-3">
-          <span className="font-semibold">{t.receivable.title(r.id.toString())}</span>
-          <StatusBadge status={r.status} />
-        </div>
-        <Link href={`/invoice?id=${r.id}`} className="text-sm text-primary hover:underline">
-          {t.receivable.details} →
-        </Link>
-      </div>
-      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label={t.receivable.face} value={usdc(r.faceAmount)} />
-        <Stat label={t.receivable.due} value={dateFromSec(r.dueDate)} sub={t.receivable.daysLeft(daysUntil(r.dueDate))} />
-        {investorView ? (
-          <>
-            <Stat
-              label={t.receivable.price}
-              value={usdc(e.price)}
-              sub={`${t.receivable.discount} ${bpsToPercent(r.discountBps)} · ${termsText(r)}`}
-            />
-            <Stat
-              label={t.receivable.return}
-              value={e.loaded ? `${usdc(e.profit)} (${percent(e.rate)})` : "…"}
-              sub={e.loaded ? [e.annual !== null ? `${percent(e.annual)} ${t.receivable.annual}` : null, t.investor.fee(String(e.feeBps / 100))].filter(Boolean).join(" · ") : undefined}
-            />
-          </>
-        ) : (
-          <>
-            <Stat
-              label={t.receivable.discount}
-              value={bpsToPercent(r.discountBps)}
-              sub={`${termsText(r)} · ${t.receivable.price}: ${usdc(e.price)}`}
-            />
-            {buyerView ? <Party label={t.receivable.seller} address={r.seller} /> : <Party label={t.receivable.buyer} address={r.buyer} />}
-          </>
-        )}
-      </div>
-      {action && <div className="mt-4 space-y-3 border-t border-line pt-4 empty:hidden">{action}</div>}
-    </div>
+    <Row
+      href={`/invoice?id=${r.id}`}
+      amount={usdc(r.faceAmount)}
+      line={line ?? t.receivable.row(r.id.toString(), dateFromSec(r.dueDate))}
+      pill={<StatusPill r={r} />}
+    />
   );
 }
 
@@ -133,10 +108,12 @@ export function ActionButton({
   const { state, run, reset, busy } = useTx();
   // fund approves exactly quote(id).price; repay approves faceAmount (INTERFACE.md)
   const spend = action === "fund" ? ("quote" as const) : action === "repay" ? r.faceAmount : undefined;
+  const b = txButton(state, label);
   return (
     <div>
       <Button
-        variant={variant}
+        variant={busy ? b.variant : variant}
+        size="lg"
         disabled={busy}
         onClick={() =>
           run({
@@ -146,9 +123,9 @@ export function ActionButton({
           })
         }
       >
-        {label}
+        {b.content}
       </Button>
-      <TxStatus state={state} onReset={reset} />
+      <TxStatus state={state} onReset={reset} label={label} />
     </div>
   );
 }

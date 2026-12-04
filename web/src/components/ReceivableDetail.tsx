@@ -3,23 +3,23 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import type { ReactNode } from "react";
 import { useConnection } from "wagmi";
 import { t } from "@/i18n";
 import type { EventName } from "@/lib/abi";
-import { MARKET_ADDRESS, txUrl } from "@/lib/config";
+import { addressUrl, MARKET_ADDRESS, txUrl } from "@/lib/config";
 import { fetchSteps } from "@/lib/events";
-import { bpsToPercent, dateFromSec, daysUntil, percent, usdc } from "@/lib/format";
-import { canMarkDefaulted, isPastDue, sameAddress, Status, type Receivable } from "@/lib/receivable";
+import { bpsToPercent, dateFromSec, daysUntil, duration, percent, ratePct, shortAddr, usdc } from "@/lib/format";
+import { canMarkDefaulted, discountTerms, isPastDue, sameAddress, Status, type Receivable } from "@/lib/receivable";
 import { loadTx } from "@/lib/txlog";
 import { useIsFunder, useMarketParams, useReceivable } from "@/hooks/useReceivables";
-import { ActionButton, Party, Stat, termsText, useEconomics } from "./Receivable";
-import { Card, H1, H2, Notice, StatusBadge } from "./ui";
-import { Mocks } from "./Mocks";
+import { useDemoStatus } from "@/hooks/useDemo";
+import { ActionButton, PartyValue, StatusPill, useEconomics } from "./Receivable";
+import { BigAmount, Card, DetailsBox, Dl, Eyebrow, H2, Icon, Notice, SimBadge } from "./ui";
+import { SimDetails } from "./Mocks";
 import { Gate, useOnFuji } from "./Wallet";
 import { RecourseAction, SellerCheck } from "./screens";
 import { DemoAction, useIsDemoReceivable } from "./Demo";
-import { useDemoStatus } from "@/hooks/useDemo";
-import { shortAddr } from "@/lib/format";
 
 function parseId(raw: string | null): bigint | null {
   return raw && /^\d+$/.test(raw) ? BigInt(raw) : null;
@@ -27,8 +27,9 @@ function parseId(raw: string | null): bigint | null {
 
 const fmtDateTime = (sec: number) => new Date(sec * 1000).toLocaleString(t.locale, { dateStyle: "medium", timeStyle: "short" });
 
-function Timeline({ r }: { r: Receivable }) {
-  const logs = useQuery({
+/** The receivable's event logs (one query, shared by the timeline and the summary pill). */
+function useSteps(r: Receivable) {
+  return useQuery({
     queryKey: ["steps", MARKET_ADDRESS, r.id.toString(), r.status],
     queryFn: () => fetchSteps(r.id),
     retry: 1,
@@ -42,6 +43,10 @@ function Timeline({ r }: { r: Receivable }) {
       return expected.every((s) => d[s]) || q.state.dataUpdateCount > 20 ? false : 4000;
     },
   });
+}
+
+function Timeline({ r }: { r: Receivable }) {
+  const logs = useSteps(r);
   // Hashes this browser sent (localStorage, so read on the client only)
   const local = useQuery({
     queryKey: ["localtx", MARKET_ADDRESS, r.id.toString(), r.status],
@@ -60,11 +65,13 @@ function Timeline({ r }: { r: Receivable }) {
     Defaulted: defaulted,
     Repaid: r.status === Status.Repaid,
   };
+  const current = steps.find((s) => !reached[s]);
 
   return (
-    <ol className="space-y-3">
-      {steps.map((step) => {
+    <ol className="flex flex-col">
+      {steps.map((step, i) => {
         const done = reached[step];
+        const last = i === steps.length - 1;
         const fromLogs = logs.data?.[step];
         const hash = fromLogs?.hash ?? local[step];
         const bad = step === "Defaulted";
@@ -83,42 +90,51 @@ function Timeline({ r }: { r: Receivable }) {
           done && !!demo?.configured && (step === "Confirmed" || step === "Funded" || step === "Repaid") &&
           (sameAddress(actor, demo.buyer) || sameAddress(actor, demo.funder));
         return (
-          <li key={step} className="flex items-start gap-3">
-            <span
-              className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs ${
-                done ? (bad ? "bg-danger text-primary-fg" : "bg-success text-primary-fg") : "border border-line bg-surface"
-              }`}
-            >
-              {done ? (bad ? "!" : "✓") : ""}
-            </span>
-            <div className="text-sm">
-              <div className={done ? "font-medium" : "text-muted"}>
+          <li key={step} className="flex gap-4">
+            <div className="flex flex-col items-center">
+              <span
+                className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${
+                  done
+                    ? bad
+                      ? "bg-danger text-primary-fg"
+                      : "bg-ink text-primary-fg"
+                    : step === current
+                      ? "pulse-ring border-2 border-ink"
+                      : "border-2 border-dashed border-future"
+                }`}
+              >
+                {done && <Icon name={bad ? "alert" : "check"} size={16} strokeWidth={bad ? 2.6 : 3} />}
+              </span>
+              {!last && <span className={`my-1 w-[3px] flex-1 rounded-full ${done ? "bg-ink/70" : "bg-line"}`} />}
+            </div>
+            <div className={`min-w-0 flex-1 ${last ? "" : "pb-6"}`}>
+              <p className={`text-[17px] font-semibold sm:text-[18px] ${done ? (bad ? "text-danger" : "") : "text-muted"}`}>
                 {step === "Repaid" && sameAddress(fromLogs?.actor, r.seller) ? t.receivable.steps.RepaidRecourse : t.receivable.steps[step]}
-                {simulated && (
-                  <span className="ml-2 rounded-full bg-sim px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-sim-fg" title={t.simulated.demoStep}>
-                    {t.demo.tag}
-                  </span>
-                )}
-              </div>
+              </p>
+              {simulated && (
+                <p className="mt-1.5" title={t.simulated.demoStep}>
+                  <SimBadge />
+                </p>
+              )}
               {done && step === "Repaid" && fromLogs?.actor && (
-                <div className="text-xs text-muted">
+                <p className="mt-1 text-[15px] text-muted">
                   {t.receivable.paidBy}: <span className="font-mono">{shortAddr(fromLogs.actor)}</span> (
                   {sameAddress(fromLogs.actor, r.seller) ? t.receivable.seller : t.receivable.buyer})
-                </div>
+                </p>
               )}
               {done && (
-                <div className="text-xs text-muted">
+                <p className="mt-1 text-[15px] text-muted">
                   {fromLogs?.timestamp ? `${fmtDateTime(fromLogs.timestamp)} · ` : ""}
                   {hash ? (
-                    <a className="text-primary underline" href={txUrl(hash)} target="_blank" rel="noreferrer">
-                      {t.receivable.viewTx}
+                    <a className="link" href={txUrl(hash)} target="_blank" rel="noreferrer">
+                      {t.receivable.viewTx} ↗
                     </a>
                   ) : logs.isPending ? (
                     t.common.loading
                   ) : (
                     t.receivable.txUnknown
                   )}
-                </div>
+                </p>
               )}
             </div>
           </li>
@@ -128,68 +144,98 @@ function Timeline({ r }: { r: Receivable }) {
   );
 }
 
-/** The actions the connected account can take on this receivable right now, per the contract's rules. */
-function Actions({ r }: { r: Receivable }) {
+/** Whose turn it is and what happens next, from the status and the clock. Null when nothing is left to do. */
+function nextOf(r: Receivable, grace: bigint | null): { role: string; text: string } | null {
+  const R = t.receivable.roles;
+  if (r.status === Status.Registered && !isPastDue(r)) return { role: R.buyer, text: t.receivable.next.confirm };
+  if (r.status === Status.Confirmed && !isPastDue(r)) return { role: R.funder, text: t.receivable.next.fund };
+  if (r.status === Status.Funded && grace !== null && canMarkDefaulted(r, grace)) return { role: R.anyone, text: t.receivable.next.markDefaulted };
+  if (r.status === Status.Funded) return { role: R.buyer, text: t.receivable.next.repay };
+  if (r.status === Status.Defaulted) return { role: R.exporter, text: t.receivable.next.recourse };
+  return null;
+}
+
+/** The next-step card: whose turn it is, one sentence, then the action the connected account can take right now. */
+function NextStep({ r }: { r: Receivable }) {
   const { address } = useConnection();
   const onFuji = useOnFuji();
   const params = useMarketParams();
   const { price } = useEconomics(r);
   const funder = useIsFunder(address);
   const isDemo = useIsDemoReceivable(r);
-  // The simulated counterparties need no wallet at all; the user's own actions need Fuji.
-  if (!onFuji) return <DemoAction r={r} />;
+  const grace = params.data?.gracePeriod ?? null;
+  const next = nextOf(r, grace);
+
+  if (r.status === Status.Repaid)
+    return (
+      <Notice tone="success" title={t.pill.byStatus[Status.Repaid]}>
+        {t.liveRun.done(r.id.toString())}
+      </Notice>
+    );
 
   const isBuyer = sameAddress(r.buyer, address);
   const isSeller = sameAddress(r.seller, address);
-  const grace = params.data?.gracePeriod ?? null;
-  const buttons = [];
+  const buttons: ReactNode[] = [];
+  if (onFuji) {
+    if (r.status === Status.Registered && isBuyer && !isPastDue(r))
+      buttons.push(
+        <div key="c" className="space-y-4">
+          <SellerCheck r={r} />
+          <ActionButton r={r} action="confirm" label={t.buyer.confirm} />
+        </div>,
+      );
+    const canFund = r.status === Status.Confirmed && !isPastDue(r) && !isBuyer && !isSeller;
+    if (canFund && funder.data === true) buttons.push(<ActionButton key="f" r={r} action="fund" label={t.investor.fund(usdc(price))} />);
+    if (r.status === Status.Defaulted && isSeller) buttons.push(<RecourseAction key="rc" r={r} />);
+    if ((r.status === Status.Funded || r.status === Status.Defaulted) && isBuyer)
+      buttons.push(<ActionButton key="r" r={r} action="repay" label={t.buyer.repay(usdc(r.faceAmount))} />);
+    if (grace !== null && canMarkDefaulted(r, grace)) buttons.push(<ActionButton key="d" r={r} action="markDefaulted" label={t.receivable.markDefaulted} />);
+  }
 
-  if (r.status === Status.Registered && isBuyer && !isPastDue(r))
-    buttons.push(
-      <div key="c" className="space-y-3">
-        <SellerCheck r={r} />
-        <ActionButton r={r} action="confirm" label={t.buyer.confirm} />
-      </div>,
-    );
-  const canFund = r.status === Status.Confirmed && !isPastDue(r) && !isBuyer && !isSeller;
-  if (canFund && funder.data === true)
-    buttons.push(<ActionButton key="f" r={r} action="fund" label={t.investor.fund(usdc(price))} />);
-  if (r.status === Status.Defaulted && isSeller) buttons.push(<RecourseAction key="rc" r={r} />);
-  if ((r.status === Status.Funded || r.status === Status.Defaulted) && isBuyer)
-    buttons.push(<ActionButton key="r" r={r} action="repay" label={t.buyer.repay(usdc(r.faceAmount))} />);
-  if (grace !== null && canMarkDefaulted(r, grace))
-    buttons.push(<ActionButton key="d" r={r} action="markDefaulted" label={t.receivable.markDefaulted} variant="secondary" />);
-
-  const notes = [];
-  if (canFund && funder.data === false) notes.push(t.investor.notApproved);
+  const notes: string[] = [];
+  if (onFuji && r.status === Status.Confirmed && !isPastDue(r) && !isBuyer && !isSeller && funder.data === false) notes.push(t.investor.notApproved);
   if ((r.status === Status.Registered || r.status === Status.Confirmed) && isPastDue(r)) notes.push(t.buyer.pastDue);
-  if (r.status === Status.Funded && grace !== null && !canMarkDefaulted(r, grace))
-    notes.push(t.receivable.graceInfo(fmtDateTime(Number(r.dueDate + grace))));
-  if (!isDemo && !buttons.length && r.status < Status.Repaid && !(r.status === Status.Funded && !isBuyer))
-    notes.push(t.receivable.switchAccount);
+  if (r.status === Status.Funded && grace !== null && !canMarkDefaulted(r, grace)) notes.push(t.receivable.graceInfo(fmtDateTime(Number(r.dueDate + grace))));
+
+  // Connected on Fuji, but this step is another role's (a funder waiting for the buyer's payment is expected, not a wrong role).
+  const wrongRole = onFuji && !buttons.length && !!next && !(r.status === Status.Funded && sameAddress(r.investor, address));
 
   return (
-    <div className="space-y-2">
-      <DemoAction r={r} />
-      {buttons.length > 0 && <div className="flex flex-wrap gap-6">{buttons}</div>}
+    <Card tone={wrongRole ? "default" : "plum"} className="flex flex-col gap-4">
+      {next && <Eyebrow>{t.receivable.nextStep(next.role)}</Eyebrow>}
+      {wrongRole ? (
+        <>
+          <h2 className="text-[22px] font-semibold sm:text-[24px]">{t.receivable.wrongRole(next!.role.toLowerCase())}</h2>
+          <p className="text-[17px] leading-relaxed text-ink-2">{isDemo ? t.receivable.wrongRoleBody : t.receivable.switchAccount}</p>
+          <DemoAction r={r} variant="secondary" />
+        </>
+      ) : (
+        <>
+          {next && <p className="text-[18px] leading-relaxed sm:text-[19px]">{next.text}</p>}
+          {buttons.length > 0 && <div className="flex flex-col gap-5">{buttons}</div>}
+          {/* The simulated counterparties need no wallet at all; with the user's own action it is the alternative. */}
+          <DemoAction r={r} variant={buttons.length ? "secondary" : "primary"} />
+          {isDemo && !onFuji && <p className="text-[15px] leading-relaxed text-muted">{t.demo.signHint}</p>}
+        </>
+      )}
       {notes.map((n) => (
-        <p key={n} className="text-sm text-muted">
+        <p key={n} className="text-[16px] leading-relaxed text-muted">
           {n}
         </p>
       ))}
-    </div>
+    </Card>
   );
 }
 
 function Detail() {
   const id = parseId(useSearchParams().get("id"));
   const q = useReceivable(id);
-  if (id === null || q.data === null) return <Notice>{t.receivable.notFound}</Notice>;
-  if (q.isPending) return <p className="text-sm text-muted">{t.common.loading}</p>;
+  if (id === null || q.data === null) return <Notice title={t.common.notFoundTitle}>{t.receivable.notFound}</Notice>;
+  if (q.isPending) return <p className="text-[16px] text-muted">{t.common.loading}</p>;
   if (q.isError)
     return (
-      <Notice tone="danger">
-        {t.common.error} <span className="font-mono text-xs">{(q.error as Error).message.split("\n")[0]}</span>
+      <Notice tone="danger" title={t.tx.errorTitle}>
+        {t.common.error} <span className="font-mono text-[13px]">{(q.error as Error).message.split("\n")[0]}</span>
       </Notice>
     );
   return <DetailBody r={q.data!} />;
@@ -197,42 +243,74 @@ function Detail() {
 
 function DetailBody({ r }: { r: Receivable }) {
   const e = useEconomics(r);
+  const logs = useSteps(r);
+  const params = useMarketParams().data;
+  const recourse = r.status === Status.Repaid && sameAddress(logs.data?.Repaid?.actor, r.seller);
+  const terms = discountTerms(r);
+  const funded = r.status >= Status.Funded;
   return (
     <>
-      <div className="flex flex-wrap items-center gap-3">
-        <H1>{t.receivable.title(r.id.toString())}</H1>
-        <StatusBadge status={r.status} />
-      </div>
-      <div className="grid gap-6 md:grid-cols-3">
-        <Card className="space-y-5 md:col-span-2">
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-            <Stat label={t.receivable.face} value={usdc(r.faceAmount)} />
-            <Stat
-              label={t.receivable.price}
-              value={usdc(r.status >= Status.Funded ? r.fundedAmount : e.price)}
-              sub={`${t.receivable.discount} ${bpsToPercent(r.discountBps)} · ${termsText(r)}`}
-            />
-            <Stat label={t.receivable.due} value={dateFromSec(r.dueDate)} sub={t.receivable.daysLeft(daysUntil(r.dueDate))} />
-            <Stat
-              label={t.receivable.profit}
-              value={e.loaded ? `${usdc(e.profit)} (${percent(e.rate)})` : "…"}
-              sub={e.loaded && e.annual !== null ? `${percent(e.annual)} ${t.receivable.annual}` : undefined}
-            />
-            <Stat label={t.receivable.fee} value={e.loaded ? usdc(e.fee) : "…"} sub={e.loaded ? t.investor.fee(String(e.feeBps / 100)) : undefined} />
-            <Party label={t.receivable.seller} address={r.seller} />
-            <Party label={t.receivable.buyer} address={r.buyer} />
-            {r.status >= Status.Funded && <Party label={t.receivable.investor} address={r.investor} />}
-          </div>
-          <Stat label={t.receivable.hash} value={<span className="break-all font-mono text-xs">{r.invoiceHash}</span>} />
-          <Actions r={r} />
-          <Mocks keys={["invoiceCheck", "buyerPlayed", "usdcPayout", "grace", "testUsdc"]} />
-        </Card>
-        <Card>
-          <H2>{t.receivable.timeline}</H2>
-          <div className="mt-4">
-            <Timeline r={r} />
-          </div>
-        </Card>
+      <Card className="flex flex-col gap-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-[30px] font-[650] tracking-[-0.03em] sm:text-[34px]">{t.receivable.title(r.id.toString())}</h1>
+          <StatusPill r={r} recourse={recourse} />
+        </div>
+        <div>
+          <p className="mb-1.5 text-[16px] text-ink-2">{t.receivable.face}</p>
+          <BigAmount value={usdc(r.faceAmount).replace(/ \S+$/, "")} />
+        </div>
+        <Dl
+          items={[
+            {
+              label: t.receivable.exporterReceives,
+              value: usdc(funded ? r.fundedAmount : e.price),
+              sub: t.receivable.off(bpsToPercent(r.discountBps)),
+            },
+            { label: t.receivable.due, value: dateFromSec(r.dueDate), sub: t.receivable.daysLeft(daysUntil(r.dueDate)) },
+            {
+              label: t.receivable.costToExporter,
+              value: t.receivable.aYear(`${ratePct(terms.annual)}%`),
+              sub: t.receivable.term(terms.days),
+            },
+            {
+              label: t.receivable.profit,
+              value: e.loaded ? `${usdc(e.profit)}${e.annual !== null ? ` · ${t.receivable.aYear(percent(e.annual))}` : ""}` : "…",
+              sub: e.loaded ? t.receivable.feeSub(usdc(e.fee), String(e.feeBps / 100)) : undefined,
+            },
+          ]}
+        />
+      </Card>
+
+      <Card>
+        <H2 className="mb-6">{t.receivable.timeline}</H2>
+        <Timeline r={r} />
+      </Card>
+
+      <NextStep r={r} />
+
+      <div className="flex flex-col gap-3">
+        <DetailsBox summary={t.receivable.parties}>
+          <Dl
+            items={[
+              { label: t.receivable.seller, value: <PartyValue address={r.seller} /> },
+              { label: t.receivable.buyer, value: <PartyValue address={r.buyer} /> },
+              ...(funded ? [{ label: t.receivable.investor, value: <PartyValue address={r.investor} /> }] : []),
+              { label: t.receivable.hash, value: <span className="block max-w-[280px] break-all font-mono text-[13px] font-normal sm:max-w-[340px]">{r.invoiceHash}</span> },
+              {
+                label: t.receivable.contract,
+                value: (
+                  <a className="link font-normal" href={addressUrl(MARKET_ADDRESS!)} target="_blank" rel="noreferrer">
+                    {t.receivable.explorer} ↗
+                  </a>
+                ),
+              },
+            ]}
+          />
+        </DetailsBox>
+        <SimDetails
+          summary={t.simulated.here.invoice(params ? duration(params.gracePeriod) : "…")}
+          keys={["buyerPlayed", "serverRules", "grace", "invoiceCheck", "usdcPayout", "testUsdc"]}
+        />
       </div>
     </>
   );
@@ -243,7 +321,7 @@ export function ReceivableDetail() {
     <Gate needsWallet={false}>
       <Link
         href="/"
-        className="text-sm text-primary hover:underline"
+        className="link -mb-2 text-[16px]"
         onClick={(e) => {
           if (history.length > 1) {
             e.preventDefault();

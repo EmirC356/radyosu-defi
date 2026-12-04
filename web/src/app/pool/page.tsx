@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
+import { Page } from "@/components/Page";
 import { PoolScreen } from "@/components/Pool";
 import { Gate } from "@/components/Wallet";
-import { H1 } from "@/components/ui";
 import { t } from "@/i18n";
 import { POOL_ADDRESS } from "@/lib/config";
 
@@ -9,11 +9,10 @@ import { POOL_ADDRESS } from "@/lib/config";
 export default function PoolPage() {
   if (!POOL_ADDRESS) notFound();
   return (
-    <>
-      <H1>{t.pool.title}</H1>
+    <Page eyebrow={t.pool.eyebrow} title={t.pool.title} lead={t.pool.lead} wide>
       <Gate needsWallet={false}>
         <PoolScreen />
       </Gate>
-    </>
+    </Page>
   );
 }

@@ -1,27 +1,29 @@
 "use client";
 
+import { useState, type ReactNode } from "react";
 import { useConnection } from "wagmi";
 import { t } from "@/i18n";
-import { usdc } from "@/lib/format";
+import { dateFromSec, daysUntil, percent, bpsToPercent, usdc } from "@/lib/format";
 import { isPastDue, sameAddress, Status, type Receivable } from "@/lib/receivable";
-import { useIsFunder } from "@/hooks/useReceivables";
+import { useIsFunder, useReceivables } from "@/hooks/useReceivables";
 import { ReceivableList } from "./Lists";
-import { ActionButton, ReceivableRow, useEconomics } from "./Receivable";
+import { ActionButton, InvoiceRow, StatusPill, useEconomics } from "./Receivable";
 import { SellerForm } from "./SellerForm";
-import { DemoAction } from "./Demo";
-import { Notice } from "./ui";
-import { Mock, Mocks } from "./Mocks";
-import { FaucetHint, Gate, useMounted, useOnFuji } from "./Wallet";
+import { BigAmount, Card, Dl, Icon, Notice, Pill } from "./ui";
+import { SimDetails } from "./Mocks";
+import { ConnectButtons, FaucetHint, Gate, useMounted, useOnFuji } from "./Wallet";
 
 export function RolesHint() {
-  return <p className="text-xs text-muted">{t.home.roles}</p>;
+  return <p className="text-[15px] leading-relaxed text-muted">{t.home.roles}</p>;
 }
 
 /** Seller's recourse: after a default the seller may repay the funder (contract allows it only from Defaulted). */
 export function RecourseAction({ r }: { r: Receivable }) {
   return (
-    <div className="space-y-2">
-      <p className="text-sm text-danger">{t.seller.recourseInfo}</p>
+    <div className="space-y-3">
+      <Notice tone="danger" title={t.pill.byStatus[Status.Defaulted]}>
+        {t.seller.recourseInfo}
+      </Notice>
       <ActionButton r={r} action="repay" label={t.seller.recourse(usdc(r.faceAmount))} />
     </div>
   );
@@ -30,25 +32,15 @@ export function RecourseAction({ r }: { r: Receivable }) {
 export function SellerScreen() {
   const { address } = useConnection();
   return (
-    <Gate>
-      <SellerForm />
-      <ReceivableList
-        title={t.seller.mine}
-        empty={t.seller.empty}
-        filter={(r) => sameAddress(r.seller, address)}
-        render={(r) => (
-          <ReceivableRow
-            r={r}
-            action={
-              <>
-                {r.status === Status.Defaulted && <RecourseAction r={r} />}
-                <DemoAction r={r} compact />
-              </>
-            }
-          />
-        )}
-      />
-      <RolesHint />
+    <Gate gated={<SimDetails summary={t.simulated.here.seller} keys={["invoiceCheck", "usdcPayout", "testUsdc"]} extra={<li>{t.simulated.roles}</li>} />}>
+      <SellerForm>
+        <ReceivableList
+          title={t.seller.mine}
+          empty={t.seller.empty}
+          filter={(r) => sameAddress(r.seller, address)}
+          render={(r) => <InvoiceRow r={r} />}
+        />
+      </SellerForm>
     </Gate>
   );
 }
@@ -56,59 +48,116 @@ export function SellerScreen() {
 /** contracts/INTERFACE.md: the buyer must see the seller's full address before confirming (front-running risk). */
 export function SellerCheck({ r }: { r: Receivable }) {
   return (
-    <Notice tone="warning">
-      <div className="text-xs text-muted">{t.buyer.sellerLabel}</div>
-      <div className="break-all font-mono text-sm font-medium">{r.seller}</div>
-      <p className="mt-1 text-xs">{t.buyer.checkSeller}</p>
+    <Notice tone="warning" title={t.buyer.checkTitle}>
+      <div className="text-[14px] text-muted">{t.buyer.sellerLabel}</div>
+      <div className="break-all font-mono text-[15px] font-medium text-ink">{r.seller}</div>
+      <p className="mt-1.5 text-[15px]">{t.buyer.checkSeller}</p>
     </Notice>
   );
 }
 
-function ConfirmAction({ r }: { r: Receivable }) {
-  if (isPastDue(r)) return <p className="text-sm text-muted">{t.buyer.pastDue}</p>;
+/** Card header: "Invoice #N" and a pill. */
+function CardHead({ r, pill }: { r: Receivable; pill: ReactNode }) {
   return (
-    <div className="space-y-3">
-      <SellerCheck r={r} />
-      <ActionButton r={r} action="confirm" label={t.buyer.confirm} />
+    <div className="flex flex-wrap items-center justify-between gap-2.5">
+      <span className="text-[17px] text-ink-2">{t.receivable.title(r.id.toString())}</span>
+      {pill}
     </div>
   );
 }
 
-function RepayAction({ r }: { r: Receivable }) {
+const dueValue = (r: Receivable) => dateFromSec(r.dueDate);
+const dueSub = (r: Receivable) => t.receivable.daysLeft(daysUntil(r.dueDate));
+
+function ConfirmCard({ r }: { r: Receivable }) {
   return (
-    <div className="space-y-2">
-      {r.status === Status.Defaulted && <p className="text-sm text-danger">{t.buyer.late}</p>}
-      <ActionButton r={r} action="repay" label={t.buyer.repay(usdc(r.faceAmount))} />
-    </div>
+    <Card className="rise flex flex-col gap-[22px]">
+      <CardHead r={r} pill={isPastDue(r) ? <StatusPill r={r} /> : <Pill tone="wait">{t.buyer.needsConfirm}</Pill>} />
+      <div>
+        <p className="mb-1.5 text-[16px] text-ink-2">{t.buyer.youOwe}</p>
+        <BigAmount value={usdc(r.faceAmount).replace(/ \S+$/, "")} />
+      </div>
+      <Dl items={[{ label: t.receivable.due, value: dueValue(r), sub: dueSub(r) }]} />
+      {isPastDue(r) ? (
+        <p className="text-[16px] text-muted">{t.buyer.pastDue}</p>
+      ) : (
+        <>
+          <SellerCheck r={r} />
+          <ActionButton r={r} action="confirm" label={t.buyer.confirm} />
+        </>
+      )}
+    </Card>
   );
 }
+
+function PayCard({ r }: { r: Receivable }) {
+  return (
+    <Card className="rise flex flex-col gap-[22px]">
+      <CardHead r={r} pill={<StatusPill r={r} />} />
+      <div>
+        <p className="mb-1.5 text-[16px] text-ink-2">{t.buyer.payAtMaturity}</p>
+        <BigAmount value={usdc(r.faceAmount).replace(/ \S+$/, "")} />
+      </div>
+      <Dl
+        items={[
+          { label: t.buyer.goesTo, value: t.buyer.goesToValue },
+          { label: t.receivable.due, value: dueValue(r), sub: dueSub(r) },
+        ]}
+      />
+      {r.status === Status.Defaulted && (
+        <Notice tone="danger" title={t.pill.byStatus[Status.Defaulted]}>
+          {t.buyer.late}
+        </Notice>
+      )}
+      <p className="text-[16px] text-muted">{t.buyer.twoPrompts}</p>
+      <ActionButton r={r} action="repay" label={t.buyer.repay(usdc(r.faceAmount))} />
+    </Card>
+  );
+}
+
+type BuyerTab = "confirm" | "pay" | "other";
+const buyerTabs: Record<BuyerTab, (r: Receivable) => boolean> = {
+  confirm: (r) => r.status === Status.Registered,
+  pay: (r) => r.status === Status.Funded || r.status === Status.Defaulted,
+  other: (r) => r.status === Status.Confirmed || r.status === Status.Repaid,
+};
 
 export function BuyerScreen() {
   const { address } = useConnection();
+  const all = useReceivables();
+  const [tab, setTab] = useState<BuyerTab>("confirm");
   const mine = (r: Receivable) => sameAddress(r.buyer, address);
+  const count = (k: BuyerTab) => (all.data ?? []).filter((r) => mine(r) && buyerTabs[k](r)).length;
+  const sim = <SimDetails summary={t.simulated.here.buyer} keys={["buyerPlayed", "testUsdc"]} extra={<li>{t.simulated.roles}</li>} />;
   return (
-    <Gate>
-      <Mock k="buyerPlayed" />
-      <ReceivableList
-        title={t.buyer.toConfirm}
-        empty={t.buyer.toConfirmEmpty}
-        filter={(r) => mine(r) && r.status === Status.Registered}
-        render={(r) => <ReceivableRow r={r} buyerView action={<ConfirmAction r={r} />} />}
-      />
-      <ReceivableList
-        title={t.buyer.toRepay}
-        empty={t.buyer.toRepayEmpty}
-        filter={(r) => mine(r) && (r.status === Status.Funded || r.status === Status.Defaulted)}
-        render={(r) => <ReceivableRow r={r} buyerView action={<RepayAction r={r} />} />}
-      />
-      <ReceivableList
-        title={t.buyer.done}
-        empty={t.buyer.doneEmpty}
-        filter={(r) => mine(r) && (r.status === Status.Confirmed || r.status === Status.Repaid)}
-        render={(r) => <ReceivableRow r={r} buyerView />}
-      />
+    <Gate gated={sim}>
+      <div role="tablist" aria-label={t.buyer.tabsLabel} className="grid grid-cols-3 gap-1 rounded-[14px] border border-line bg-surface-2 p-1">
+        {(Object.keys(buyerTabs) as BuyerTab[]).map((k) => (
+          <button
+            key={k}
+            role="tab"
+            id={`tab-${k}`}
+            aria-selected={tab === k}
+            aria-controls={`panel-${k}`}
+            onClick={() => setTab(k)}
+            className={`flex h-[50px] items-center justify-center gap-2 rounded-[11px] text-[16px] font-semibold transition-colors sm:text-[17px] ${
+              tab === k ? "bg-line text-ink" : "text-muted hover:text-ink"
+            }`}
+          >
+            {t.buyer.tabs[k]}
+            {all.data && <span className="rounded-full bg-neutral px-2 text-[13px] tabular-nums">{count(k)}</span>}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+        {tab === "confirm" && (
+          <ReceivableList empty={t.buyer.toConfirmEmpty} filter={(r) => mine(r) && buyerTabs.confirm(r)} render={(r) => <ConfirmCard r={r} />} />
+        )}
+        {tab === "pay" && <ReceivableList empty={t.buyer.toRepayEmpty} filter={(r) => mine(r) && buyerTabs.pay(r)} render={(r) => <PayCard r={r} />} />}
+        {tab === "other" && <ReceivableList empty={t.buyer.otherEmpty} filter={(r) => mine(r) && buyerTabs.other(r)} render={(r) => <InvoiceRow r={r} />} />}
+      </div>
       <FaucetHint />
-      <RolesHint />
+      {sim}
     </Gate>
   );
 }
@@ -116,57 +165,133 @@ export function BuyerScreen() {
 function FundAction({ r }: { r: Receivable }) {
   const { address } = useConnection();
   const onFuji = useOnFuji();
+  const mounted = useMounted();
   const { price } = useEconomics(r);
   const funder = useIsFunder(address);
-  if (!onFuji) return <p className="text-sm text-muted">{t.wallet.connectFirst}</p>;
-  if (sameAddress(r.seller, address) || sameAddress(r.buyer, address))
-    return <p className="text-sm text-muted">{t.investor.ownReceivable}</p>;
-  if (funder.data === false) return <p className="text-sm text-muted">{t.investor.notApproved}</p>;
+  if (!mounted) return null;
+  if (!address)
+    return (
+      <div className="space-y-3">
+        <p className="text-[16px] text-ink-2">{t.wallet.connectFirst}</p>
+        <ConnectButtons block />
+      </div>
+    );
+  if (!onFuji) return null; // the wrong-network card sits under the header
+  if (sameAddress(r.seller, address) || sameAddress(r.buyer, address)) return <Notice title={t.receivable.wrongRole(t.receivable.roles.funder)}>{t.investor.ownReceivable}</Notice>;
   if (funder.data !== true) return null;
   return <ActionButton r={r} action="fund" label={t.investor.fund(usdc(price))} />;
 }
 
-/** Clear allowlist state for the connected wallet. */
-export function FunderStatus() {
-  const { address } = useConnection();
-  const onFuji = useOnFuji();
-  const funder = useIsFunder(address);
-  if (!onFuji || funder.data === undefined) return null;
-  return funder.data ? (
-    <Notice tone="success">✓ {t.investor.approved}</Notice>
-  ) : (
-    <Notice tone="danger">
-      <p className="font-medium">{t.investor.notApproved}</p>
-      <p className="mt-1 text-xs text-muted">{t.investor.notApprovedHint}</p>
-    </Notice>
+/** The red lock card for a wallet that is not on the funder allowlist. */
+function NotApprovedCard() {
+  return (
+    <Card tone="danger" className="flex flex-col gap-4">
+      <p className="flex items-center gap-2.5 text-[15px] font-semibold text-danger">
+        <Icon name="lock" size={22} strokeWidth={2} />
+        {t.investor.notApprovedTag}
+      </p>
+      <h2 className="text-[22px] font-semibold sm:text-[24px]">{t.investor.notApprovedTitle}</h2>
+      <p className="text-[17px] leading-relaxed text-ink-2">{t.investor.notApprovedBody}</p>
+    </Card>
+  );
+}
+
+/** One card for the selected invoice: what the funder pays, gets back and earns, then the Fund button. */
+function FundCard({ r }: { r: Receivable }) {
+  const e = useEconomics(r);
+  return (
+    <Card tone="default" className="rise flex flex-col gap-[22px]" key={r.id.toString()}>
+      <div>
+        <p className="mb-1.5 text-[16px] text-ink-2">{t.investor.payToday(r.id.toString())}</p>
+        <BigAmount value={usdc(e.price).replace(/ \S+$/, "")} />
+      </div>
+      <Dl
+        items={[
+          { label: t.investor.atMaturity, value: usdc(r.faceAmount) },
+          { label: t.investor.feeLabel(String(e.feeBps / 100)), value: e.loaded ? `−${usdc(e.fee)}` : "…" },
+          {
+            label: t.investor.net,
+            value: e.loaded ? (
+              <span className="text-success">
+                +{usdc(e.profit)}
+                {e.annual !== null ? ` · ${t.investor.perYear(percent(e.annual))}` : ""}
+              </span>
+            ) : (
+              "…"
+            ),
+          },
+        ]}
+      />
+      <p className="text-[16px] leading-relaxed text-muted">{t.investor.riskNote}</p>
+      <FundAction r={r} />
+    </Card>
   );
 }
 
 export function InvestorScreen() {
   const { address } = useConnection();
-  // The server never knows the wallet; render the wallet-dependent list only after hydration.
+  // The server never knows the wallet; render the wallet-dependent parts only after hydration.
   const mounted = useMounted();
+  const onFuji = useOnFuji();
+  const funder = useIsFunder(address);
+  const all = useReceivables();
+  const [picked, setPicked] = useState<bigint | null>(null);
+  const fundable = (r: Receivable) => r.status === Status.Confirmed && !isPastDue(r);
+  const list = (all.data ?? []).filter(fundable).sort((a, b) => Number(b.id - a.id));
+  const selected = list.find((r) => r.id === picked) ?? list[0];
+  const notApproved = mounted && onFuji && funder.data === false;
+
   return (
     <Gate needsWallet={false}>
-      <FunderStatus />
-      <Notice tone="warning">{t.investor.risk}</Notice>
-      <Mocks keys={["kyc", "usdcPayout", "testUsdc"]} />
-      <ReceivableList
-        title={t.investor.available}
-        empty={t.investor.empty}
-        filter={(r) => r.status === Status.Confirmed && !isPastDue(r)}
-        render={(r) => <ReceivableRow r={r} investorView action={<FundAction r={r} />} />}
-      />
+      {mounted && onFuji && funder.data === true && (
+        <p className="-mt-2 flex items-center gap-2 text-[15px] text-success">
+          <Icon name="checkCircle" size={18} strokeWidth={2} />
+          {t.investor.approved}
+        </p>
+      )}
+      {notApproved ? (
+        <NotApprovedCard />
+      ) : (
+        <>
+          <ReceivableList
+            title={t.investor.available}
+            empty={t.investor.empty}
+            filter={fundable}
+            render={(r) => {
+              const on = selected?.id === r.id;
+              return (
+                <button
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setPicked(r.id)}
+                  className={`flex w-full items-center gap-4 rounded-[18px] border-2 px-5 py-5 text-left transition-colors sm:px-[22px] ${
+                    on ? "border-primary bg-plum" : "border-line bg-surface hover:border-future"
+                  }`}
+                >
+                  <span className="flex min-w-0 flex-1 flex-col gap-1">
+                    <span className="text-[20px] font-semibold tabular-nums sm:text-[22px]">{usdc(r.faceAmount)}</span>
+                    <span className="text-[15px] text-muted sm:text-[16px]">
+                      {t.investor.rowFund(r.id.toString(), bpsToPercent(r.discountBps), dateFromSec(r.dueDate))}
+                    </span>
+                  </span>
+                  <StatusPill r={r} />
+                </button>
+              );
+            }}
+          />
+          {selected && <FundCard r={selected} />}
+        </>
+      )}
       {mounted && address && (
         <ReceivableList
           title={t.investor.mine}
           empty={t.investor.mineEmpty}
           filter={(r) => sameAddress(r.investor, address) && r.status >= Status.Funded}
-          render={(r) => <ReceivableRow r={r} investorView />}
+          render={(r) => <InvoiceRow r={r} line={t.investor.rowFunded(r.id.toString(), usdc(r.fundedAmount), dateFromSec(r.dueDate))} />}
         />
       )}
       <FaucetHint />
-      <RolesHint />
+      <SimDetails summary={t.simulated.here.funder} keys={["kyc", "usdcPayout", "testUsdc"]} extra={<li>{t.simulated.roles}</li>} />
     </Gate>
   );
 }
