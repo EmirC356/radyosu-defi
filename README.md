@@ -19,7 +19,7 @@
 | **Repository** | https://github.com/EmirC356/radyosu-defi |
 | **Live demo** | PENDING-HUMAN: live demo URL |
 | **Demo video** | PENDING-HUMAN: demo video link |
-| **Pitch deck** | TODO: link with public access, or "N/A" (optional) |
+| **Pitch deck** | PENDING-HUMAN: pitch deck link |
 | **Network** | Avalanche Fuji (43113) |
 | **L1 bonus claimed** | No |
 | **Tech stack** | Solidity 0.8.28, Foundry, OpenZeppelin Contracts 5.7.0, Next.js 16, React 19, wagmi 3, viem 2, TanStack Query 5, Tailwind CSS 4 |
@@ -171,11 +171,18 @@ No repayment, no fee: on a receivable that is never repaid we earn nothing. A de
 
 <!-- Screenshots or GIFs of the real product. Put the files in docs/assets/. -->
 
-TODO: Screenshots of the key screens.
+PENDING-HUMAN: screenshots of the key screens (in `docs/assets/`)
 
 <!-- ![Main screen](docs/assets/screenshot-1.png) -->
 
-**How to try it:** TODO: "do X - see Y" steps a judge can finish in under two minutes, plus any test wallet, faucet link or sample input they need. Never put real secrets or private keys here.
+**How to try it** (one wallet, about two minutes; the team's demo wallets play the buyer and the funder):
+
+1. Open PENDING-HUMAN: live demo URL and connect a browser wallet on Avalanche Fuji. You only need a little test AVAX for gas, no USDC: get it from the [hackathon faucet](https://hackathon.4visiontalks.com/test#faucet).
+2. As the exporter, register an invoice with the demo buyer as the buyer, for an amount up to the demo cap (20 USDC). You see the new receivable as `Registered`.
+3. On the invoice's page, trigger the simulated steps in order: the buyer's confirmation, the funding, the buyer's payment. You see the status move to `Confirmed`, `Funded` and `Repaid`, each step with a link to its Fuji transaction on Snowtrace.
+4. Check the result: your wallet received the discounted amount in test USDC when the receivable was funded, the funder got the face amount minus the fee, and the fee went to the fee wallet.
+
+Each simulated step is a real Fuji transaction signed by a team-run wallet (mocks 2 and 5 in section 13). No private keys or secrets are needed to try it.
 
 ## 8. Architecture
 
@@ -383,9 +390,9 @@ PENDING-HUMAN: confirm that the deployed web app labels all seven mocks on the s
 
 | Name | Role in this project | GitHub | Contact (X / LinkedIn) |
 |---|---|---|---|
-| Emir Ceylan | Team lead, smart contracts and web app | [EmirC356](https://github.com/EmirC356) | TODO |
-| Ada Sarabil | Market research, business model, testing, deployment | [adasarabil](https://github.com/adasarabil) | TODO |
-| Naz Zağlı | Brand and UI design, pitch deck, demo video | [nazzagli](https://github.com/nazzagli) | TODO |
+| Emir Ceylan | Team lead, smart contracts and web app | [EmirC356](https://github.com/EmirC356) | PENDING-HUMAN: contact link |
+| Ada Sarabil | Market research, business model, testing, deployment | [adasarabil](https://github.com/adasarabil) | PENDING-HUMAN: contact link |
+| Naz Zağlı | Brand and UI design, pitch deck, demo video | [nazzagli](https://github.com/nazzagli) | PENDING-HUMAN: contact link |
 
 **After the hackathon:** PENDING-HUMAN: team commitment
 
