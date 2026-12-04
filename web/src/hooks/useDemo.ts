@@ -19,12 +19,15 @@ export type DemoStatus = {
   buyer: Address | null;
   funder: Address | null;
   capUsdc: string;
+  /** The live run's seller wallet; null when DEMO_SELLER_KEY is not set (the live run is then disabled). */
+  seller: Address | null;
   wallets: null | {
     buyerUsdc: string;
     funderUsdc: string;
     funderAllowed: boolean;
     buyerGasOk: boolean;
     funderGasOk: boolean;
+    sellerGasOk: boolean;
   };
 };
 
@@ -46,11 +49,11 @@ export function useDemoStatus() {
 export type DemoStepName = "confirm" | "fund" | "repay";
 const stepEvent: Record<DemoStepName, EventName> = { confirm: "Confirmed", fund: "Funded", repay: "Repaid" };
 
-type DemoReply =
+export type DemoReply =
   | { ok: true; hash: Hash; approveHash?: Hash; spend: string }
   | { ok: false; code: string; retryAfter?: string; error?: string };
 
-function demoErrorText(reply: Extract<DemoReply, { ok: false }>) {
+export function demoErrorText(reply: Extract<DemoReply, { ok: false }>) {
   const base = t.demo.errors[reply.code] ?? t.demo.errors.rpc;
   if ((reply.code === "rate-limited" || reply.code === "busy") && reply.retryAfter) return `${base} ${t.demo.retryIn(reply.retryAfter)}`;
   if (reply.code === "would-revert" && reply.error) {

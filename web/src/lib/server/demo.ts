@@ -8,9 +8,11 @@ import {
   createWalletClient,
   decodeErrorResult,
   encodeFunctionData,
+  encodePacked,
   fallback,
   http,
   keccak256,
+  parseEventLogs,
   parseUnits,
   type Address,
   type Hash,
@@ -75,7 +77,7 @@ const demoAllowance = (cap: bigint) => cap * 50n;
 /** Gas units reserved per request (approve ≈ 50k + fund/repay ≈ 120k, with margin). */
 const GAS_UNITS = 400_000n;
 
-function readKey(name: "DEMO_BUYER_KEY" | "DEMO_FUNDER_KEY"): PrivateKeyAccount | null {
+function readKey(name: "DEMO_BUYER_KEY" | "DEMO_FUNDER_KEY" | "DEMO_SELLER_KEY"): PrivateKeyAccount | null {
   const raw = process.env[name]?.trim();
   if (!raw) return null;
   const hex = (raw.startsWith("0x") ? raw : `0x${raw}`) as `0x${string}`;
@@ -102,7 +104,10 @@ export function demoConfig() {
   const buyer = readKey("DEMO_BUYER_KEY");
   const funder = readKey("DEMO_FUNDER_KEY");
   const distinct = !!buyer && !!funder && !sameAddress(buyer.address, funder.address);
-  return { buyer, funder, ok: distinct && !!MARKET_ADDRESS, distinct, cap: readCap() };
+  // "Watch a live run" also needs a seller wallet, different from the other two (the owner is refused at run time).
+  const seller = readKey("DEMO_SELLER_KEY");
+  const sellerOk = !!seller && !sameAddress(seller.address, buyer?.address) && !sameAddress(seller.address, funder?.address);
+  return { buyer, funder, seller: sellerOk ? seller : null, ok: distinct && !!MARKET_ADDRESS, distinct, cap: readCap() };
 }
 
 /** Server reads and sends: FUJI_RPC_URL (default: the public endpoint), then FUJI_RPC_FALLBACK_URL ("none" = off). */
@@ -117,16 +122,18 @@ export async function demoStatus() {
     buyer: cfg.buyer?.address ?? null,
     funder: cfg.funder?.address ?? null,
     capUsdc: cfg.cap.toString(),
+    seller: cfg.seller?.address ?? null,
   };
   if (!cfg.ok || !cfg.buyer || !cfg.funder || !MARKET_ADDRESS) return { ...base, wallets: null };
 
-  const [buyerUsdc, funderUsdc, funderAllowed, buyerGas, funderGas, gasPrice] = await Promise.all([
+  const [buyerUsdc, funderUsdc, funderAllowed, buyerGas, funderGas, gasPrice, sellerGas] = await Promise.all([
     publicClient.readContract({ address: USDC_ADDRESS, abi: erc20Abi, functionName: "balanceOf", args: [cfg.buyer.address] }),
     publicClient.readContract({ address: USDC_ADDRESS, abi: erc20Abi, functionName: "balanceOf", args: [cfg.funder.address] }),
     publicClient.readContract({ address: MARKET_ADDRESS, abi: marketAbi, functionName: "isFunderAllowed", args: [cfg.funder.address] }),
     publicClient.getBalance({ address: cfg.buyer.address }),
     publicClient.getBalance({ address: cfg.funder.address }),
     publicClient.getGasPrice(),
+    cfg.seller ? publicClient.getBalance({ address: cfg.seller.address }) : Promise.resolve(0n),
   ]);
   const minGas = GAS_UNITS * gasPrice;
   return {
@@ -137,6 +144,7 @@ export async function demoStatus() {
       funderAllowed,
       buyerGasOk: buyerGas >= minGas,
       funderGasOk: funderGas >= minGas,
+      sellerGasOk: !!cfg.seller && sellerGas >= minGas,
     },
   };
 }
@@ -365,5 +373,53 @@ export async function runDemoStep(step: DemoStep, id: bigint): Promise<{ hash: H
       return signAndSend(wallet, { to: market, data: encodeFunctionData({ abi: marketAbi, functionName: step, args: [id] }), nonce });
     });
     return { hash: hash!, approveHash, from: account.address, spend: spend.toString() };
+  });
+}
+
+/* ---------- "Watch a live run": the demo seller registers; the existing steps do the rest ---------- */
+
+/** Face amount of a live-run receivable: small, so every run costs the demo wallets little test USDC. */
+export const LIVE_FACE = parseUnits("5", USDC_DECIMALS);
+const LIVE_DISCOUNT_BPS = 250;
+const LIVE_TERM_DAYS = 90;
+
+/**
+ * Registers a receivable from DEMO_SELLER_KEY to the demo buyer and returns its id. The browser then calls the
+ * confirm, fund and repay steps for that id, one by one, like the one-wallet path.
+ */
+export async function runLiveRegister(): Promise<{ hash: Hash; id: string; from: Address }> {
+  const cfg = demoConfig();
+  if (!MARKET_ADDRESS) throw new DemoError("not-deployed", 503);
+  if (!cfg.ok || !cfg.buyer || !cfg.seller) throw new DemoError("not-configured", 503);
+  const market = MARKET_ADDRESS;
+  const seller = cfg.seller;
+  // Never with the contract owner's key, even if someone sets it by mistake.
+  const owner = await publicClient.readContract({ address: market, abi: marketAbi, functionName: "owner" });
+  if (sameAddress(owner, seller.address)) throw new DemoError("not-configured", 503);
+  const [gas, gasPrice] = await Promise.all([publicClient.getBalance({ address: seller.address }), publicClient.getGasPrice()]);
+  if (gas < GAS_UNITS * gasPrice) throw new DemoError("low-gas", 503, { role: "seller", address: seller.address });
+
+  const wallet = createWalletClient({ account: seller, chain: CHAIN, transport });
+  // End of the day (Istanbul, UTC+3) LIVE_TERM_DAYS from now, the same rule as the seller form, so the
+  // detail page shows a whole 90-day term rather than 89 days and some hours.
+  const day = 86_400, tz = 3 * 3600;
+  const due = BigInt(Math.floor((Date.now() / 1000 + tz) / day) * day + LIVE_TERM_DAYS * day + day - 1 - tz);
+  const invoiceHash = keccak256(encodePacked(["address", "string"], [seller.address, `LIVE-RUN-${Date.now()}`]));
+  const args = [invoiceHash, cfg.buyer.address, LIVE_FACE, due, LIVE_DISCOUNT_BPS] as const;
+
+  return serial(seller.address, async () => {
+    const hash = await sendWithNonce(seller.address, async (nonce) => {
+      try {
+        await publicClient.simulateContract({ account: seller, address: market, abi: marketAbi, functionName: "register", args });
+      } catch (err) {
+        throw revertError(err);
+      }
+      return signAndSend(wallet, { to: market, data: encodeFunctionData({ abi: marketAbi, functionName: "register", args }), nonce });
+    });
+    const rcpt = await publicClient.waitForTransactionReceipt({ hash: hash!, timeout: 30_000 });
+    if (rcpt.status !== "success") throw new DemoError("would-revert", 409);
+    const ev = parseEventLogs({ abi: marketAbi, logs: rcpt.logs, eventName: "Registered" })[0];
+    if (!ev) throw new DemoError("rpc", 502);
+    return { hash: hash!, id: (ev.args as { id: bigint }).id.toString(), from: seller.address };
   });
 }

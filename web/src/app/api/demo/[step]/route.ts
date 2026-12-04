@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { DEMO_STEPS, DemoError, rateLimit, runDemoStep, type DemoStep } from "@/lib/server/demo";
+import { DEMO_STEPS, DemoError, rateLimit, runDemoStep, runLiveRegister, type DemoStep } from "@/lib/server/demo";
 
 export const maxDuration = 60;
 
@@ -31,12 +31,18 @@ function sameOrigin(req: NextRequest) {
 /**
  * POST /api/demo/{confirm|fund|repay} with body {"id": "<receivable id>"}: one simulated step,
  * signed by the team's demo buyer or funder wallet. Responds with the real transaction hash.
+ * POST /api/demo/register (no body): the live run's first step, signed by the demo seller wallet.
  */
 export async function POST(req: NextRequest, ctx: RouteContext<"/api/demo/[step]">) {
   const { step } = await ctx.params;
   try {
     // Only this site's own pages may trigger the demo wallets.
     if (!sameOrigin(req)) throw new DemoError("forbidden-origin", 403);
+    // "Watch a live run": the demo seller registers a small receivable to the demo buyer (no body needed).
+    if (step === "register") {
+      rateLimit(clientIp(req));
+      return json({ ok: true, step, ...(await runLiveRegister()) });
+    }
     if (!DEMO_STEPS.includes(step as DemoStep)) throw new DemoError("bad-request", 404);
 
     const body = (await req.json().catch(() => null)) as { id?: unknown } | null;
