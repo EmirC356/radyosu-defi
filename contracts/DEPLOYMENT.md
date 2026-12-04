@@ -1,5 +1,7 @@
 # InvoiceMarket on Fuji: deployment record
 
+(The optional PeshinPool vault, deployed 2026-12-04 on the `pool` branch, is recorded at the end of this file.)
+
 ## Current deployment
 
 | | |
@@ -29,7 +31,7 @@
 | `feeRecipient` | `0x11fA9dAA5832ac80Ac2c32cd403968f533a054A4` (separate fee wallet; no other role) |
 | `feeBps` | 1000 (10% of the funder's yield) |
 | `gracePeriod` | 600 seconds (immutable). **Demo value:** it lets a receivable that is due in a few minutes be marked defaulted about 10 minutes later, on stage. A real deployment would use days (e.g. 7–30 days, in line with commercial payment terms). Since it can't be changed, that means a new deployment |
-| allowlisted funders | `0x96657F3f194fA62894744cE9eAE166bDC0E8777a` (demo funder) |
+| allowlisted funders | `0x96657F3f194fA62894744cE9eAE166bDC0E8777a` (demo funder), and since 2026-12-04 the PeshinPool vault `0x68D92B4E3982F7D50c5DD8Da07669075BcCf6599` (see the end of this file) |
 
 ABI-encoded constructor args (for re-verification):
 `0x0000000000000000000000004b0a3494dfe605bedd545c5c16e6282ad79e562a00000000000000000000000013c9c7c401b226b02b47357ea9c8ce0b75aec62900000000000000000000000011fa9daa5832ac80ac2c32cd403968f533a054a400000000000000000000000000000000000000000000000000000000000003e80000000000000000000000000000000000000000000000000000000000000258`
@@ -44,7 +46,9 @@ ABI-encoded constructor args (for re-verification):
 | Demo funder (allowlisted) | `0x96657F3f194fA62894744cE9eAE166bDC0E8777a` |
 
 The demo seller is also the owner. That is a demo shortcut; in production the owner would be a multisig.
-The keys live only in `contracts/.env`, which is gitignored and was never committed or printed.
+The keys live only in `contracts/.env`, which is gitignored and was never committed. The deployer, demo buyer and demo funder keys were
+never printed. The pool underwriter key was printed once, by accident, in a local working session (see PeshinPool →
+accounts below).
 
 ### How it was deployed and verified
 
@@ -153,3 +157,185 @@ blocks 62041931–62041943, all status 1:
 | repay | buyer | `0x130f10a96dd704a85a972e1a6fdf0c877507978075fe9c98f05b4df4bb0d8297` |
 
 **Result:** the receivable ended `Repaid`. The seller (also the fee recipient) received 97 + 0.3, the buyer paid 100, and the funder got back 99.7.
+
+---
+
+## PeshinPool (optional ERC-4626 vault, `pool` branch)
+
+| | |
+|---|---|
+| **PeshinPool** | `0x68D92B4E3982F7D50c5DD8Da07669075BcCf6599` |
+| **Deploy tx** | `0x50b9af216802e0bf8e1e43d09e0948763c2a319eba30115f06a642b8a8151593`, block **62051100** (2026-12-04 00:08:11 UTC); use this block as the log-scan start |
+| **Market allowlist tx** | `InvoiceMarket.setFunderAllowed(pool, true)`: `0xb88dbf9976260667e10b3d8173204927b0678ac35e64bcd80172986598b67d0f`, block 62051102. The only owner transaction on the market for the pool |
+| **Depositor allowlist tx** | `PeshinPool.setDepositorAllowed(demo funder, true)`: `0xffdc3dd3253b9cfc6531db461db77a22a6d5e382e736540513f5a73190e4028c`, block 62051105 |
+| **Source commit** | `7727ae1` on the `pool` branch (`src/PeshinPool.sol`; `src/InvoiceMarket.sol` unchanged) |
+| **Compiler** | solc 0.8.28, optimizer on (200 runs), EVM version `cancun` |
+| **Verified** | Builder Hub verifier: "Pass - Verified". Routescan: "Pass - Verified". Both on 2026-12-04 |
+| **Sent with** | `forge script script/DeployPool.s.sol --rpc-url fuji --broadcast --slow`, after a dry run that showed exactly these three transactions; record in `broadcast/DeployPool.s.sol/43113/run-latest.json` |
+
+**Explorer links**
+- Pool (Snowtrace testnet): https://testnet.snowtrace.io/address/0x68D92B4E3982F7D50c5DD8Da07669075BcCf6599
+- Pool (Builder Hub explorer): https://build.avax.network/explorer/fuji/c-chain/address/0x68D92B4E3982F7D50c5DD8Da07669075BcCf6599
+- Deploy tx: https://testnet.snowtrace.io/tx/0x50b9af216802e0bf8e1e43d09e0948763c2a319eba30115f06a642b8a8151593
+- Market allowlist tx: https://testnet.snowtrace.io/tx/0xb88dbf9976260667e10b3d8173204927b0678ac35e64bcd80172986598b67d0f
+- Depositor allowlist tx: https://testnet.snowtrace.io/tx/0xffdc3dd3253b9cfc6531db461db77a22a6d5e382e736540513f5a73190e4028c
+
+### Constructor arguments and settings (read back on-chain after deploy)
+
+| getter | value |
+|---|---|
+| `market()` | `0x2526ce29A3f98373b2ee121aE1A899c9F140D8c4` (the live InvoiceMarket) |
+| `asset()` | `0x4B0a3494DfE605bEDD545c5c16e6282Ad79e562a` (USDC, taken from the market) |
+| `owner()` | `0x13C9c7C401B226b02b47357eA9c8cE0b75AEC629` (deployer = market owner); `pendingOwner()` = 0 |
+| `underwriter()` | `0x1b22c59F35174396c16AEdFbFc180cf579d3D5aE` |
+| `maxInvoiceBps()` / `maxBuyerBps()` | 2000 / 3000 |
+| `maxTenor()` | 10368000 s (120 days) |
+| `marketGracePeriod()` | 600 s (copied from the market; demo value) |
+| `MAX_ACTIVE()` | 20 |
+| `name()` / `symbol()` / `decimals()` | "Peshin Pool USDC" / pshUSDC / 12 |
+| `isDepositor(demo funder)` | true |
+| `InvoiceMarket.isFunderAllowed(pool)` | true |
+
+ABI-encoded constructor args:
+`0x0000000000000000000000002526ce29a3f98373b2ee121ae1a899c9f140d8c400000000000000000000000013c9c7c401b226b02b47357ea9c8ce0b75aec6290000000000000000000000001b22c59f35174396c16aedfbfc180cf579d3d5ae00000000000000000000000000000000000000000000000000000000000007d00000000000000000000000000000000000000000000000000000000000000bb800000000000000000000000000000000000000000000000000000000009e3400`
+
+Verification commands: as for the market above, with `src/PeshinPool.sol:PeshinPool`, the pool address and these args.
+
+### Pool accounts (Fuji test keys only)
+
+| role | address |
+|---|---|
+| Pool owner (also market owner and demo seller) | `0x13C9c7C401B226b02b47357eA9c8cE0b75AEC629` |
+| Underwriter (`fundInvoice`) | `0x1b22c59F35174396c16AEdFbFc180cf579d3D5aE` |
+| Allowlisted depositor (the demo funder) | `0x96657F3f194fA62894744cE9eAE166bDC0E8777a` |
+| Demo buyer | `0xa2A3bB4fbD9B36C984b6EEB10D4ee0706A9Ab2fE` |
+
+**Underwriter key exposure.** `POOL_UNDERWRITER_KEY` in `contracts/.env` had a space after `=`. When the file was
+loaded with the shell's `source`, the shell tried to run the value as a command and printed it in its error message,
+in a local working session on 2026-12-04 (about 00:06 UTC). It was not committed. It is a Fuji-only key holding about
+0.05 test AVAX, and its only power is `fundInvoice` within the caps. To retire it, the owner calls
+`setUnderwriter(new address)`; that was not done because it was not an approved transaction.
+
+### Deploy cost and timing
+
+| tx | block (time UTC) | gas used | gas price | fee (AVAX) |
+|---|---|---|---|---|
+| deploy PeshinPool | 62051100 (00:08:11) | 2,272,972 | 160 wei | 0.00000000036367552 |
+| market.setFunderAllowed(pool) | 62051102 (00:08:13) | 47,910 | 160 wei | 0.0000000000076656 |
+| pool.setDepositorAllowed(funder) | 62051105 (00:08:16) | 47,905 | 160 wei | 0.0000000000076648 |
+
+Total 0.000000000379 AVAX. These three were sent by forge, which does not time single transactions. With `--slow`,
+forge waits for each receipt before sending the next, so the 2 s and 3 s gaps between their blocks are upper bounds
+on send → receipt for the second and third. A nonce watcher polling the public RPC saw each one go from pending to
+mined in 0.7–1.7 s, but the public RPC is load-balanced (the pending nonce flapped between nodes) and it rate-limited
+the watcher, so treat that as indicative only. The precise timings are in the two runs below.
+
+### Pool demo (one lifecycle, 2026-12-04 00:11:57–00:12:13 UTC)
+
+Sent by `script/timing/pool-runs.mjs` (same calls as `script/PoolDemoFlow.s.sol`, but it sends and times each
+transaction itself): the demo funder deposits 500 USDC, the seller registers a 20 USDC invoice (300 bps discount,
+price 19.4 USDC, 3.9% of NAV) to the demo buyer due in 24 h, the buyer confirms, the underwriter funds it from the
+pool, the buyer repays. Receivable **#5**, invoice `POOL-1796343119`, hash
+`0x562802dd62a8268b02262c1128db47f6fc65bb9f4a555106c7385e908912f41a`. All transactions status 1.
+
+**Timing method:** "send → receipt" runs from the `eth_sendRawTransaction` call to the first
+`eth_getTransactionReceipt` that returns the receipt, polled every 100 ms, through the public RPC
+`avalanche-fuji-c-chain-rpc.publicnode.com`. It includes the network round trips to that RPC and its propagation
+delay, so it is what a user of a public RPC actually waits; block production itself is faster. "Send" is the local
+clock at the moment of sending.
+
+| step | signer | block | send (UTC) | send → receipt | gas used | fee (AVAX) | tx |
+|---|---|---|---|---|---|---|---|
+| funder approve 500 | funder | 62051260 | 00:11:57.414 | 2.02 s | 46,137 | 0.00000000000738192 | [`0xed895ffd…42d2fc49`](https://testnet.snowtrace.io/tx/0xed895ffd03b87c536306b81b3acac68575213afb4b2f2a0e7824e39742d2fc49) |
+| funder deposit 500 | funder | 62051262 | 00:11:59.551 | 1.82 s | 121,143 | 0.00000000001938288 | [`0x971fcfc2…28d9ce7b`](https://testnet.snowtrace.io/tx/0x971fcfc2f4276db8f3c25dd8fd143d573eface74f58de55882f2138728d9ce7b) |
+| seller register 20 | seller | 62051265 | 00:12:01.727 | 2.32 s | 164,796 | 0.00000000002636736 | [`0x4bf550d5…67ae8805`](https://testnet.snowtrace.io/tx/0x4bf550d57ccb3811f936c8f0b33079e6cce5c67335f20145de9d645567ae8805) |
+| buyer confirm | buyer | 62051267 | 00:12:04.187 | 1.95 s | 30,624 | 0.00000000000489984 | [`0xde1531ef…8c5cfca1`](https://testnet.snowtrace.io/tx/0xde1531ef592c38792cc17f6183664fc060e0b2df119220f2ac9081b48c5cfca1) |
+| underwriter fundInvoice | underwriter | 62051270 | 00:12:06.269 | 2.55 s | 199,218 | 0.00000000003187488 | [`0xa3743e2f…460ab690`](https://testnet.snowtrace.io/tx/0xa3743e2fc7b98521b3a825e708cbc62bb54d6b9f8a243a0fd1eda95e460ab690) |
+| buyer approve 20 | buyer | 62051272 | 00:12:09.067 | 2.31 s | 46,137 | 0.00000000000738192 | [`0x1292bbeb…487b763c`](https://testnet.snowtrace.io/tx/0x1292bbebfdfdd039a8529315f11fc1b2279d007ff3ec1d7542de5f84487b763c) |
+| buyer repay | buyer | 62051274 | 00:12:11.490 | 1.63 s | 75,322 | 0.00000000001205152 | [`0x840a2970…2d5d5a18`](https://testnet.snowtrace.io/tx/0x840a2970ef4bf28359a6a55af4e0981704b0f291d144d323ec2d97b32d5d5a18) |
+
+Full hashes:
+- funder approve 500: `0xed895ffd03b87c536306b81b3acac68575213afb4b2f2a0e7824e39742d2fc49`
+- funder deposit 500: `0x971fcfc2f4276db8f3c25dd8fd143d573eface74f58de55882f2138728d9ce7b`
+- seller register 20: `0x4bf550d57ccb3811f936c8f0b33079e6cce5c67335f20145de9d645567ae8805`
+- buyer confirm: `0xde1531ef592c38792cc17f6183664fc060e0b2df119220f2ac9081b48c5cfca1`
+- underwriter fundInvoice: `0xa3743e2fc7b98521b3a825e708cbc62bb54d6b9f8a243a0fd1eda95e460ab690`
+- buyer approve 20: `0x1292bbebfdfdd039a8529315f11fc1b2279d007ff3ec1d7542de5f84487b763c`
+- buyer repay: `0x840a2970ef4bf28359a6a55af4e0981704b0f291d144d323ec2d97b32d5d5a18`
+
+| moment | block time (UTC) | NAV (USDC) | idle (USDC) | 1 share (USDC) | listed ids |
+|---|---|---|---|---|---|
+| before | 00:11:54 | 0 | 0 | 1 | – |
+| after deposit | 00:11:59 | 500 | 500 | 1 | – |
+| after funding | 00:12:07 | 500 | 480.6 | 1 | 5 |
+| after repay | 00:12:11 | 500.54 | 500.54 | 1.001079 | 5 |
+
+### Default, then recourse, through the pool (2026-12-04 00:12:13–00:24:35 UTC)
+
+A 20 USDC invoice due 120 s after registering (receivable **#6**, invoice `POOL-1796343131`, hash
+`0x349f4da9033707914f2f649981d5dd0eaa3f0a7dc5a347ce78661e8fd1da6f23`, due 1796343251 = 00:14:11 UTC). The pool
+funded it; nobody repaid. Once the chain passed `dueDate + 600 s` (00:24:11), the pool's NAV had already dropped by
+the invoice's cost **while its market status was still Funded** (`invoiceValue(6)` = 0, status 3). The underwriter
+then marked it defaulted (NAV unchanged, as expected), and the seller repaid as recourse. All transactions status 1.
+
+| step | signer | block | send (UTC) | send → receipt | gas used | fee (AVAX) | tx |
+|---|---|---|---|---|---|---|---|
+| seller register 20 (due in 120 s) | seller | 62051276 | 00:12:13.696 | 1.79 s | 164,796 | 0.00000000002636736 | [`0x749cff4d…3f2d2e2b`](https://testnet.snowtrace.io/tx/0x749cff4dfe923832dccddd766341a5b0ba305f363453ebd5875f3e673f2d2e2b) |
+| buyer confirm | buyer | 62051279 | 00:12:15.597 | 2.63 s | 30,624 | 0.00000000000489984 | [`0xcd652706…2f5d0ec1`](https://testnet.snowtrace.io/tx/0xcd65270637f559380020e02806720775d5d555e111197e9c10d529662f5d0ec1) |
+| underwriter fundInvoice | underwriter | 62051281 | 00:12:18.356 | 2.10 s | 185,939 | 0.00000000002975024 | [`0x04cc20ee…7f61ef73`](https://testnet.snowtrace.io/tx/0x04cc20ee155719c4ef4ea45a66b710a76daee7fbd0a83f501e753d5a7f61ef73) |
+| markDefaulted | underwriter | 62051812 | 00:24:30.634 | 1.74 s | 28,562 | 0.00000000000456992 | [`0x0e078340…3b65995e`](https://testnet.snowtrace.io/tx/0x0e0783402b70aa9083e4d7940921d8faf6e12b483b8f9926c0862ac53b65995e) |
+| seller approve 20 | seller | 62051815 | 00:24:32.615 | 2.38 s | 46,137 | 0.00000000000738192 | [`0xc0c0c228…fa9187ef`](https://testnet.snowtrace.io/tx/0xc0c0c228f9975817428f16e2c1dc60415efc4e58ef252ff70385303dfa9187ef) |
+| seller repay (recourse) | seller | 62051817 | 00:24:35.106 | 2.21 s | 77,633 | 0.00000000001242128 | [`0x42bdbc06…aaa01b5a`](https://testnet.snowtrace.io/tx/0x42bdbc06aff0e064f697820ba862c97c8185058f31c62c35af53322eaaa01b5a) |
+
+Full hashes:
+- seller register 20 (due in 120 s): `0x749cff4dfe923832dccddd766341a5b0ba305f363453ebd5875f3e673f2d2e2b`
+- buyer confirm: `0xcd65270637f559380020e02806720775d5d555e111197e9c10d529662f5d0ec1`
+- underwriter fundInvoice: `0x04cc20ee155719c4ef4ea45a66b710a76daee7fbd0a83f501e753d5a7f61ef73`
+- markDefaulted: `0x0e0783402b70aa9083e4d7940921d8faf6e12b483b8f9926c0862ac53b65995e`
+- seller approve 20: `0xc0c0c228f9975817428f16e2c1dc60415efc4e58ef252ff70385303dfa9187ef`
+- seller repay (recourse): `0x42bdbc06aff0e064f697820ba862c97c8185058f31c62c35af53322eaaa01b5a`
+
+| moment | block time (UTC) | NAV (USDC) | idle (USDC) | 1 share (USDC) | listed ids |
+|---|---|---|---|---|---|
+| before | 00:12:11 | 500.54 | 500.54 | 1.001079 | 5 |
+| after funding | 00:12:18 | 500.54 | 481.14 | 1.001079 | 6 |
+| past grace, not marked | 00:24:28 | 481.14 | 481.14 | 0.96228 | 6 |
+| after markDefaulted | 00:24:30 | 481.14 | 481.14 | 0.96228 | 6 |
+| after recourse | 00:24:35 | 501.08 | 501.08 | 1.002159 | 6 |
+
+The first state row of this table is the last row of the demo above. Receivable #6 ended `Repaid` (status 4) with
+the pool as investor. Recourse paid the pool 19.94 USDC (20 face − 0.06 fee), 0.54 more than its cost, so the
+share price ended above where it started.
+
+### Checked on-chain afterwards (00:25 UTC, read directly, not from the run log)
+
+- `totalAssets()` = 501.08 USDC = the pool's USDC balance (nothing funded is outstanding).
+- Demo funder: 500,000,000,000,000 shares (500 whole shares, 12 decimals), `maxWithdraw` = 501.079999 USDC.
+- `activeInvoices()` = [6] (repaid, so it is pruned at the next funding); receivables #5 and #6: status `Repaid`, investor = pool.
+- Allowances funder → pool and pool → market are 0. The market holds 0 USDC.
+- Each repayment sent 0.06 USDC (10% of the 0.6 yield) to the fee recipient `0x11fA…54A4`.
+
+### Summary for "why Avalanche"
+
+13 timed transactions: send → receipt min 1.63 s, median 2.10 s, mean 2.11 s, max 2.63 s, through a free public RPC.
+Fees per transaction 0.0000000000046 – 0.0000000000319 AVAX (gas price 160 wei); all 13 together cost
+0.000000000195 AVAX. **These are Fuji testnet fees**, where the base fee is near its floor; mainnet C-Chain fees are
+set by the same dynamic fee mechanism under real demand and must be quoted from mainnet, not from these numbers.
+For the flows this means the seller sees the funding in its wallet about 2 s after the underwriter sends
+`fundInvoice`. Avalanche presents its consensus as giving fast finality without waiting for extra confirmations;
+we did not measure finality separately from the receipt, so check the wording against the Avalanche docs before
+quoting it in the pitch.
+
+### Wallet balances around the two runs
+
+Read by the run script before the demo (00:11:54 UTC) and after the recourse (00:24:35 UTC). The deploy, before
+that, cost the owner 0.000000000379 AVAX and moved no USDC.
+
+| wallet | USDC before | USDC after | change | AVAX before | AVAX after |
+|---|---|---|---|---|---|
+| Seller / owner `0x13C9…C629` | 1,212.3 | 1,231.1 | +18.8 (19.4 + 19.4 funding, −20 recourse) | 0.349972532957 | 0.349972532885 |
+| Demo buyer `0xa2A3…b2fE` | 780 | 760 | −20 (demo repay) | 0.149971802712 | 0.149971802683 |
+| Demo funder `0x9665…777a` | 1,007.2 | 507.2 | −500 (deposit; now 500 pool shares worth 501.08) | 0.199973842690 | 0.199973842663 |
+| Underwriter `0x1b22…D5aE` | 0 | 0 | 0 | 0.05 | 0.049999999934 |
+
+Raw run log (every field above, one JSON line per event, no keys): `script/timing/fuji-2026-12-04.jsonl`.
