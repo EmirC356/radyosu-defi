@@ -18,23 +18,27 @@ const links = [
 export function Header() {
   const path = usePathname();
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-bg/80 backdrop-blur">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-3">
-        <div className="flex items-center gap-7">
-          <Logo />
-          <nav className="flex gap-1 text-sm">
-            {links.map((l) => (
+    <header className="sticky top-0 z-40 border-b border-tab bg-bg/85 backdrop-blur">
+      <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-x-7 gap-y-3 px-5 py-4 sm:px-8">
+        <Logo />
+        <nav aria-label="Roles" className="order-3 flex w-full gap-1.5 overflow-x-auto text-[16px] font-medium sm:order-none sm:w-auto">
+          {links.map((l) => {
+            const active = path === l.href;
+            return (
               <Link
                 key={l.href}
                 href={l.href}
-                className={`rounded-card px-3 py-1.5 transition-colors ${path === l.href ? "bg-surface text-ink" : "text-muted hover:text-ink"}`}
+                aria-current={active ? "page" : undefined}
+                className={`rounded-[10px] px-4 py-2.5 transition-colors ${active ? "bg-tab text-ink" : "text-muted hover:text-ink"}`}
               >
                 {l.label}
               </Link>
-            ))}
-          </nav>
+            );
+          })}
+        </nav>
+        <div className="ml-auto">
+          <WalletButton />
         </div>
-        <WalletButton />
       </div>
     </header>
   );

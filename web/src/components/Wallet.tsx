@@ -7,7 +7,7 @@ import { t } from "@/i18n";
 import { erc20Abi } from "@/lib/abi";
 import { CHAIN, DEFAULT_RPC_URL, EXPLORER_URL, FAUCET_URL, MARKET_ADDRESS, USDC_ADDRESS } from "@/lib/config";
 import { shortAddr, usdc } from "@/lib/format";
-import { Button, Card, H2, Notice } from "./ui";
+import { Button, Card, Eyebrow, H2, Icon, Spinner } from "./ui";
 
 /** What a wallet needs to add Fuji when it doesn't know it (EIP-3085). */
 const FUJI_PARAMS = {
@@ -67,7 +67,11 @@ export function useUsdcBalance() {
   });
 }
 
-export function ConnectButtons() {
+/**
+ * Connect buttons. `block`: full-width coral buttons for a card; otherwise compact, for the header.
+ * With several EIP-6963 wallets each gets a button; the first is the coral one.
+ */
+export function ConnectButtons({ block = false }: { block?: boolean }) {
   const connectors = useConnectors();
   const { connect, isPending, error, variables } = useConnect();
   // Only the wallet that was clicked shows "connecting"; the others stay usable as a way out.
@@ -79,33 +83,41 @@ export function ConnectButtons() {
 
   if (!hasProvider) {
     return (
-      <div className="text-right text-sm">
-        <p className="font-medium">{t.wallet.noWallet}</p>
+      <div className={`text-[15px] ${block ? "" : "text-right"}`}>
+        <p className="font-semibold">{t.wallet.noWallet}</p>
         <p className="text-muted">{t.wallet.noWalletHelp}</p>
       </div>
     );
   }
   return (
-    <div className="flex flex-wrap items-center justify-end gap-2">
-      {list.map((c) => (
+    <div className={`flex flex-wrap items-center gap-2 ${block ? "flex-col items-stretch" : "justify-end"}`}>
+      {list.map((c, i) => (
         <Button
           key={c.uid}
-          variant="secondary"
+          variant={i === 0 ? "primary" : "secondary"}
+          size={block ? (i === 0 ? "lg" : "md") : "custom"}
+          className={block ? "w-full" : "h-11 rounded-[12px] px-5 text-[15px] font-semibold"}
           onClick={() => {
             justConnected = true;
             connect({ connector: c, chainId: CHAIN.id });
           }}
           disabled={pendingUid === c.uid}
         >
+          {pendingUid === c.uid && <Spinner />}
           {pendingUid === c.uid ? t.wallet.connecting : list.length > 1 ? `${c.name}` : t.wallet.connect}
         </Button>
       ))}
-      {error && <span className="w-full text-right text-xs text-danger">{error.message.split("\n")[0]}</span>}
+      {error && (
+        <span className={`flex w-full items-start gap-1.5 text-[14px] text-danger ${block ? "" : "justify-end text-right"}`}>
+          <Icon name="x" size={16} className="mt-0.5" />
+          {error.message.split("\n")[0]}
+        </span>
+      )}
     </div>
   );
 }
 
-/** Header widget: connect, address, USDC balance, disconnect. */
+/** Header widget: USDC balance, the address chip (teal dot = connected), disconnect. */
 export function WalletButton() {
   const mounted = useMounted();
   const { address, isConnected } = useConnection();
@@ -113,20 +125,31 @@ export function WalletButton() {
   const onFuji = useOnFuji();
   const balance = useUsdcBalance();
 
-  if (!mounted) return <div className="h-9" />;
+  if (!mounted) return <div className="h-11" />;
   if (!isConnected || !address) return <ConnectButtons />;
+  const bal = onFuji && balance.data !== undefined ? usdc(balance.data) : null;
+  const cut = bal ? bal.lastIndexOf(" ") : -1;
   return (
-    <div className="flex items-center gap-3 text-sm">
-      {onFuji && balance.data !== undefined && <span className="text-muted">{t.wallet.balance(usdc(balance.data))}</span>}
-      <span className="rounded-card border border-line bg-surface px-3 py-1.5 font-mono">{shortAddr(address)}</span>
-      <Button variant="ghost" onClick={() => disconnect()}>
+    <div className="flex items-center gap-2.5 text-[15px]">
+      {bal && (
+        <span className="hidden text-ink-2 sm:inline" title={t.wallet.balance(bal)}>
+          <span className="font-semibold tabular-nums text-ink">{bal.slice(0, cut)}</span>
+          {bal.slice(cut)}
+        </span>
+      )}
+      <span className="inline-flex items-center gap-2 rounded-[12px] border border-line bg-btn-2 px-3.5 py-2.5 font-mono text-[14px]">
+        <span className={`h-2 w-2 rounded-full ${onFuji ? "bg-connected" : "bg-danger"}`} aria-hidden />
+        <span className="sr-only">{onFuji ? t.wallet.connected : t.wallet.wrongNetworkTag}: </span>
+        {shortAddr(address)}
+      </span>
+      <Button variant="ghost" className="text-[15px]" onClick={() => disconnect()}>
         {t.wallet.disconnect}
       </Button>
     </div>
   );
 }
 
-/** Full-width banner shown on every page while the wallet is on another network. */
+/** Red card under the header on every page while the wallet is on another network. */
 export function NetworkBanner() {
   const mounted = useMounted();
   const { isConnected, chainId, connector } = useConnection();
@@ -159,49 +182,73 @@ export function NetworkBanner() {
   const isPending = state === "pending";
   const error = state === "failed";
   return (
-    <div className="border-b border-warning/30 bg-warning/10">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
-        <span>{t.wallet.wrongNetwork}</span>
-        <div className="flex items-center gap-3">
-          {error && <span className="text-danger">{t.wallet.switchFailed}</span>}
-          <Button onClick={fix} disabled={isPending}>
-            {isPending ? t.wallet.switching : t.wallet.switchToFuji}
-          </Button>
-        </div>
-      </div>
+    <div className="mx-auto w-full max-w-[600px] px-5 pt-6" role="alert">
+      <section className="rise flex flex-col gap-4 rounded-card border border-danger-line bg-surface p-7">
+        <p className="flex items-center gap-2.5 text-[15px] font-semibold text-danger">
+          <Icon name="alert" size={22} strokeWidth={2} />
+          {t.wallet.wrongNetworkTag}
+        </p>
+        <h2 className="text-[22px] font-semibold sm:text-[24px]">{t.wallet.wrongNetworkTitle}</h2>
+        <p className="text-[17px] leading-relaxed text-ink-2">{t.wallet.wrongNetwork}</p>
+        <Button onClick={fix} disabled={isPending}>
+          {isPending && <Spinner />}
+          {isPending ? t.wallet.switching : t.wallet.switchToFuji}
+        </Button>
+        {error && (
+          <p className="flex items-start gap-1.5 text-[15px] text-danger">
+            <Icon name="x" size={16} className="mt-1" />
+            {t.wallet.switchFailed}
+          </p>
+        )}
+      </section>
     </div>
   );
 }
 
 export function NotDeployed() {
   return (
-    <Card>
+    <Card className="space-y-3">
       <H2>{t.notDeployed.title}</H2>
-      <p className="mt-2 text-sm text-muted">{t.notDeployed.body}</p>
-      <p className="mt-3 font-mono text-xs text-muted">{t.notDeployed.hint}</p>
+      <p className="text-[16px] leading-relaxed text-ink-2">{t.notDeployed.body}</p>
+      <p className="font-mono text-[13px] text-muted">{t.notDeployed.hint}</p>
+    </Card>
+  );
+}
+
+/** "Connect a wallet to start": the card a role page shows while no wallet is connected. */
+export function ConnectCard({ body = t.wallet.connectBody }: { body?: string }) {
+  return (
+    <Card className="flex flex-col gap-4">
+      <Icon name="wallet" size={36} strokeWidth={1.6} />
+      <h2 className="text-[22px] font-semibold sm:text-[24px]">{t.wallet.connectTitle}</h2>
+      <p className="text-[17px] leading-relaxed text-ink-2">{body}</p>
+      <ConnectButtons block />
     </Card>
   );
 }
 
 /**
  * Gate for screens: no contract → honest "not deployed" state; `needsWallet` → asks to
- * connect and to be on Fuji before showing children.
+ * connect and to be on Fuji before showing children (the wrong-network card is the banner under the header).
  */
-export function Gate({ children, needsWallet = true }: { children: ReactNode; needsWallet?: boolean }) {
+export function Gate({
+  children,
+  needsWallet = true,
+  gated,
+}: {
+  children: ReactNode;
+  needsWallet?: boolean;
+  /** Shown under the connect card (or alone on the wrong network): the screen's SIMULATED box stays visible. */
+  gated?: ReactNode;
+}) {
   const mounted = useMounted();
   const { isConnected } = useConnection();
   const onFuji = useOnFuji();
   if (!MARKET_ADDRESS) return <NotDeployed />;
   if (!needsWallet) return <>{children}</>;
   if (!mounted) return null;
-  if (!isConnected)
-    return (
-      <Card className="flex flex-wrap items-center justify-between gap-4">
-        <p className="text-sm">{t.wallet.connectFirst}</p>
-        <ConnectButtons />
-      </Card>
-    );
-  if (!onFuji) return <Notice tone="warning">{t.wallet.wrongNetwork}</Notice>;
+  if (!isConnected) return <><ConnectCard />{gated}</>;
+  if (!onFuji) return <>{gated}</>;
   return <>{children}</>;
 }
 
@@ -220,39 +267,42 @@ export function NoGasPanel() {
   const [copied, setCopied] = useState(false);
   if (!mounted || !onFuji || !address || bal.data === undefined || bal.data.value >= MIN_GAS) return null;
   return (
-    <section className="rounded-card border border-warning/40 bg-warning/[0.06] p-5" aria-live="polite">
-      <h2 className="font-semibold">{t.noGas.title}</h2>
-      <p className="mt-1 max-w-3xl text-sm text-muted">{t.noGas.body}</p>
-      <ul className="mt-3 list-disc space-y-1 pl-5 text-sm">
+    <section className="rise flex flex-col gap-4 rounded-card border border-warning-line bg-surface p-7" aria-live="polite">
+      <p className="flex items-center gap-2.5 text-[15px] font-semibold text-warning">
+        <Icon name="warning" size={22} strokeWidth={2} />
+        {t.noGas.tag}
+      </p>
+      <h2 className="text-[22px] font-semibold sm:text-[24px]">{t.noGas.title}</h2>
+      <p className="text-[17px] leading-relaxed text-ink-2">{t.noGas.body}</p>
+      <ul className="list-disc space-y-1.5 pl-5 text-[16px] leading-relaxed text-ink-2">
         {t.noGas.need.map((n) => (
           <li key={n}>{n}</li>
         ))}
       </ul>
-      <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
-        <span className="text-muted">{t.noGas.address}:</span>
-        <code className="break-all rounded bg-surface-2 px-2 py-1 font-mono text-xs">{address}</code>
-        <Button
-          variant="secondary"
-          className="px-3 py-1 text-xs"
-          onClick={() => navigator.clipboard?.writeText(address).then(() => setCopied(true))}
-        >
-          {copied ? t.noGas.copied : t.noGas.copy}
-        </Button>
-        <a className="rounded-card bg-primary px-4 py-2 font-medium text-primary-fg hover:brightness-110" href={FAUCET_URL} target="_blank" rel="noreferrer">
-          {t.noGas.open} ↗
-        </a>
+      <div className="space-y-2">
+        <Eyebrow>{t.noGas.address}</Eyebrow>
+        <div className="flex items-center gap-2">
+          <code className="min-w-0 flex-1 break-all rounded-input border border-line bg-surface-2 px-3 py-2.5 font-mono text-[13px]">{address}</code>
+          <Button variant="secondary" size="sm" onClick={() => navigator.clipboard?.writeText(address).then(() => setCopied(true))}>
+            {copied && <Icon name="check" size={16} className="text-success" />}
+            {copied ? t.noGas.copied : t.noGas.copy}
+          </Button>
+        </div>
       </div>
-      <p className="mt-3 text-xs text-muted">{t.noGas.how}</p>
+      <a className="link text-[18px] font-semibold" href={FAUCET_URL} target="_blank" rel="noreferrer">
+        {t.noGas.open} ↗
+      </a>
+      <p className="text-[15px] leading-relaxed text-muted">{t.noGas.how}</p>
     </section>
   );
 }
 
 export function FaucetHint() {
   return (
-    <p className="text-xs text-muted">
+    <p className="text-[15px] text-muted">
       {t.wallet.needFunds}{" "}
-      <a className="text-primary underline" href={FAUCET_URL} target="_blank" rel="noreferrer">
-        {t.wallet.faucet}
+      <a className="link" href={FAUCET_URL} target="_blank" rel="noreferrer">
+        {t.wallet.faucet} ↗
       </a>
     </p>
   );

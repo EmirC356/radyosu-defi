@@ -1,61 +1,140 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { t } from "@/i18n";
 import { txUrl } from "@/lib/config";
 import { usdc } from "@/lib/format";
 import type { TxState } from "@/hooks/useTx";
-import { Button } from "./ui";
+import { Button, Icon, Spinner, type IconName } from "./ui";
 import { FaucetHint } from "./Wallet";
 
-function TxLink({ hash }: { hash?: string }) {
+export function TxLink({ hash, short = false }: { hash?: string; short?: boolean }) {
   if (!hash) return null;
   return (
-    <a className="text-primary underline" href={txUrl(hash)} target="_blank" rel="noreferrer">
-      {t.tx.view}
+    <a className="link text-[16px]" href={txUrl(hash)} target="_blank" rel="noreferrer">
+      {short ? t.receivable.viewTxShort : t.tx.view} ↗
     </a>
   );
 }
 
-function Spinner() {
-  return <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />;
+const ACTIVE = ["checking", "approve-wallet", "approve-pending", "wallet", "pending"];
+
+/**
+ * What the action button shows for a transaction state: the label while idle, a coral spinner while the wallet
+ * prompt is open, a neutral spinner once it was sent. Use with <Button variant={b.variant} disabled={busy}>.
+ */
+export function txButton(state: TxState, label: ReactNode): { variant: "primary" | "neutral"; content: ReactNode } {
+  const p = state.phase;
+  if (p === "checking") return { variant: "primary", content: <><Spinner /> {t.tx.checking}</> };
+  if (p === "approve-wallet" || p === "wallet") return { variant: "primary", content: <><Spinner /> {t.tx.wallet}</> };
+  if (p === "approve-pending" || p === "pending") return { variant: "neutral", content: <><Spinner /> {t.tx.pending}</> };
+  return { variant: "primary", content: label };
 }
 
-/** Friendly text for every state of a guided transaction. */
-export function TxStatus({ state, onReset }: { state: TxState; onReset?: () => void }) {
+/** A numbered step dot: done (green check), current (white ring, pulsing), future (dashed). */
+function StepDot({ n, state }: { n: number; state: "done" | "current" | "future" }) {
+  if (state === "done")
+    return (
+      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-success text-primary-fg">
+        <Icon name="check" size={14} strokeWidth={3} />
+      </span>
+    );
+  return (
+    <span
+      className={`grid h-7 w-7 shrink-0 place-items-center rounded-full border-2 font-mono text-[14px] font-semibold ${
+        state === "current" ? "pulse-ring border-ink" : "border-dashed border-future text-muted"
+      }`}
+    >
+      {n}
+    </span>
+  );
+}
+
+type ResultTone = "ok" | "neutral" | "bad";
+const resultTone: Record<ResultTone, { cls: string; icon: IconName; title: string }> = {
+  ok: { cls: "border-success-line bg-success-bg", icon: "checkCircle", title: "text-success" },
+  neutral: { cls: "border-btn-2-line bg-btn-2", icon: "minus", title: "text-ink" },
+  bad: { cls: "border-danger-line bg-danger-bg", icon: "x", title: "text-danger" },
+};
+
+/** A result box: icon + a title word + one line. Also used by the toast. */
+export function TxResult({ tone, title, children }: { tone: ResultTone; title: string; children?: ReactNode }) {
+  const r = resultTone[tone];
+  return (
+    <div className={`rise flex items-start gap-3.5 rounded-[18px] border p-5 ${r.cls}`}>
+      <Icon name={r.icon} size={24} strokeWidth={2} className={r.title} />
+      <div className="flex min-w-0 flex-col gap-1">
+        <strong className={`text-[18px] ${r.title}`}>{title}</strong>
+        {children && <div className="break-words text-[16px] leading-relaxed text-ink-2">{children}</div>}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Every state of a guided transaction. When USDC moves it is two steps (approve, then the transaction), shown as a
+ * numbered list; the button itself shows the wallet / waiting state (see txButton). `label` names step 2.
+ */
+export function TxStatus({ state, onReset, label }: { state: TxState; onReset?: () => void; label?: string }) {
   const { phase, approveAmount, approveHash, hash, message } = state;
   if (phase === "idle") return null;
 
   const twoStep = approveAmount !== undefined && approveAmount > 0n;
-  const line = (cls: string, body: React.ReactNode) => (
-    <div className={`flex flex-wrap items-center gap-2 text-sm ${cls}`}>{body}</div>
-  );
+  const approving = phase === "checking" || phase === "approve-wallet" || phase === "approve-pending";
+  const approveDone = !!approveHash && !approving && phase !== "insufficient";
+  const sending = phase === "wallet" || phase === "pending";
 
   return (
-    <div className="mt-3 space-y-1.5 rounded-card bg-surface-2 px-3 py-2.5" role="status" aria-live="polite">
-      {twoStep && (phase === "checking" || phase === "approve-wallet") && <p className="text-xs text-muted">{t.tx.twoSteps}</p>}
-      {phase === "checking" && line("text-muted", <><Spinner /> {t.tx.checking}</>)}
+    <div className="mt-4 space-y-3" role="status" aria-live="polite">
+      {twoStep && (ACTIVE.includes(phase) || phase === "confirmed") && (
+        <>
+          <ol className="flex flex-col gap-3 text-[17px] sm:text-[18px]">
+            <li className="flex flex-wrap items-center gap-3">
+              <StepDot n={1} state={approveDone ? "done" : approving ? "current" : "future"} />
+              <span>{approveDone ? t.tx.approved : t.tx.approve(usdc(approveAmount!))}</span>
+              <TxLink hash={approveHash} short />
+            </li>
+            <li className={`flex flex-wrap items-center gap-3 ${!approveDone ? "text-muted" : ""}`}>
+              <StepDot n={2} state={phase === "confirmed" ? "done" : sending ? "current" : "future"} />
+              <span>{label ?? t.tx.action}</span>
+              {phase === "confirmed" || sending ? <TxLink hash={hash} short /> : null}
+            </li>
+          </ol>
+          {(phase === "checking" || phase === "approve-wallet") && <p className="text-[16px] text-muted">{t.tx.twoSteps}</p>}
+        </>
+      )}
+      {!twoStep && phase === "pending" && <TxLink hash={hash} />}
 
-      {twoStep && ["approve-wallet", "approve-pending"].includes(phase) &&
-        line("", <><Spinner /> {t.tx.approve(usdc(approveAmount!))}: {phase === "approve-wallet" ? t.tx.wallet : t.tx.pending} <TxLink hash={approveHash} /></>)}
-      {twoStep && approveHash && !["approve-wallet", "approve-pending"].includes(phase) &&
-        line("text-success", <>✓ {t.tx.approve(usdc(approveAmount!))} <TxLink hash={approveHash} /></>)}
-
-      {phase === "wallet" && line("", <><Spinner /> {twoStep ? `${t.tx.action}: ` : ""}{t.tx.wallet}</>)}
-      {phase === "pending" && line("", <><Spinner /> {t.tx.pending} <TxLink hash={hash} /></>)}
-      {phase === "confirmed" && line("text-success", <>✓ {t.tx.confirmed} <TxLink hash={hash} /></>)}
-      {phase === "rejected" && line("text-warning", t.tx.rejected)}
-      {phase === "reverted" && line("text-danger", <>{t.tx.reverted} <TxLink hash={hash} /></>)}
-      {phase === "would-revert" && line("text-danger", <>{t.tx.wouldRevert} <span className="font-mono text-xs">{message}</span></>)}
+      {phase === "confirmed" && (
+        <TxResult tone="ok" title={t.tx.confirmed}>
+          <TxLink hash={hash} />
+        </TxResult>
+      )}
+      {phase === "rejected" && <TxResult tone="neutral" title={t.tx.rejectedTitle}>{t.tx.rejected}</TxResult>}
+      {phase === "reverted" && (
+        <TxResult tone="bad" title={t.tx.revertedTitle}>
+          {t.tx.reverted} <TxLink hash={hash} />
+        </TxResult>
+      )}
+      {phase === "would-revert" && (
+        <TxResult tone="bad" title={t.tx.wouldRevertTitle}>
+          {t.tx.wouldRevert} {message}
+        </TxResult>
+      )}
       {phase === "insufficient" && (
-        <div className="space-y-1 text-sm text-danger">
+        <TxResult tone="bad" title={t.tx.insufficientTitle}>
           <p>{message}</p>
           <FaucetHint />
-        </div>
+        </TxResult>
       )}
-      {phase === "error" && line("text-danger", `${t.tx.failed} ${message}`)}
+      {phase === "error" && (
+        <TxResult tone="bad" title={t.tx.errorTitle}>
+          {message ? `${t.tx.failed} ${message}` : t.tx.failed} {hash && <TxLink hash={hash} />}
+        </TxResult>
+      )}
 
       {onReset && ["rejected", "reverted", "would-revert", "insufficient", "error", "confirmed"].includes(phase) && (
-        <Button variant="ghost" onClick={onReset} className="text-xs">
+        <Button variant="secondary" size="sm" onClick={onReset}>
           {phase === "confirmed" ? t.tx.dismiss : t.tx.retry}
         </Button>
       )}

@@ -2,7 +2,8 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { t } from "@/i18n";
-import { txUrl } from "@/lib/config";
+import { Icon } from "./ui";
+import { TxLink, TxResult } from "./TxStatus";
 
 /**
  * Last confirmed transaction, shown as a toast. Needed because a confirmed action usually
@@ -36,14 +37,15 @@ export function TxToast() {
   }, [toast]);
   if (!toast) return null;
   return (
-    <div className="fixed bottom-4 right-4 z-50 flex items-center gap-3 rounded-card border border-success/30 bg-surface px-4 py-3 text-sm shadow-lg" role="status">
-      <span className="text-success">✓ {t.tx.confirmed}</span>
-      <a className="text-primary underline" href={txUrl(toast.hash)} target="_blank" rel="noreferrer">
-        {t.tx.view}
-      </a>
-      <button className="text-muted hover:text-ink" onClick={clear} aria-label={t.tx.dismiss}>
-        ×
-      </button>
+    <div className="fixed bottom-4 right-4 z-50 w-[min(360px,calc(100vw-2rem))] shadow-[0_12px_40px_rgba(0,0,0,.5)]">
+      <div className="relative">
+        <TxResult tone="ok" title={t.tx.confirmed}>
+          <TxLink hash={toast.hash} />
+        </TxResult>
+        <button className="absolute right-3 top-3 rounded-[8px] p-1 text-muted hover:text-ink" onClick={clear} aria-label={t.tx.dismiss}>
+          <Icon name="x" size={20} strokeWidth={2} />
+        </button>
+      </div>
     </div>
   );
 }
