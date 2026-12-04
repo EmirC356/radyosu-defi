@@ -8,8 +8,9 @@ import { t } from "@/i18n";
 import { addressUrl, POOL_ADDRESS, POOL_SHARE_DECIMALS, txUrl, USDC_DECIMALS } from "@/lib/config";
 import { fetchSteps } from "@/lib/events";
 import { bpsToPercent, shortAddr, usdc } from "@/lib/format";
-import type { Receivable } from "@/lib/receivable";
+import { sameAddress, type Receivable } from "@/lib/receivable";
 import { usePoolAccount, usePoolState } from "@/hooks/usePool";
+import { useReceivables } from "@/hooks/useReceivables";
 import { useTx } from "@/hooks/useTx";
 import { useQuery } from "@tanstack/react-query";
 import { Mocks } from "./Mocks";
@@ -32,14 +33,24 @@ function FundedTxLink({ r }: { r: Receivable }) {
   ) : null;
 }
 
+/**
+ * Every receivable the pool funded, read from the market (investor == pool), so repaid ones stay listed after the
+ * pool prunes them from activeInvoices(). "Value in NAV" comes from invoiceValue() for the ids the pool still
+ * tracks; a pruned (repaid or defaulted) receivable adds nothing to NAV.
+ */
 function Exposures() {
   const q = usePoolState();
-  const rows = q.data?.exposures ?? [];
+  const all = useReceivables();
+  const value = new Map((q.data?.exposures ?? []).map((e) => [e.r.id, e.value]));
+  const rows = (all.data ?? [])
+    .filter((r) => sameAddress(r.investor, POOL_ADDRESS))
+    .sort((a, b) => Number(b.id - a.id))
+    .map((r) => ({ r, value: value.get(r.id) ?? 0n }));
   return (
     <section className="space-y-3">
       <H2>{t.pool.exposures}</H2>
-      {!q.data ? (
-        <p className="text-sm text-muted">{q.isError ? t.common.error : t.common.loading}</p>
+      {!q.data || !all.data ? (
+        <p className="text-sm text-muted">{q.isError || all.isError ? t.common.error : t.common.loading}</p>
       ) : rows.length === 0 ? (
         <p className="text-sm text-muted">{t.pool.exposuresEmpty}</p>
       ) : (

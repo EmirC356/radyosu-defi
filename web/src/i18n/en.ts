@@ -265,8 +265,8 @@ export const en = {
     supply: "Shares outstanding",
     caps: (inv: string, buyer: string, days: string) =>
       `Caps in the contract: one receivable ≤ ${inv} of NAV · one buyer ≤ ${buyer} of NAV · due within ${days} days.`,
-    exposures: "Exposures",
-    exposuresEmpty: "The pool is not funding any receivables right now.",
+    exposures: "Receivables the pool funded",
+    exposuresEmpty: "The pool hasn't funded any receivables yet.",
     colId: "Invoice",
     colBuyer: "Buyer",
     colCost: "Cost",
