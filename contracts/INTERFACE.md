@@ -103,7 +103,7 @@ An unknown id returns a struct of zeros with `status == 0`. It doesn't revert. I
 | `setFunderAllowed(address funder, bool allowed)` | owner | nothing | admin: adds or removes a funder; a removed funder is still repaid on what it already funded |
 | `setFeeBps(uint16)` (≤ 2000), `setFeeRecipient(address)` | owner | nothing | admin only, not needed in the UI |
 
-The contract never holds USDC. Approvals go to the market address, and the market moves funds directly between the parties.
+InvoiceMarket never holds USDC. Approvals go to the market address, and the market moves funds directly between the parties. (The optional PeshinPool vault, below, does hold depositors' USDC; to the market it is just one more funder.)
 
 **⚠ The buyer's confirm screen must show the `seller` address prominently, not only the invoice hash.**
 Anyone can copy a pending `register` (same hash, buyer and amount) with themselves as seller. A buyer who
@@ -183,9 +183,12 @@ forge script script/Deploy.s.sol --rpc-url fuji
 
 # PeshinPool: interface for the frontend (`pool` branch only)
 
-**Status: not deployed.** It ships only if it is deployed, verified and fully tested by Fri 4 Dec 20:00
-Istanbul; otherwise the `pool` branch is dropped and nothing below applies. Address and deploy block will be
-added here after the deploy.
+**Deployed on Fuji:** `POOL_ADDRESS = 0x68D92B4E3982F7D50c5DD8Da07669075BcCf6599`, deploy block
+**`POOL_DEPLOY_BLOCK = 62051100`** (2026-12-04 00:08:11 UTC; use it as the log-scan start block). Verified on
+Routescan and Builder Hub; settings below read back on-chain. Underwriter `0x1b22c59F35174396c16AEdFbFc180cf579d3D5aE`;
+allowlisted depositor: the demo funder `0x96657F3f194fA62894744cE9eAE166bDC0E8777a`. It is allowlisted as a funder on
+the live market `0x2526…D8c4`. Full record: [`DEPLOYMENT.md`](DEPLOYMENT.md) → PeshinPool.
+**The `pool` branch is not merged into main yet**; build against it only once it is.
 
 Source: `contracts/src/PeshinPool.sol` · full ABI: [`contracts/abi/PeshinPool.abi.json`](abi/PeshinPool.abi.json)
 (regenerate with `forge inspect PeshinPool abi --json > abi/PeshinPool.abi.json`). It is a standard
@@ -281,4 +284,4 @@ the cost). See RISKS.md → PeshinPool for the two limitations to state in the U
   transaction on the live market, `setFunderAllowed(pool, true)`, then allowlists `POOL_DEPOSITORS`.
 - `script/PoolDemoFlow.s.sol`: demo funder deposits 500 USDC, seller registers a 20 USDC invoice (4% of NAV),
   buyer confirms, the underwriter funds it from the pool, buyer repays. Logs NAV and the share price before and
-  after (rehearsed on a local Fuji fork: NAV 500 → 500.54 USDC, one share 1.000000 → 1.001079 USDC).
+  after. The live runs on Fuji (demo and default-then-recourse) are recorded in DEPLOYMENT.md.
