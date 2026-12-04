@@ -50,8 +50,8 @@ list them if you used them.
 
 | Partner | Product | What it does in your project | How central is it? |
 |---|---|---|---|
-| Avalanche | Fuji C-Chain (testnet) | Runs the `InvoiceMarket` contract. Every register, confirm, fund and repay is a Fuji transaction, and the web app reads receivable state from Fuji | Core (the project does not work without it) |
-| Avalanche | Builder Hub contract verifier | `InvoiceMarket`'s source is verified through it (and on Routescan) | Minor |
+| Avalanche | Fuji C-Chain (testnet) | Runs the `InvoiceMarket` and `PeshinPool` contracts. Every register, confirm, fund and repay, and every pool deposit, funding and withdrawal, is a Fuji transaction, and the web app reads receivable and pool state from Fuji | Core (the project does not work without it) |
+| Avalanche | Builder Hub contract verifier | The source of both contracts is verified through it (and on Routescan) | Minor |
 
 **Bonus tasks attempted:** None.
 
@@ -70,8 +70,11 @@ and the explorer for verified source. If your project deploys nothing, write
 | Network | Contract / purpose | Address | Explorer link | Verified source |
 |---|---|---|---|---|
 | Avalanche Fuji (43113) | `InvoiceMarket`: registers receivables, records the buyer's confirmation, and moves USDC directly between the parties on `fund` and `repay` (it never holds USDC) | `0x2526ce29A3f98373b2ee121aE1A899c9F140D8c4` | [Snowtrace](https://testnet.snowtrace.io/address/0x2526ce29A3f98373b2ee121aE1A899c9F140D8c4) · [deploy tx](https://testnet.snowtrace.io/tx/0x37292e8a0cb55a8ae1e8c3a870dacce3d305e8c2514bec15aa01a004439b6eb2) | Yes (Routescan and Avalanche Builder Hub) |
+| Avalanche Fuji (43113) | `PeshinPool`: ERC-4626 vault. Allowlisted depositors put in USDC and get shares; an underwriter funds buyer-confirmed receivables on `InvoiceMarket` from the pool's idle cash, within caps the contract enforces. It holds the depositors' USDC | `0x68D92B4E3982F7D50c5DD8Da07669075BcCf6599` | [Snowtrace](https://testnet.snowtrace.io/address/0x68D92B4E3982F7D50c5DD8Da07669075BcCf6599) · [deploy tx](https://testnet.snowtrace.io/tx/0x50b9af216802e0bf8e1e43d09e0948763c2a319eba30115f06a642b8a8151593) | Yes (Routescan and Avalanche Builder Hub) |
 
-Deployed in block 62042630 (2026-12-03 20:16:20 UTC). Settings, read back on-chain: token = the hackathon's Fuji test USDC `0x4B0a3494DfE605bEDD545c5c16e6282Ad79e562a` (6 decimals, not our contract), fee = 1000 bps of the funder's yield, fee recipient `0x11fA9dAA5832ac80Ac2c32cd403968f533a054A4`, grace period 600 s (a demo value, see section 13), one allowlisted demo funder ([allowlist tx](https://testnet.snowtrace.io/tx/0xf1d4fd5968971a3b608ee0ef8f7176b92635760cc06585becc696ac5ee25dd11)). Full record: [contracts/DEPLOYMENT.md](contracts/DEPLOYMENT.md).
+`InvoiceMarket` was deployed in block 62042630 (2026-12-03 20:16:20 UTC). Settings, read back on-chain: token = the hackathon's Fuji test USDC `0x4B0a3494DfE605bEDD545c5c16e6282Ad79e562a` (6 decimals, not our contract), fee = 1000 bps of the funder's yield, fee recipient `0x11fA9dAA5832ac80Ac2c32cd403968f533a054A4`, grace period 600 s (a demo value, see section 13). Allowlisted funders: the demo funder ([allowlist tx](https://testnet.snowtrace.io/tx/0xf1d4fd5968971a3b608ee0ef8f7176b92635760cc06585becc696ac5ee25dd11)) and, since 2026-12-04, `PeshinPool` ([allowlist tx](https://testnet.snowtrace.io/tx/0xb88dbf9976260667e10b3d8173204927b0678ac35e64bcd80172986598b67d0f)).
+
+`PeshinPool` was deployed in block 62051100 (2026-12-04 00:08:11 UTC) against the live market, which was not changed. Settings, read back on-chain: one receivable's price at most 20% of the pool's value (NAV), all funded receivables of one buyer at most 30%, due date at most 120 days ahead, at most 20 receivables tracked; shares "Peshin Pool USDC" (pshUSDC, 12 decimals); one allowlisted depositor, the demo funder ([allowlist tx](https://testnet.snowtrace.io/tx/0xffdc3dd3253b9cfc6531db461db77a22a6d5e382e736540513f5a73190e4028c)); underwriter `0x1b22c59F35174396c16AEdFbFc180cf579d3D5aE`. Full record of both contracts: [contracts/DEPLOYMENT.md](contracts/DEPLOYMENT.md).
 
 A first deployment of the same source, `0x5D67eF514E42A3F952B1d7A5A29059dB5e9c1284` (block 62041813), is superseded: its fee recipient was the deployer, and the app no longer uses it.
 
@@ -85,8 +88,23 @@ A first deployment of the same source, `0x5D67eF514E42A3F952B1d7A5A29059dB5e9c12
 | Funder funds it: 97 USDC goes from the funder straight to the seller | Avalanche Fuji | [0xf1b93d2d…92c28a85](https://testnet.snowtrace.io/tx/0xf1b93d2d7a3586b113ed14f3017c8a5f71fdd8ce4a1bcbae4414988b92c28a85) |
 | Buyer approves 100 USDC to the market | Avalanche Fuji | [0xfe906e27…0eea31a7](https://testnet.snowtrace.io/tx/0xfe906e275c02723521f4974a27ce847678e11bf4c0d9114da2f6c0d00eea31a7) |
 | Buyer repays 100 USDC: 99.7 to the funder, 0.3 fee to the fee recipient | Avalanche Fuji | [0x1f9b9fde…17db41e4](https://testnet.snowtrace.io/tx/0x1f9b9fde0edb39c759931b8bbf3cbff1b64ebb4e6e5c778e71aeebe017db41e4) |
+| **Pool, receivable #5:** depositor approves 500 USDC to the pool | Avalanche Fuji | [0xed895ffd…42d2fc49](https://testnet.snowtrace.io/tx/0xed895ffd03b87c536306b81b3acac68575213afb4b2f2a0e7824e39742d2fc49) |
+| Depositor deposits 500 USDC into `PeshinPool` and gets 500 shares | Avalanche Fuji | [0x971fcfc2…28d9ce7b](https://testnet.snowtrace.io/tx/0x971fcfc2f4276db8f3c25dd8fd143d573eface74f58de55882f2138728d9ce7b) |
+| Seller registers receivable #5 (invoice `POOL-1796343119`, face 20 USDC, 300 bps discount, due in 24 h) | Avalanche Fuji | [0x4bf550d5…67ae8805](https://testnet.snowtrace.io/tx/0x4bf550d57ccb3811f936c8f0b33079e6cce5c67335f20145de9d645567ae8805) |
+| Buyer confirms receivable #5 | Avalanche Fuji | [0xde1531ef…8c5cfca1](https://testnet.snowtrace.io/tx/0xde1531ef592c38792cc17f6183664fc060e0b2df119220f2ac9081b48c5cfca1) |
+| Underwriter funds it from the pool: 19.4 USDC goes from the pool to the seller | Avalanche Fuji | [0xa3743e2f…460ab690](https://testnet.snowtrace.io/tx/0xa3743e2fc7b98521b3a825e708cbc62bb54d6b9f8a243a0fd1eda95e460ab690) |
+| Buyer approves 20 USDC to the market | Avalanche Fuji | [0x1292bbeb…487b763c](https://testnet.snowtrace.io/tx/0x1292bbebfdfdd039a8529315f11fc1b2279d007ff3ec1d7542de5f84487b763c) |
+| Buyer repays 20 USDC: 19.94 to the pool, 0.06 fee to the fee recipient; the pool's value goes from 500 to 500.54 USDC | Avalanche Fuji | [0x840a2970…2d5d5a18](https://testnet.snowtrace.io/tx/0x840a2970ef4bf28359a6a55af4e0981704b0f291d144d323ec2d97b32d5d5a18) |
+| **Pool, receivable #6 (default, then recourse):** seller registers receivable #6 (invoice `POOL-1796343131`, face 20 USDC, due 120 s later) | Avalanche Fuji | [0x749cff4d…3f2d2e2b](https://testnet.snowtrace.io/tx/0x749cff4dfe923832dccddd766341a5b0ba305f363453ebd5875f3e673f2d2e2b) |
+| Buyer confirms receivable #6 | Avalanche Fuji | [0xcd652706…2f5d0ec1](https://testnet.snowtrace.io/tx/0xcd65270637f559380020e02806720775d5d555e111197e9c10d529662f5d0ec1) |
+| Underwriter funds it from the pool (19.4 USDC to the seller); nobody repays | Avalanche Fuji | [0x04cc20ee…7f61ef73](https://testnet.snowtrace.io/tx/0x04cc20ee155719c4ef4ea45a66b710a76daee7fbd0a83f501e753d5a7f61ef73) |
+| After the due date plus the 600 s grace period, the underwriter marks it defaulted (the pool had already written it down to zero) | Avalanche Fuji | [0x0e078340…3b65995e](https://testnet.snowtrace.io/tx/0x0e0783402b70aa9083e4d7940921d8faf6e12b483b8f9926c0862ac53b65995e) |
+| Seller approves 20 USDC to the market | Avalanche Fuji | [0xc0c0c228…fa9187ef](https://testnet.snowtrace.io/tx/0xc0c0c228f9975817428f16e2c1dc60415efc4e58ef252ff70385303dfa9187ef) |
+| Seller repays as recourse: 19.94 USDC to the pool, 0.06 fee to the fee recipient; the pool's value goes from 481.14 back to 501.08 USDC | Avalanche Fuji | [0x42bdbc06…aaa01b5a](https://testnet.snowtrace.io/tx/0x42bdbc06aff0e064f697820ba862c97c8185058f31c62c35af53322eaaa01b5a) |
 
-These six transactions are one full lifecycle, sent on 2026-12-03 between 20:20:10 and 20:20:22 UTC (blocks 62042767–62042778) by `contracts/script/DemoFlow.s.sol` with the team's Fuji test wallets (seller, demo buyer, demo funder). They were not sent through the web app. Checked on-chain afterwards: receivable #1 is `Repaid`, and the market holds 0 USDC. Details: [contracts/DEPLOYMENT.md](contracts/DEPLOYMENT.md).
+The first six transactions are one full lifecycle of receivable #1 with a single funder, sent on 2026-12-03 between 20:20:10 and 20:20:22 UTC (blocks 62042767–62042778) by `contracts/script/DemoFlow.s.sol` with the team's Fuji test wallets (seller, demo buyer, demo funder). Checked on-chain afterwards: receivable #1 is `Repaid`, and the market holds 0 USDC.
+
+The other thirteen run through `PeshinPool`, on 2026-12-04 between 00:11:57 and 00:24:35 UTC (blocks 62051260–62051817). They were sent and timed by `contracts/script/timing/pool-runs.mjs`, whose receivable #5 run makes the same calls as `contracts/script/PoolDemoFlow.s.sol`; the demo funder is the depositor. Receivable #6 shows a default through the pool: once it was past its due date plus the grace period, the pool counted it at zero even before it was marked defaulted, and the seller's recourse payment restored the pool's value. Checked on-chain afterwards: receivables #5 and #6 are `Repaid` with the pool as funder. The pool values above are as of that run (00:25 UTC); later test runs change them. None of these transactions were sent through the web app. Details: [contracts/DEPLOYMENT.md](contracts/DEPLOYMENT.md).
 
 ### 3.3 Own Avalanche L1
 

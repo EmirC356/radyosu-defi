@@ -43,6 +43,14 @@
       "address": "0x2526ce29A3f98373b2ee121aE1A899c9F140D8c4",
       "deployTx": "0x37292e8a0cb55a8ae1e8c3a870dacce3d305e8c2514bec15aa01a004439b6eb2",
       "verified": true
+    },
+    {
+      "name": "PeshinPool",
+      "role": "ERC-4626 vault over the same test USDC: allowlisted depositors put in USDC and get shares; an underwriter funds buyer-confirmed receivables on InvoiceMarket from the pool's idle cash, within caps the contract enforces (20% of NAV per receivable, 30% per buyer, 120-day tenor). Repayments flow back to the pool and raise the share price; a receivable unpaid past its due date plus the grace period counts at zero. Holds the depositors' USDC.",
+      "chainId": 43113,
+      "address": "0x68D92B4E3982F7D50c5DD8Da07669075BcCf6599",
+      "deployTx": "0x50b9af216802e0bf8e1e43d09e0948763c2a319eba30115f06a642b8a8151593",
+      "verified": true
     }
   ],
   "demoTransactions": [
@@ -75,6 +83,71 @@
       "what": "Buyer repays receivable #1: 99.7 USDC to the funder, 0.3 USDC fee to the fee recipient",
       "chainId": 43113,
       "txHash": "0x1f9b9fde0edb39c759931b8bbf3cbff1b64ebb4e6e5c778e71aeebe017db41e4"
+    },
+    {
+      "what": "Pool demo, receivable #5: the depositor (demo funder) approves 500 USDC to PeshinPool, sent by contracts/script/timing/pool-runs.mjs",
+      "chainId": 43113,
+      "txHash": "0xed895ffd03b87c536306b81b3acac68575213afb4b2f2a0e7824e39742d2fc49"
+    },
+    {
+      "what": "Depositor deposits 500 USDC into PeshinPool and gets 500 shares",
+      "chainId": 43113,
+      "txHash": "0x971fcfc2f4276db8f3c25dd8fd143d573eface74f58de55882f2138728d9ce7b"
+    },
+    {
+      "what": "Seller registers receivable #5 (face 20 USDC, 300 bps discount, due in 24 h)",
+      "chainId": 43113,
+      "txHash": "0x4bf550d57ccb3811f936c8f0b33079e6cce5c67335f20145de9d645567ae8805"
+    },
+    {
+      "what": "Buyer confirms receivable #5",
+      "chainId": 43113,
+      "txHash": "0xde1531ef592c38792cc17f6183664fc060e0b2df119220f2ac9081b48c5cfca1"
+    },
+    {
+      "what": "Underwriter funds receivable #5 from the pool: 19.4 USDC from the pool to the seller",
+      "chainId": 43113,
+      "txHash": "0xa3743e2fc7b98521b3a825e708cbc62bb54d6b9f8a243a0fd1eda95e460ab690"
+    },
+    {
+      "what": "Buyer approves 20 USDC to the market",
+      "chainId": 43113,
+      "txHash": "0x1292bbebfdfdd039a8529315f11fc1b2279d007ff3ec1d7542de5f84487b763c"
+    },
+    {
+      "what": "Buyer repays receivable #5: 19.94 USDC to the pool, 0.06 fee to the fee recipient; pool value 500 -> 500.54 USDC",
+      "chainId": 43113,
+      "txHash": "0x840a2970ef4bf28359a6a55af4e0981704b0f291d144d323ec2d97b32d5d5a18"
+    },
+    {
+      "what": "Seller registers receivable #6 (face 20 USDC, due 120 s later), for a default through the pool",
+      "chainId": 43113,
+      "txHash": "0x749cff4dfe923832dccddd766341a5b0ba305f363453ebd5875f3e673f2d2e2b"
+    },
+    {
+      "what": "Buyer confirms receivable #6",
+      "chainId": 43113,
+      "txHash": "0xcd65270637f559380020e02806720775d5d555e111197e9c10d529662f5d0ec1"
+    },
+    {
+      "what": "Underwriter funds receivable #6 from the pool (19.4 USDC to the seller); nobody repays",
+      "chainId": 43113,
+      "txHash": "0x04cc20ee155719c4ef4ea45a66b710a76daee7fbd0a83f501e753d5a7f61ef73"
+    },
+    {
+      "what": "Past the due date plus the 600 s grace period, the underwriter marks receivable #6 defaulted (the pool already counted it at zero)",
+      "chainId": 43113,
+      "txHash": "0x0e0783402b70aa9083e4d7940921d8faf6e12b483b8f9926c0862ac53b65995e"
+    },
+    {
+      "what": "Seller approves 20 USDC to the market for recourse",
+      "chainId": 43113,
+      "txHash": "0xc0c0c228f9975817428f16e2c1dc60415efc4e58ef252ff70385303dfa9187ef"
+    },
+    {
+      "what": "Seller repays receivable #6 as recourse: 19.94 USDC to the pool, 0.06 fee to the fee recipient; pool value 481.14 -> 501.08 USDC",
+      "chainId": 43113,
+      "txHash": "0x42bdbc06aff0e064f697820ba862c97c8185058f31c62c35af53322eaaa01b5a"
     }
   ],
   "mocked": [
