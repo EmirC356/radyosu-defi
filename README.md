@@ -456,7 +456,7 @@ The web app lists all eight mocks on its home page and repeats each one on the s
 - **The grace period is fixed at deployment** (600 s here, mock 6), so a production value means a new deployment.
 - **Token assumptions.** The contracts are built for a standard ERC-20 such as USDC. A fee-on-transfer or blacklisting token would short-change or block a party. The hackathon's test USDC is neither: its verified source, read on 2026-12-04, is a plain solmate ERC-20 with no transfer hooks, fees, blocklist or pause ([contracts/RISKS.md](contracts/RISKS.md)).
 
-**Next steps:** PENDING-HUMAN: roadmap
+**Next steps:** a small pilot with one licensed factoring company, funding a real export receivable with its own money as the single allowlisted funder (no pool); conversations with 10 exporters and 3 factoring companies; a legal opinion on the structure (crypto-asset payment rules, factoring licensing) before any pool with outside depositors (SPK).
 
 ## 14. Team
 
