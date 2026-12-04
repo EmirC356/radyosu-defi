@@ -1,81 +1,77 @@
-import Link from "next/link";
-import { JudgePath, LiveRun } from "@/components/Demo";
+import { TryIt } from "@/components/Demo";
+import { Hero } from "@/components/Hero";
 import { HomeStats } from "@/components/HomeStats";
-import { Mocks } from "@/components/Mocks";
-import { Card, Eyebrow, H2 } from "@/components/ui";
+import { MocksBox } from "@/components/Mocks";
 import { t } from "@/i18n";
+
+function SectionTitle({ id, children }: { id: string; children: React.ReactNode }) {
+  return (
+    <h2 id={id} className="text-[34px] font-[650] tracking-[-0.03em] sm:text-[44px]">
+      {children}
+    </h2>
+  );
+}
 
 export default function Home() {
   return (
     <>
-      <section className="rise space-y-5 pt-4">
-        <Eyebrow>{t.home.eyebrow}</Eyebrow>
-        <h1 className="max-w-3xl text-[40px] font-semibold leading-[1.05] tracking-[-0.03em] sm:text-[52px]">{t.home.title}</h1>
-        <p className="max-w-2xl text-lg leading-relaxed text-ink/90">{t.home.pitch}</p>
-        <p className="max-w-2xl text-sm leading-relaxed text-muted">{t.home.why}</p>
-        <div className="flex flex-wrap items-center gap-4 pt-2">
-          <Link href="/seller" className="rounded-card bg-primary px-5 py-2.5 text-sm font-semibold text-primary-fg hover:brightness-110">
-            {t.home.start} →
-          </Link>
-          <span className="text-xs text-muted">{t.home.needs}</span>
-        </div>
-      </section>
+      <Hero />
+      <div className="mx-auto w-full max-w-[1240px] px-5 sm:px-8">
+        <section aria-labelledby="how" className="pb-10 pt-20 sm:pt-[110px]">
+          <SectionTitle id="how">{t.home.flowTitle}</SectionTitle>
+          <p className="mb-12 mt-3.5 max-w-[640px] text-[18px] text-muted sm:text-[19px]">{t.home.flowLead}</p>
+          <div aria-hidden className="mb-9 h-[3px] rounded-[3px] bg-line">
+            <div className="steps-track h-[3px] rounded-[3px] bg-ink" />
+          </div>
+          <ol className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {t.home.steps.map((s, i) => (
+              <li key={i} className="rounded-[20px] border border-line bg-surface p-7">
+                <span
+                  className="steps-dot inline-grid h-11 w-11 place-items-center rounded-[12px] font-mono text-[18px] font-semibold"
+                  style={{ animationDelay: `${i * 2.2}s` }}
+                >
+                  {i + 1}
+                </span>
+                <p className="mb-1.5 mt-[22px] font-mono text-[14px] font-medium uppercase tracking-[0.06em] text-muted">{s.role}</p>
+                <h3 className="mb-2.5 text-[22px] font-semibold tracking-[-0.02em] sm:text-[24px]">{s.title}</h3>
+                <p className="text-[16px] leading-relaxed text-ink-2 sm:text-[17px]">{s.text}</p>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-6 max-w-[760px] text-[16px] leading-relaxed text-muted">{t.home.roles}</p>
+        </section>
 
-      <div className="rise grid gap-4 [animation-delay:80ms] md:grid-cols-2">
-        <JudgePath />
-        <LiveRun />
-      </div>
+        <TryIt title={<SectionTitle id="tryh">{t.home.tryTitle}</SectionTitle>} />
 
-      <section className="rise space-y-3 [animation-delay:140ms]">
-        <H2>{t.home.whereTitle}</H2>
-        <div className="overflow-hidden rounded-card border border-line">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-surface">
-              <tr>
-                {t.home.whereCols.map((c) => (
-                  <th key={c} scope="col" className="px-4 py-2.5 text-[11px] font-medium uppercase tracking-[0.12em] text-muted">
-                    {c}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {t.home.where.map(([step, where], i) => {
-                const onChain = i === t.home.where.length - 1;
-                return (
-                  <tr key={step} className="border-t border-line">
-                    <td className="px-4 py-3">{step}</td>
-                    <td className={`px-4 py-3 ${onChain ? "font-semibold text-primary" : "text-muted"}`}>{where}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <Card className="rise [animation-delay:200ms]">
-        <H2>{t.home.flowTitle}</H2>
-        <ol className="mt-4 grid gap-px overflow-hidden rounded-card border border-line bg-line sm:grid-cols-4">
-          {t.home.steps.map((s, i) => (
-            <li key={i} className="bg-surface-2 p-4 text-sm">
-              <div className="flex items-baseline gap-2">
-                <span className="font-mono text-xs text-primary">0{i + 1}</span>
-                <Eyebrow>{s.role}</Eyebrow>
+        <section aria-labelledby="where" className="pb-10 pt-16 sm:pt-20">
+          <div className="mb-10">
+            <SectionTitle id="where">{t.home.whereTitle}</SectionTitle>
+          </div>
+          <div className="grid gap-5 md:grid-cols-2">
+            {[
+              { ...t.home.offChain, cls: "border-line" },
+              { ...t.home.onChain, cls: "border-onchain-line bg-onchain" },
+            ].map((col) => (
+              <div key={col.tag} className={`rounded-card border p-7 sm:p-9 ${col.cls}`}>
+                <p className="mb-5 font-mono text-[13px] font-medium uppercase tracking-[0.08em] text-muted sm:text-[14px]">{col.tag}</p>
+                <ul className="flex flex-col gap-[18px] text-[18px] sm:text-[20px]">
+                  {col.items.map((it) => (
+                    <li key={it}>{it}</li>
+                  ))}
+                </ul>
               </div>
-              <div className="mt-2 leading-relaxed">{s.text}</div>
-            </li>
-          ))}
-        </ol>
-        <p className="mt-4 text-xs text-muted">{t.home.roles}</p>
-      </Card>
+            ))}
+          </div>
+          <p className="mt-7 max-w-[760px] text-[17px] leading-relaxed text-muted sm:text-[18px]">{t.home.why}</p>
+          <div className="mt-4">
+            <HomeStats />
+          </div>
+        </section>
 
-      <section className="space-y-3">
-        <H2>{t.home.mocksTitle}</H2>
-        <Mocks />
-      </section>
-
-      <HomeStats />
+        <div className="pb-20 pt-14">
+          <MocksBox />
+        </div>
+      </div>
     </>
   );
 }

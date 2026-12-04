@@ -1,22 +1,24 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { waitForTransactionReceipt } from "@wagmi/core";
 import { useConfig } from "wagmi";
 import { t } from "@/i18n";
-import { CHAIN, txUrl } from "@/lib/config";
+import { CHAIN } from "@/lib/config";
 import { saveTx } from "@/lib/txlog";
 import { usdc } from "@/lib/format";
 import { isPastDue, sameAddress, Status, type Receivable } from "@/lib/receivable";
 import { capText, demoErrorText, useDemoStatus, useDemoStep, type DemoReply, type DemoStatus, type DemoStepName } from "@/hooks/useDemo";
 import { useEconomics } from "./Receivable";
-import { TxStatus } from "./TxStatus";
-import { Button, SimBadge } from "./ui";
+import { TxLink, TxStatus, txButton } from "./TxStatus";
+import { NoGasPanel } from "./Wallet";
+import { Button, ButtonLink, Card, Icon, SimBadge, Spinner } from "./ui";
 
 /** The step the demo counterparties can take next on this receivable, if any. */
-function nextStep(r: Receivable): DemoStepName | null {
+export function nextStep(r: Receivable): DemoStepName | null {
   if (r.status === Status.Registered && !isPastDue(r)) return "confirm";
   if (r.status === Status.Confirmed && !isPastDue(r)) return "fund";
   if (r.status === Status.Funded || r.status === Status.Defaulted) return "repay";
@@ -38,24 +40,45 @@ function blocker(step: DemoStepName, s: DemoStatus, r: Receivable, price: bigint
   return null;
 }
 
-/** Home page: the one-wallet path for judges. Shown only when the demo wallets are set up on this server. */
+/** Home "Try it now": the one-wallet path and the live run, when the demo wallets are set up on this server. */
+export function TryIt({ title }: { title: ReactNode }) {
+  const s = useDemoStatus().data;
+  return (
+    <section id="try" aria-labelledby="tryh" className="scroll-mt-24 pb-10 pt-16 sm:pt-20">
+      <div className="mb-10">{title}</div>
+      <div className="mb-5 max-w-[640px] empty:hidden">
+        <NoGasPanel />
+      </div>
+      {s?.configured ? (
+        <div className="grid gap-5 md:grid-cols-2">
+          <JudgePath />
+          <LiveRun />
+        </div>
+      ) : (
+        <Card className="max-w-[640px] text-[18px] leading-relaxed text-ink-2">{t.home.needs}</Card>
+      )}
+    </section>
+  );
+}
+
+/** The one-wallet path for judges. Shown only when the demo wallets are set up on this server. */
 export function JudgePath() {
   const s = useDemoStatus().data;
   if (!s?.configured) return null;
   return (
-    <div className="rounded-card border border-sim/30 bg-sim/[0.05] p-5">
-      <div className="flex flex-wrap items-center gap-2">
-        <SimBadge />
-        <h3 className="font-semibold">{t.demo.judgeTitle}</h3>
-      </div>
-      <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm">
+    <div className="flex flex-col gap-[22px] rounded-card border border-line bg-surface p-7 sm:p-10">
+      <h3 className="text-[26px] font-semibold tracking-[-0.02em] sm:text-[30px]">{t.demo.judgeTitle}</h3>
+      <ol className="flex list-decimal flex-col gap-3.5 pl-6 text-[17px] leading-relaxed text-ink-soft sm:text-[18px]">
         {t.demo.judgeSteps.map((step) => (
           <li key={step}>{step}</li>
         ))}
       </ol>
-      <p className="mt-3 text-xs text-muted">
+      <p className="text-[15px] leading-relaxed text-muted">
         {t.demo.lead} {t.demo.cap(capText(s))}
       </p>
+      <ButtonLink href="/seller" className="mt-auto self-start px-[26px] py-4">
+        {t.home.start} <span aria-hidden>→</span>
+      </ButtonLink>
     </div>
   );
 }
@@ -69,8 +92,9 @@ export function useIsDemoReceivable(r: Receivable) {
 /**
  * Simulated counterparty step for one-wallet users: the team's demo buyer confirms and repays,
  * the demo funder funds. Labelled simulated; every step is a real Fuji transaction with a link.
+ * `variant`: coral when it is the next step's main action, outlined when it is the alternative ("Let the demo buyer sign").
  */
-export function DemoAction({ r, compact = false }: { r: Receivable; compact?: boolean }) {
+export function DemoAction({ r, variant = "primary" }: { r: Receivable; variant?: "primary" | "secondary" }) {
   const status = useDemoStatus();
   const { state, run, reset, busy } = useDemoStep();
   const { price } = useEconomics(r);
@@ -83,28 +107,36 @@ export function DemoAction({ r, compact = false }: { r: Receivable; compact?: bo
 
   const overCap = r.faceAmount > BigInt(s.capUsdc);
   const blocked = step ? (overCap ? t.demo.overCap(capText(s)) : blocker(step, s, r, price)) : null;
+  const label = step
+    ? `${t.demo.actions[step]}${step === "fund" ? ` (${usdc(price)})` : step === "repay" ? ` (${usdc(r.faceAmount)})` : ""}`
+    : "";
+  const b = txButton(state.phase === "checking" ? { ...state, phase: "approve-pending" } : state, label);
 
   return (
-    <div className={`space-y-2.5 rounded-card border border-sim/30 bg-sim/[0.05] p-3 ${compact ? "" : "max-w-xl"}`}>
-      <div className="flex items-center gap-2 text-xs">
+    <div className="space-y-3">
+      <p className="flex flex-wrap items-center gap-2.5 text-[15px] text-muted">
         <SimBadge />
-        {!compact && <span className="text-muted">{t.demo.title}</span>}
-      </div>
+        {t.demo.title}
+      </p>
       {step && (
-        <Button variant="secondary" disabled={busy || !!blocked} onClick={() => run(step, r.id)}>
-          {t.demo.actions[step]}
-          {step === "fund" ? ` (${usdc(price)})` : step === "repay" ? ` (${usdc(r.faceAmount)})` : ""}
+        <Button
+          variant={busy ? b.variant : variant}
+          size="lg"
+          className={variant === "secondary" && !busy ? "w-full" : ""}
+          disabled={busy || !!blocked}
+          onClick={() => run(step, r.id)}
+        >
+          {b.content}
         </Button>
       )}
-      {blocked && <p className="text-sm text-danger">{blocked}</p>}
-      {state.phase === "checking" && (
-        <p className="text-sm text-muted" role="status">
-          {t.demo.sending}
+      {blocked && (
+        <p className="flex items-start gap-1.5 text-[15px] text-danger">
+          <Icon name="x" size={16} className="mt-1" />
+          {blocked}
         </p>
       )}
-      {state.phase !== "checking" && <TxStatus state={state} onReset={reset} />}
-      {!compact && <p className="text-xs text-muted">{t.simulated.demoStep}</p>}
-      <p className="text-xs text-muted">{t.demo.cap(capText(s))}</p>
+      {state.phase === "checking" && <p className="text-[15px] text-muted">{t.demo.sending}</p>}
+      {state.phase !== "checking" && <TxStatus state={state} onReset={reset} label={step ? t.demo.actions[step] : undefined} />}
     </div>
   );
 }
@@ -116,7 +148,7 @@ type LiveState = { step: LiveStep; phase: "pending" | "done" | "error"; hash?: s
 /**
  * "Watch a live run" for visitors with no wallet: the team's demo seller registers a small receivable to the demo
  * buyer, then the demo buyer and funder do the rest. Every step is a real Fuji transaction, shown as it happens.
- * Disabled (with a reason) when the server has no DEMO_SELLER_KEY.
+ * Disabled (with a reason) when the server has no DEMO_SELLER_KEY. Once started, the progress replaces the card.
  */
 export function LiveRun() {
   const s = useDemoStatus().data;
@@ -168,51 +200,72 @@ export function LiveRun() {
     queryClient.invalidateQueries();
   }
 
+  const started = steps.length > 0;
+  const done = steps.filter((x) => x.phase === "done").length;
+  const allDone = done === LIVE_STEPS.length;
+  const current = Math.min(done + 1, LIVE_STEPS.length);
+
   return (
-    <div className="rounded-card border border-line bg-surface p-5">
-      <div className="flex flex-wrap items-center gap-2">
-        <SimBadge />
-        <h3 className="font-semibold">{t.liveRun.title}</h3>
-      </div>
-      <p className="mt-2 text-sm text-muted">{t.liveRun.lead}</p>
-      <div className="mt-3">
-        <Button variant="secondary" disabled={!enabled || running} onClick={run}>
-          {running ? t.liveRun.running : t.liveRun.start}
-        </Button>
-      </div>
-      {!enabled && <p className="mt-2 text-xs text-muted">{t.liveRun.disabled}</p>}
-      {steps.length > 0 && (
-        <ol className="mt-4 space-y-1.5 text-sm" aria-live="polite">
-          {LIVE_STEPS.map((step) => {
-            const st = steps.find((x) => x.step === step);
-            if (!st) return null;
-            return (
-              <li key={step} className="flex flex-wrap items-center gap-2">
-                <span className={st.phase === "done" ? "text-success" : st.phase === "error" ? "text-danger" : "text-muted"}>
-                  {st.phase === "done" ? "✓" : st.phase === "error" ? "✕" : "…"}
-                </span>
-                <span>{t.liveRun.steps[step]}</span>
-                {st.hash && (
-                  <a className="text-primary underline" href={txUrl(st.hash)} target="_blank" rel="noreferrer">
-                    {t.tx.view}
-                  </a>
-                )}
-                {st.message && <span className="w-full text-xs text-danger">{st.message}</span>}
-              </li>
-            );
-          })}
-        </ol>
+    <div className="flex flex-col gap-5 rounded-card border border-line bg-surface p-7 sm:p-10" aria-live="polite">
+      {!started ? (
+        <>
+          <h3 className="text-[26px] font-semibold tracking-[-0.02em] sm:text-[30px]">{t.liveRun.title}</h3>
+          <p className="text-[17px] leading-relaxed text-ink-soft sm:text-[18px]">{t.liveRun.lead}</p>
+          <p className="text-[15px] leading-relaxed text-muted">{t.mocks.serverRules(capText(s))}</p>
+          <Button variant="secondary" size="custom" className="mt-auto h-[58px] self-start rounded-control !border-future !bg-transparent hover:!bg-btn-2 px-[26px] text-[18px] font-semibold" disabled={!enabled || running} onClick={run}>
+            {t.liveRun.start}
+          </Button>
+          {!enabled && <p className="text-[15px] text-muted">{t.liveRun.disabled}</p>}
+        </>
+      ) : (
+        <>
+          <SimBadge>
+            <span className="normal-case tracking-normal">&nbsp;· {t.liveRun.simTag}</span>
+          </SimBadge>
+          <h3 className="text-[24px] font-semibold tracking-[-0.02em] sm:text-[28px]">
+            {allDone ? t.liveRun.done(id ?? "") : t.liveRun.progress(id, current, LIVE_STEPS.length)}
+          </h3>
+          <div className="h-2 overflow-hidden rounded-[6px] bg-line" role="progressbar" aria-valuemin={0} aria-valuemax={LIVE_STEPS.length} aria-valuenow={done}>
+            <div className="h-2 bg-ink transition-[width] duration-500" style={{ width: `${(done / LIVE_STEPS.length) * 100}%` }} />
+          </div>
+          <ol className="flex flex-col gap-3.5 text-[17px] sm:text-[18px]">
+            {LIVE_STEPS.map((step) => {
+              const st = steps.find((x) => x.step === step);
+              return (
+                <li key={step} className={`flex flex-wrap items-center gap-3 ${!st ? "text-muted" : ""}`}>
+                  {st?.phase === "done" ? (
+                    <Icon name="check" size={22} className="text-success" />
+                  ) : st?.phase === "error" ? (
+                    <Icon name="x" size={22} className="text-danger" />
+                  ) : st?.phase === "pending" ? (
+                    <Spinner size={22} />
+                  ) : (
+                    <span className="h-[22px] w-[22px] shrink-0 rounded-full border-2 border-dashed border-future" />
+                  )}
+                  <span className={`flex-1 ${st?.phase === "pending" ? "font-semibold" : ""}`}>{t.liveRun.steps[step]}</span>
+                  {st?.hash && <TxLink hash={st.hash} short />}
+                  {st?.message && (
+                    <span className="flex w-full items-start gap-1.5 pl-[34px] text-[15px] text-danger">
+                      <span className="font-semibold">{t.tx.errorTitle}:</span> {st.message}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+          {/* After a failed step the invoice link stays, so the run can be finished from the invoice page. */}
+          {id && (
+            <Link className="link text-[17px] font-semibold" href={`/invoice?id=${id}`}>
+              {t.liveRun.open(id)} →
+            </Link>
+          )}
+          {!running && (
+            <Button variant="secondary" size="sm" className="self-start" disabled={!enabled} onClick={run}>
+              {t.liveRun.start}
+            </Button>
+          )}
+        </>
       )}
-      {/* After a failed step the invoice link stays, so the run can be finished from the invoice page. */}
-      {id && !running && (
-        <p className="mt-3 text-sm">
-          {steps.length === LIVE_STEPS.length && steps.every((x) => x.phase === "done") ? `${t.liveRun.done(id)} ` : ""}
-          <Link className="text-primary underline" href={`/invoice?id=${id}`}>
-            {t.liveRun.open} →
-          </Link>
-        </p>
-      )}
-      <p className="mt-3 text-xs text-muted">{t.mocks.serverRules(capText(s))}</p>
     </div>
   );
 }

@@ -10,11 +10,11 @@ export function HomeStats() {
   const list = useReceivables();
   if (!MARKET_ADDRESS) return <NotDeployed />;
   return (
-    <p className="text-sm text-muted">
+    <p className="text-[16px] text-muted">
       {list.data ? t.home.stats(list.data.length) : list.isError ? t.common.error : t.common.loading}
       {" · "}
-      <a className="text-primary underline" href={addressUrl(MARKET_ADDRESS)} target="_blank" rel="noreferrer">
-        {t.receivable.explorer}
+      <a className="link" href={addressUrl(MARKET_ADDRESS)} target="_blank" rel="noreferrer">
+        {t.receivable.explorer} ↗
       </a>
     </p>
   );
