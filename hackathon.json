@@ -5,8 +5,8 @@
     "name": "Peshin",
     "oneLiner": "On-chain dollar funding for Turkish exporters' open-account receivables: the exporter gets its money today, the funder earns the discount, a smart contract enforces the rules.",
     "tracks": [
-      "payments",
-      "rwa"
+      "rwa",
+      "lending"
     ]
   },
   "team": [
@@ -38,7 +38,7 @@
   "deployments": [
     {
       "name": "InvoiceMarket",
-      "role": "Receivable market: the seller registers an invoice hash, the buyer confirms the debt, an allowlisted funder pays the discounted price straight to the seller, and the buyer (or the seller after a default) repays the face amount to the funder minus a fee. Never holds USDC.",
+      "role": "Receivable market: the seller registers an invoice hash, the buyer confirms the debt, an allowlisted funder pays the discounted price straight to the seller, and the buyer (or the seller after a default) repays the face amount to the funder minus our fee, which comes out of the funder's yield at repayment and goes to a separate fee wallet. Never holds USDC.",
       "chainId": 43113,
       "address": "0x2526ce29A3f98373b2ee121aE1A899c9F140D8c4",
       "deployTx": "0x37292e8a0cb55a8ae1e8c3a870dacce3d305e8c2514bec15aa01a004439b6eb2",

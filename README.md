@@ -14,8 +14,8 @@
 | | |
 |---|---|
 | **Event** | DeFi Hackathon · 4Vision × Team1 Türkiye · 2–5 Dec 2026 · Arkhaus İstanbul |
-| **Challenge / track** | Payments & Stablecoins; Real-World Assets |
-| **Short description** | A Turkish SME exporter that sells abroad on open account carries what is really the foreign buyer's risk, but borrows against it at home. We let a licensed factoring company fund that dollar receivable on-chain: the buyer confirms the debt, an allowlisted funder pays the exporter the discounted amount, and at maturity the contract pays the funder back and sends 10% of the funder's yield to our fee wallet. Funding rules, repayment and default are enforced by the contract on Avalanche; document checks, the bank payout and collection stay off-chain. |
+| **Challenge / track** | Real-World Assets; Lending & Yield |
+| **Short description** | A Turkish SME exporter that sells abroad on open account carries what is really the foreign buyer's risk, but borrows against it at home. We let a licensed factoring company fund that dollar receivable on-chain: the buyer confirms the debt, an allowlisted funder pays the exporter the discounted amount, and when the buyer repays, the funder gets the face amount minus our fee, which comes out of the funder's yield (10% of it) at repayment. The funder can be a single wallet or our PeshinPool vault, where allowlisted depositors share the returns and the losses. Funding rules, repayment and default are enforced by the contracts on Avalanche; document checks, the bank payout and collection stay off-chain. |
 | **Repository** | https://github.com/EmirC356/radyosu-defi |
 | **Live demo** | PENDING-HUMAN: live demo URL |
 | **Demo video** | PENDING-HUMAN: demo video link |
@@ -126,7 +126,7 @@ starter kits are fine; list them. AI use is unlimited; say how you used it.
 
 **Who benefits: the SME exporter.** Take a textile manufacturer in Denizli that sells to a buyer abroad on open account, with payment terms of PENDING-HUMAN days <!-- claimed: 60–120 days (PROJE.md "Kim kim"); no source yet -->. The goods leave first and the money arrives later. The risk in that receivable is really the foreign buyer's, but the exporter carries it and borrows against it at Turkish SME rates. For comparison, turning a domestic receivable into cash in Turkey costs about 3.5–6% a month in Turkish lira, according to sector guides (secondary sources: [kobipratik](https://www.kobipratik.com/pratik-kobi-rehberi/cek-ve-senet-iskontosu-ile-nakit-yonetimi-2026-rehber), [factoring calculator](https://www.kobipratik.com/pratik-araclar/faktoring-hesaplama); not yet confirmed with a primary source).
 
-**Who pays us: a licensed factoring company.** It checks the invoice and the customs and shipping documents, makes the funding decision and pays our fee. That is our answer to "who uses this first". Factoring is a licensed activity in Turkey: factoring companies are licensed by the banking regulator (BDDK) under Law No. 6361 ([BDDK](https://www.bddk.org.tr/Mevzuat/Liste/49)).
+**Who pays us: a licensed factoring company.** It checks the invoice and the customs and shipping documents, makes the funding decision, and funds the receivable itself or through the funders it works with. Our fee comes out of the funder's yield at repayment. That is our answer to "who uses this first". Factoring is a licensed activity in Turkey: factoring companies are licensed by the banking regulator (BDDK) under Law No. 6361 ([BDDK](https://www.bddk.org.tr/Mevzuat/Liste/49)).
 
 **Market need.** Turkey's goods exports in 2025 were PENDING-HUMAN <!-- claimed: USD 273.3 billion; source: TİM; found by Emir, Ada to verify against the primary source -->. About PENDING-HUMAN of exports are shipped cash against goods (*mal mukabili*: the goods go first and the money follows), which is the open-account case above <!-- claimed: about two thirds (66.22% for 2014–2023); source: TÜİK compilation; Ada to verify -->. PENDING-HUMAN <!-- claimed: Turkey ranks near the top worldwide in export factoring; source: FCI; the volume or share figure is still being looked for -->
 
@@ -139,7 +139,7 @@ We built a receivable market contract on Avalanche (`InvoiceMarket`, section 3.1
 1. **The exporter (seller) registers the receivable:** a hash of the invoice, the foreign buyer's address, the face amount in USDC, the due date and the discount. No money moves.
 2. **The buyer confirms the debt on-chain.** Nothing can be funded before this.
 3. **An allowlisted funder pays the discounted amount in USDC.** It goes to the exporter in the same transaction; the contract never holds it.
-4. **At the due date the buyer pays the face amount.** The contract sends it to the funder and sends 10% of the funder's yield, as our fee, to a separate wallet.
+4. **At the due date the buyer pays the face amount.** The contract sends it to the funder minus our fee. The fee is 10% of the funder's yield, comes out of that yield at repayment, and goes to a separate wallet.
 5. **If the due date plus the grace period passes unpaid,** anyone can mark the receivable defaulted. The buyer can still pay late, or the exporter can pay it back itself (recourse); either way the funder is paid as in step 4.
 
 **What is on-chain and what is off-chain** (the production design):
@@ -160,9 +160,10 @@ In the demo, steps 3 and 4 move test USDC directly to the exporter and from the 
 
 We don't claim the invoice registry as new. Turkish factoring rules already require an invoice to be registered and checked for duplicates in a central invoice register (MFKS, run by the Association of Financial Institutions) before it is funded ([regulation](https://alomaliye.com/2015/02/04/faktoring-islemlerinde-uygulanacak-usul-ve-esaslar-hakkinda-yonetmelik/)), so our per-seller duplicate check is hygiene, not the pitch.
 
-**Business model:** the contract takes **10% of the funder's yield** (the discount) as our fee, deducted at repayment and sent to a separate fee wallet. As a share of face value:
+**Business model:** our fee is **10% of the funder's yield** (the discount). It comes out of the funder's yield at repayment: the contract sends the fee to a separate fee wallet and the rest of the repayment to the funder. Neither the exporter nor the buyer pays a separate fee. As a share of face value:
 
-- **On-chain demo (section 3.2):** face 100 USDC, 3% discount. The funder paid 97 and got back 99.7; the fee wallet received 0.3, which is 0.3% of face.
+- **On-chain demo, single funder (section 3.2, receivable #1):** face 100 USDC, 3% discount. The funder paid 97 and got back 99.7; the fee wallet received 0.3, which is 0.3% of face.
+- **On-chain demo, pool (section 3.2, receivables #5 and #6):** face 20 USDC each, 3% discount. Each time the pool paid 19.4 and got back 19.94, and the fee wallet received 0.06.
 - **Worked example from our project summary:** on a 90-day dollar receivable discounted at about PENDING-HUMAN a year <!-- claimed: ~10% a year; source: none yet, the dollar discount rate is still to be verified (Ada) -->, our fee is about PENDING-HUMAN of face value <!-- claimed: ~0.25% of face; derived from the ~10%/year assumption: 10% × 90/365 ≈ 2.47% yield, × 10% fee ≈ 0.25% -->.
 
 No repayment, no fee: on a receivable that is never repaid we earn nothing. A defaulted receivable that is repaid later, by the buyer or by the exporter as recourse, pays the fee as normal. The fee rate is set by the owner, capped at 20% of yield in the contract, and fixed into each receivable when it is funded.
