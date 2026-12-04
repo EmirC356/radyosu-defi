@@ -203,9 +203,10 @@ export function LiveRun() {
           })}
         </ol>
       )}
-      {id && !running && steps.every((x) => x.phase === "done") && steps.length === LIVE_STEPS.length && (
+      {/* After a failed step the invoice link stays, so the run can be finished from the invoice page. */}
+      {id && !running && (
         <p className="mt-3 text-sm">
-          {t.liveRun.done(id)}{" "}
+          {steps.length === LIVE_STEPS.length && steps.every((x) => x.phase === "done") ? `${t.liveRun.done(id)} ` : ""}
           <Link className="text-primary underline" href={`/invoice?id=${id}`}>
             {t.liveRun.open} →
           </Link>

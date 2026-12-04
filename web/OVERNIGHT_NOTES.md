@@ -83,6 +83,9 @@ Running log. The final report is at the bottom.
   → 307 to the new ones; no fork address in the client bundle; the publicnode fallback is in it.
 - No Turkish characters or Turkish route words left in `src/` (only the redirect sources in `next.config.ts`);
   none of PROJE.md's banned phrases in `src/` (literal grep, plus reading the copy).
+- Server fallback RPC (6b): production server started with `FUJI_RPC_URL` pointed at a dead port; `GET /api/demo`
+  still returned the live Fuji balances (through publicnode). All four old routes checked: `/alici` → `/buyer`,
+  `/fatura?id=9` → `/invoice?id=9`, `/isletme` → `/seller`, `/fonlayan` → `/funder` (307).
 - Contrast: `node scripts/contrast.mjs`, all 16 pairs from the brand kit pass AA (lowest 5.51).
 - On live Fuji with the real contract, in headless Chrome: the full one-wallet path twice, **at the same time in two
   windows** (#7, #8), and the three-wallet path once (#9). That is the 3-run budget, not exceeded.
@@ -107,6 +110,11 @@ Running log. The final report is at the bottom.
   orders sends inside one server instance. Across instances we rely on reading the pending nonce plus up to 3 retries
   on nonce errors. That worked on the fork with two instances, but it is not a lock: under heavy load on many instances
   a step can still fail and come back as "busy, try again" or a nonce error the visitor has to retry.
+- The browser-side fallback transport (it is in the bundle, but I never made the primary fail in a browser), and a
+  server *send* falling over to the second RPC (only reads were tested with a dead primary).
+- The three-wallet run used three separate browser windows, one wallet each. Switching accounts inside one wallet
+  (what the on-screen hint tells judges to do) was not re-tested tonight.
+- The live-run refusal when `DEMO_SELLER_KEY` is the market owner is code-only (not exercised).
 - Mobile layout: only looked at it in the desktop viewport tonight.
 
 ### Choices I made on your behalf
@@ -143,7 +151,12 @@ Running log. The final report is at the bottom.
     "Funded" row carries the Simulated tag, which is accurate: it is a team test wallet).
 13. Unverified 🟡 figures from PROJE.md (fee as % of face, dollar discount rates) are left off the site.
 14. Items 1–5 went in as one commit because the strings, routes, theme and mocks touch the same files.
-15. Screenshots are committed (about 1.3 MB) so the README can link them; delete the folder if you'd rather not.
+15. Home headline "Export today. Get paid today." and the eyebrow "For Turkish exporters selling on open account"
+    are my wording, not PROJE.md's.
+16. A demo wallet queues at most 6 waiting requests per server instance; beyond that the visitor gets "busy, try
+    again in a few seconds". The no-AVAX panel shows under 0.005 test AVAX.
+17. If a live run fails part-way, the card keeps the invoice link so the run can be finished from the invoice page.
+18. Screenshots are committed (about 1.3 MB) so the README can link them; delete the folder if you'd rather not.
 
 ### Needs you in the morning (env variables first)
 
