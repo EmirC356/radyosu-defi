@@ -144,7 +144,7 @@ starter kits are fine; list them. AI use is unlimited; say how you used it.
 
 **Who benefits: the SME exporter.** Take a textile manufacturer in Denizli that sells to a buyer abroad on open account, with payment terms of PENDING-HUMAN days <!-- claimed: 60–120 days (PROJE.md "Kim kim"); no source yet -->. The goods leave first and the money arrives later. The risk in that receivable is really the foreign buyer's, but the exporter carries it and borrows against it at Turkish SME rates. For comparison, turning a domestic receivable into cash in Turkey costs about 3.5–6% a month in Turkish lira, according to sector guides (secondary sources: [kobipratik](https://www.kobipratik.com/pratik-kobi-rehberi/cek-ve-senet-iskontosu-ile-nakit-yonetimi-2026-rehber), [factoring calculator](https://www.kobipratik.com/pratik-araclar/faktoring-hesaplama); not yet confirmed with a primary source).
 
-**Who pays us: a licensed factoring company.** It checks the invoice and the customs and shipping documents, makes the funding decision, and funds the receivable itself or through the funders it works with. Our fee comes out of the funder's yield at repayment. That is our answer to "who uses this first". Factoring is a licensed activity in Turkey: factoring companies are licensed by the banking regulator (BDDK) under Law No. 6361 ([BDDK](https://www.bddk.org.tr/Mevzuat/Liste/49)).
+**Who we sell to: a licensed factoring company.** It checks the invoice and the customs and shipping documents, makes the funding decision, and funds the receivable itself or through the funders it works with. Our fee comes out of the funder's yield at repayment. That is our answer to "who uses this first". Factoring is a licensed activity in Turkey: factoring companies are licensed by the banking regulator (BDDK) under Law No. 6361 ([BDDK](https://www.bddk.org.tr/Mevzuat/Liste/49)).
 
 **Market need.** Turkey's goods exports in 2025 were PENDING-HUMAN <!-- claimed: USD 273.3 billion; source: TİM; found by Emir, Ada to verify against the primary source -->. About PENDING-HUMAN of exports are shipped cash against goods (*mal mukabili*: the goods go first and the money follows), which is the open-account case above <!-- claimed: about two thirds (66.22% for 2014–2023); source: TÜİK compilation; Ada to verify -->. PENDING-HUMAN <!-- claimed: Turkey ranks near the top worldwide in export factoring; source: FCI; the volume or share figure is still being looked for -->
 
@@ -192,9 +192,29 @@ No repayment, no fee: on a receivable that is never repaid we earn nothing. A de
 
 <!-- Screenshots or GIFs of the real product. Put the files in docs/assets/. -->
 
-PENDING-HUMAN: screenshots of the key screens (in `docs/assets/`)
+Screenshots of the web app reading the live Fuji contracts, taken on 2026-12-04 (files in [`web/screenshots/`](web/screenshots/)).
 
-<!-- ![Main screen](docs/assets/screenshot-1.png) -->
+**Home:** the one-wallet path, "Watch a live run", the on-chain/off-chain table and mocks 1–7.
+
+![Home page](web/screenshots/home.png)
+
+**Exporter page:** register a receivable (amount, due date, discount, buyer, invoice file or number) and the exporter's own receivables.
+
+![Exporter page](web/screenshots/seller.png)
+
+**Invoice page, one-wallet path:** receivable #7, with the buyer's confirmation, the funding and the repayment signed by the team's demo wallets and tagged as simulated; each history step links to its Fuji transaction.
+
+![Invoice page after the one-wallet path](web/screenshots/detail-one-wallet-7.png)
+
+**Funder page:** the funder's allowlist status, receivables it can fund, and those it funded with its net return after our fee.
+
+![Funder page](web/screenshots/funder.png)
+
+**Pool page, approved depositor:** share price, NAV, idle cash, the contract's caps, the receivables the pool funded (#5 and #6), and deposit and withdraw.
+
+![Pool page for an approved depositor](web/screenshots/pool-depositor.png)
+
+Also in that folder: the invoice page after the three-wallet path ([receivable #9](web/screenshots/detail.png)), the panel shown to a wallet with no test AVAX ([no-gas panel](web/screenshots/no-gas-panel.png)), and the pool page for a [wallet that is not an approved depositor](web/screenshots/pool-notdepositor.png) and [with no wallet](web/screenshots/pool-nowallet.png).
 
 **How to try it** (one wallet, about two minutes; the team's demo wallets play the buyer and the funder):
 
