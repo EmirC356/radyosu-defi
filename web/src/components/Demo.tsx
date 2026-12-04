@@ -6,7 +6,7 @@ import { isPastDue, sameAddress, Status, type Receivable } from "@/lib/receivabl
 import { capText, useDemoStatus, useDemoStep, type DemoStatus, type DemoStepName } from "@/hooks/useDemo";
 import { useEconomics } from "./Receivable";
 import { TxStatus } from "./TxStatus";
-import { Button } from "./ui";
+import { Button, SimBadge } from "./ui";
 
 /** The step the demo counterparties can take next on this receivable, if any. */
 function nextStep(r: Receivable): DemoStepName | null {
@@ -36,9 +36,9 @@ export function JudgePath() {
   const s = useDemoStatus().data;
   if (!s?.configured) return null;
   return (
-    <div className="rounded-card border border-sim/40 bg-sim/5 p-4">
+    <div className="rounded-card border border-sim/30 bg-sim/[0.05] p-5">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="rounded-full bg-sim px-2 py-0.5 text-xs font-semibold text-primary-fg">{t.simulated.label}</span>
+        <SimBadge />
         <h3 className="font-semibold">{t.demo.judgeTitle}</h3>
       </div>
       <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm">
@@ -46,8 +46,8 @@ export function JudgePath() {
           <li key={step}>{step}</li>
         ))}
       </ol>
-      <p className="mt-2 text-xs text-muted">
-        {t.demo.cap(capText(s))} {t.demo.lead}
+      <p className="mt-3 text-xs text-muted">
+        {t.demo.lead} {t.demo.cap(capText(s))}
       </p>
     </div>
   );
@@ -78,9 +78,9 @@ export function DemoAction({ r, compact = false }: { r: Receivable; compact?: bo
   const blocked = step ? (overCap ? t.demo.overCap(capText(s)) : blocker(step, s, r, price)) : null;
 
   return (
-    <div className={`space-y-2 rounded-card border border-sim/40 bg-sim/5 p-3 ${compact ? "" : "max-w-xl"}`}>
+    <div className={`space-y-2.5 rounded-card border border-sim/30 bg-sim/[0.05] p-3 ${compact ? "" : "max-w-xl"}`}>
       <div className="flex items-center gap-2 text-xs">
-        <span className="rounded-full bg-sim px-2 py-0.5 font-semibold text-primary-fg">{t.simulated.label}</span>
+        <SimBadge />
         {!compact && <span className="text-muted">{t.demo.title}</span>}
       </div>
       {step && (
@@ -97,6 +97,12 @@ export function DemoAction({ r, compact = false }: { r: Receivable; compact?: bo
       )}
       {state.phase !== "checking" && <TxStatus state={state} onReset={reset} />}
       {!compact && <p className="text-xs text-muted">{t.simulated.demoStep}</p>}
+      <p className="text-xs text-muted">{t.demo.cap(capText(s))}</p>
     </div>
   );
+}
+
+/** Placeholder until the live-run feature is built (item 8). */
+export function LiveRun() {
+  return null;
 }

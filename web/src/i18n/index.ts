@@ -1,4 +1,4 @@
-import { tr, type Strings } from "./tr";
+import { en, type Strings } from "./en";
 
-/** Active UI language. Swap the import to change it. */
-export const t: Strings = tr;
+/** UI text. English only; every string lives in ./en.ts. */
+export const t: Strings = en;

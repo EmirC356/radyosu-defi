@@ -9,7 +9,8 @@ import { ReceivableList } from "./Lists";
 import { ActionButton, ReceivableRow, useEconomics } from "./Receivable";
 import { SellerForm } from "./SellerForm";
 import { DemoAction } from "./Demo";
-import { Notice, SimulatedBadge } from "./ui";
+import { Notice } from "./ui";
+import { Mock, Mocks } from "./Mocks";
 import { FaucetHint, Gate, useOnFuji } from "./Wallet";
 
 export function RolesHint() {
@@ -87,7 +88,7 @@ export function BuyerScreen() {
   const mine = (r: Receivable) => sameAddress(r.buyer, address);
   return (
     <Gate>
-      <SimulatedBadge note={t.simulated.buyer} />
+      <Mock k="buyerPlayed" />
       <ReceivableList
         title={t.buyer.toConfirm}
         empty={t.buyer.toConfirmEmpty}
@@ -147,10 +148,7 @@ export function InvestorScreen() {
     <Gate needsWallet={false}>
       <FunderStatus />
       <Notice tone="warning">{t.investor.risk}</Notice>
-      <div className="space-y-2">
-        <SimulatedBadge note={t.simulated.kyc} />
-        <SimulatedBadge note={t.simulated.usdc} />
-      </div>
+      <Mocks keys={["kyc", "usdcPayout", "testUsdc"]} />
       <ReceivableList
         title={t.investor.available}
         empty={t.investor.empty}

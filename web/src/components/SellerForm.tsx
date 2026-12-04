@@ -7,14 +7,15 @@ import { useConnection, useReadContract } from "wagmi";
 import { t } from "@/i18n";
 import { marketAbi } from "@/lib/abi";
 import { CHAIN, DEMO_BUYER, MARKET_ADDRESS, USDC_DECIMALS } from "@/lib/config";
-import { shortHash, usdc } from "@/lib/format";
+import { addDaysIso, shortHash, todayIstanbul, usdc } from "@/lib/format";
 import { economics, sameAddress } from "@/lib/receivable";
 import { saveTx } from "@/lib/txlog";
 import { useTx } from "@/hooks/useTx";
 import { capText, useDemoStatus } from "@/hooks/useDemo";
 import { termsText } from "./Receivable";
 import { TxStatus } from "./TxStatus";
-import { Button, Card, Field, H2, inputCls, SimulatedBadge } from "./ui";
+import { Button, Card, Field, H2, inputCls } from "./ui";
+import { Mocks, useMockText } from "./Mocks";
 
 const registeredSelector = toEventSelector(marketAbi.find((x) => x.type === "event" && x.name === "Registered")! as never);
 
@@ -35,21 +36,21 @@ async function hashFile(file: File): Promise<Hex> {
 const hashNumber = (seller: `0x${string}`, n: string): Hex =>
   keccak256(encodePacked(["address", "string"], [seller, n.trim().toUpperCase()]));
 
-function defaultDue() {
-  const d = new Date(Date.now() + 60 * 86_400_000);
-  return d.toISOString().slice(0, 10);
-}
-const todayIso = () => new Date().toISOString().slice(0, 10);
+/** Form defaults: 20 USDC, due in 90 days (calendar days, Istanbul), 2.5% discount. */
+const DEFAULT_AMOUNT = "20";
+const DEFAULT_TERM_DAYS = 90;
+const DEFAULT_DISCOUNT = "2.5";
+const defaultDue = () => addDaysIso(todayIstanbul(), DEFAULT_TERM_DAYS);
 
 export function SellerForm() {
   const { address } = useConnection();
   const { state, run, reset, busy } = useTx();
 
-  const [today] = useState(todayIso);
-  const [amount, setAmount] = useState("20");
+  const [today] = useState(todayIstanbul);
+  const [amount, setAmount] = useState(DEFAULT_AMOUNT);
   const [due, setDue] = useState(defaultDue);
   const [buyer, setBuyer] = useState("");
-  const [discount, setDiscount] = useState("5");
+  const [discount, setDiscount] = useState(DEFAULT_DISCOUNT);
   const [invoiceNo, setInvoiceNo] = useState("");
   const [fileHash, setFileHash] = useState<Hex | null>(null);
   const [fileName, setFileName] = useState("");
@@ -60,6 +61,7 @@ export function SellerForm() {
   const invoiceHash = fileHash ?? (invoiceNo.trim() && address ? hashNumber(address, invoiceNo) : null);
   const demo = useDemoStatus().data;
   const demoBuyer = demo?.configured ? demo.buyer : DEMO_BUYER;
+  const buyerMock = useMockText("buyerPlayed");
 
   const parsed = useMemo(() => {
     let face: bigint | null = null;
@@ -145,7 +147,7 @@ export function SellerForm() {
         <Field label={t.seller.amount} error={show("amount")}>
           <input className={inputCls} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
         </Field>
-        <Field label={t.seller.dueDate} error={show("dueDate")}>
+        <Field label={t.seller.dueDate} error={show("dueDate")} help={t.seller.dueHelp}>
           <input className={inputCls} type="date" min={today} value={due} onChange={(e) => setDue(e.target.value)} />
         </Field>
         <Field
@@ -159,15 +161,20 @@ export function SellerForm() {
           <div className="flex gap-2">
             <input className={`${inputCls} font-mono`} placeholder="0x…" value={buyer} onChange={(e) => setBuyer(e.target.value)} />
             {demoBuyer && (
-              <Button type="button" variant="secondary" className="shrink-0" onClick={() => setBuyer(demoBuyer)} title={t.simulated.buyer}>
+              <Button type="button" variant="secondary" className="shrink-0" onClick={() => setBuyer(demoBuyer)} title={buyerMock}>
                 {t.seller.useDemoBuyer}
               </Button>
             )}
           </div>
           {demo?.configured && sameAddress(buyer.trim(), demo.buyer) && (
             <p className={`mt-1 text-xs ${overDemoCap ? "text-danger" : "text-muted"}`}>
-              {overDemoCap ? t.demo.overCap(capText(demo)) : `${t.demo.cap(capText(demo))} ${t.simulated.buyer}`}
+              {overDemoCap ? t.demo.overCap(capText(demo)) : t.demo.cap(capText(demo))}
             </p>
+          )}
+          {demo?.configured && sameAddress(buyer.trim(), demo.buyer) && (
+            <div className="mt-2">
+              <Mocks keys={["buyerPlayed", "serverRules"]} />
+            </div>
           )}
         </Field>
 
@@ -188,13 +195,12 @@ export function SellerForm() {
           {duplicateId && (
             <p className="text-xs text-danger">
               {t.seller.duplicate(duplicateId.toString())}{" "}
-              <Link className="underline" href={`/fatura?id=${duplicateId}`}>
+              <Link className="underline" href={`/invoice?id=${duplicateId}`}>
                 {t.receivable.details} →
               </Link>
             </p>
           )}
-          <SimulatedBadge note={t.simulated.invoice} />
-          <SimulatedBadge note={t.simulated.usdc} />
+          <Mocks keys={["invoiceCheck", "usdcPayout", "testUsdc"]} />
         </div>
 
         <div className="sm:col-span-2">
@@ -205,7 +211,7 @@ export function SellerForm() {
           {state.phase === "confirmed" && newId !== null && (
             <p className="mt-2 text-sm">
               {t.seller.registeredAs(newId.toString())}{" "}
-              <Link className="text-primary underline" href={`/fatura?id=${newId}`}>
+              <Link className="text-primary underline" href={`/invoice?id=${newId}`}>
                 {t.receivable.details} →
               </Link>
             </p>

@@ -4,8 +4,23 @@ import { isAddress, zeroAddress, type Address } from "viem";
 /** Avalanche Fuji testnet (chain 43113). The only chain this app talks to. */
 export const CHAIN = avalancheFuji;
 
-/** Optional RPC for browser reads (default: the public Fuji endpoint). */
-export const RPC_URL = process.env.NEXT_PUBLIC_FUJI_RPC_URL?.trim() || undefined;
+/** Default public Fuji endpoint (Avalanche's own). */
+export const DEFAULT_RPC_URL = "https://api.avax-test.network/ext/bc/C/rpc";
+/**
+ * Second public Fuji endpoint, used when the first fails. Checked 4 Dec: eth_chainId 0xa869 (43113),
+ * eth_call works, CORS open (access-control-allow-origin: *).
+ */
+export const DEFAULT_FALLBACK_RPC_URL = "https://avalanche-fuji-c-chain-rpc.publicnode.com";
+
+/** "none" turns the fallback off (local fork tests must never fall through to the real Fuji). */
+export function rpcList(primary?: string, fallback?: string): string[] {
+  const p = primary?.trim() || DEFAULT_RPC_URL;
+  const f = fallback?.trim() === "none" ? "" : fallback?.trim() || DEFAULT_FALLBACK_RPC_URL;
+  return f && f !== p ? [p, f] : [p];
+}
+
+/** Browser reads and wallet-less calls: primary, then fallback. */
+export const RPC_URLS = rpcList(process.env.NEXT_PUBLIC_FUJI_RPC_URL, process.env.NEXT_PUBLIC_FUJI_RPC_FALLBACK_URL);
 
 /** Market contract. Set NEXT_PUBLIC_MARKET_ADDRESS once it is deployed; until then the UI says so. */
 const rawMarket = process.env.NEXT_PUBLIC_MARKET_ADDRESS?.trim() ?? "";
@@ -33,6 +48,12 @@ export const LOGS_API = "https://api.routescan.io/v2/network/testnet/evm/43113/e
 /** Optional: block the market was deployed in, so log queries start there. */
 const rawDeployBlock = process.env.NEXT_PUBLIC_MARKET_DEPLOY_BLOCK?.trim() ?? "";
 export const MARKET_DEPLOY_BLOCK = /^\d+$/.test(rawDeployBlock) ? Number(rawDeployBlock) : 0;
+
+/** PeshinPool (ERC-4626 vault). Unset → the /pool page and its nav link don't exist. */
+const rawPool = process.env.NEXT_PUBLIC_POOL_ADDRESS?.trim() ?? "";
+export const POOL_ADDRESS: Address | null = isAddress(rawPool) && rawPool !== zeroAddress ? (rawPool as Address) : null;
+/** Pool shares have 12 decimals (6 USDC decimals + the 6-decimal inflation-attack offset). */
+export const POOL_SHARE_DECIMALS = 12;
 
 /**
  * Optional: the team-controlled wallet that plays the buyer firm in the demo (simulated role).

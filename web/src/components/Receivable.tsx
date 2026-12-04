@@ -11,14 +11,14 @@ import { saveTx } from "@/lib/txlog";
 import { useMarketParams } from "@/hooks/useReceivables";
 import { useTx } from "@/hooks/useTx";
 import { TxStatus } from "./TxStatus";
-import { Button, StatusBadge } from "./ui";
+import { Button, Eyebrow, StatusBadge } from "./ui";
 
 export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
   return (
-    <div>
-      <div className="text-xs text-muted">{label}</div>
-      <div className="font-medium">{value}</div>
-      {sub && <div className="text-xs text-muted">{sub}</div>}
+    <div className="min-w-0">
+      <Eyebrow>{label}</Eyebrow>
+      <div className="mt-1 font-medium">{value}</div>
+      {sub && <div className="mt-0.5 text-xs text-muted">{sub}</div>}
     </div>
   );
 }
@@ -37,10 +37,10 @@ export function Party({ label, address }: { label: string; address: string }) {
   );
 }
 
-/** "60 gün vade · aylık ≈ %2,63": shown next to every discount. */
+/** "90-day term · implied 10.26% a year": shown next to every discount. */
 export function termsText(r: Parameters<typeof discountTerms>[0]) {
-  const { days, monthly } = discountTerms(r);
-  return t.receivable.terms(days, ratePct(monthly));
+  const { days, annual } = discountTerms(r);
+  return t.receivable.terms(days, ratePct(annual));
 }
 
 /** Price, fee and investor profit for a receivable, using the fee fixed at funding or the current one. */
@@ -49,7 +49,7 @@ export function useEconomics(r: Receivable) {
   const feeBps = effectiveFeeBps(r, params.data?.feeBps ?? 0);
   const e = economics(r, feeBps);
   const rate = returnRate(e.price, e.profit);
-  return { ...e, feeBps, rate, annual: annualised(rate, r.dueDate), loaded: params.isSuccess };
+  return { ...e, feeBps, rate, annual: annualised(rate, r.dueDate, r.fundedAt), loaded: params.isSuccess };
 }
 
 /** Compact receivable summary used in every list. */
@@ -73,7 +73,7 @@ export function ReceivableRow({
           <span className="font-semibold">{t.receivable.title(r.id.toString())}</span>
           <StatusBadge status={r.status} />
         </div>
-        <Link href={`/fatura?id=${r.id}`} className="text-sm text-primary hover:underline">
+        <Link href={`/invoice?id=${r.id}`} className="text-sm text-primary hover:underline">
           {t.receivable.details} →
         </Link>
       </div>
@@ -104,7 +104,7 @@ export function ReceivableRow({
           </>
         )}
       </div>
-      {action && <div className="mt-4 space-y-3 empty:hidden">{action}</div>}
+      {action && <div className="mt-4 space-y-3 border-t border-line pt-4 empty:hidden">{action}</div>}
     </div>
   );
 }

@@ -61,8 +61,9 @@ export function returnRate(price: bigint, profit: bigint): number {
 }
 
 /** Simple (non-compounded) annualised return until the due date. Null if under a day left. */
-export function annualised(rate: number, dueDate: bigint, nowSec = Math.floor(Date.now() / 1000)): number | null {
-  const days = (Number(dueDate) - nowSec) / 86_400;
+export function annualised(rate: number, dueDate: bigint, fundedAt = 0n, nowSec = Math.floor(Date.now() / 1000)): number | null {
+  const start = fundedAt > 0n ? Number(fundedAt) : nowSec;
+  const days = wholeDays(Number(dueDate), start);
   return days < 1 ? null : (rate * 365) / days;
 }
 
@@ -78,19 +79,22 @@ export const canMarkDefaulted = (r: Receivable, gracePeriod: bigint) =>
 export const sameAddress = (a?: string | null, b?: string | null) =>
   !!a && !!b && a.toLowerCase() === b.toLowerCase();
 
+/** Whole days from `startSec` to `endSec`, rounded down (a due date at 23:59 on day +90 is a 90-day term). */
+export const wholeDays = (endSec: number, startSec: number) => Math.floor((endSec - startSec) / 86_400);
+
 /**
- * Term and implied monthly cost of the discount: discount / price, spread over the term,
- * scaled to 30 days (simple, not compounded). The term runs from funding (or from now, if
- * not funded yet) to the due date.
+ * Term and implied annual rate of the discount: discount / price, scaled to 365 days (simple, not
+ * compounded). This is the cost to the exporter, before the platform fee. The term runs from funding
+ * (or from now, if not funded yet) to the due date.
  */
 export function discountTerms(
   r: Pick<Receivable, "faceAmount" | "discountBps" | "dueDate"> & { fundedAt?: bigint },
   nowSec = Math.floor(Date.now() / 1000),
 ) {
   const start = r.fundedAt && r.fundedAt > 0n ? Number(r.fundedAt) : nowSec;
-  const days = Math.max(1, Math.ceil((Number(r.dueDate) - start) / 86_400));
+  const days = Math.max(1, wholeDays(Number(r.dueDate), start));
   const discount = (r.faceAmount * BigInt(r.discountBps)) / BPS;
   const price = r.faceAmount - discount;
-  const monthly = price > 0n ? (Number(discount) / Number(price)) * (30 / days) : 0;
-  return { days, monthly };
+  const annual = price > 0n ? (Number(discount) / Number(price)) * (365 / days) : 0;
+  return { days, annual };
 }

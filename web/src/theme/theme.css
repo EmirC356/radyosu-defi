@@ -1,26 +1,36 @@
 /*
- * The one place for colors, fonts and radii. Neutral placeholders for now:
- * replace the values with Naz's style note (Radyosu-4vision/naz/…_stil.md) when it lands.
+ * The one place for colors, fonts and radii: Peshin brand kit (Radyosu-4vision/naz/2026-12-03_marka_kiti.md).
  * Components only use the Tailwind names defined below (bg-surface, text-muted, …).
+ *
+ * Kit values: bg, surface, text, text-2, primary, on-primary, success, warning, danger.
+ * Added here (not in the kit, taken from Naz's earlier style note stil-karari.md): surface-2 #111111 for inputs,
+ * border #292929. The "simulated" label uses the kit's warning orange, as the kit says.
+ *
+ * Contrast (WCAG 2, checked with scripts/contrast.mjs; 4.5 is the minimum for body text):
+ *   text / bg 18.97 · text / surface 17.18 · text-2 / bg 6.08 · on-primary / primary 10.85   (the kit's four pairs)
+ *   text-2 / surface 5.51 · primary / bg 10.85 · primary / surface 9.83 · success / surface 10.29
+ *   warning / surface 6.87 · danger / surface 6.05 · bg / warning (badge text on orange) 7.59 · text-2 / surface-2 5.80
  */
 
 :root {
-  --rf-bg: #f7f7f8;
-  --rf-surface: #ffffff;
-  --rf-surface-2: #f0f1f3;
-  --rf-border: #e2e4e8;
-  --rf-text: #16181d;
-  --rf-muted: #5f6672;
-  --rf-primary: #2b4acb;
-  --rf-primary-fg: #ffffff;
-  --rf-success: #17803d;
-  --rf-warning: #a15c00;
-  --rf-danger: #b42318;
-  --rf-info: #2b4acb;
-  --rf-sim: #7a4cc2; /* "simulated for the demo" badge */
+  --rf-bg: #0a0a0a;
+  --rf-surface: #171717;
+  --rf-surface-2: #111111;
+  --rf-border: #292929;
+  --rf-text: #fafafa;
+  --rf-muted: #8a8f96;
+  --rf-primary: #a0c3ec;
+  --rf-primary-fg: #0a0a0a;
+  --rf-success: #4ade80;
+  --rf-warning: #ff7a17;
+  --rf-danger: #f26b6b;
+  --rf-info: #a0c3ec;
+  --rf-sim: #ff7a17; /* "simulated" label = the kit's warning orange */
+  --rf-sim-fg: #0a0a0a;
 
-  --rf-font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --rf-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Geist (the kit's one font), loaded by next/font in app/layout.tsx. Geist Mono only for addresses and hashes. */
+  --rf-font-sans: var(--font-geist), system-ui, sans-serif;
+  --rf-font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --rf-radius: 10px;
 }
 
@@ -38,6 +48,7 @@
   --color-danger: var(--rf-danger);
   --color-info: var(--rf-info);
   --color-sim: var(--rf-sim);
+  --color-sim-fg: var(--rf-sim-fg);
   --font-sans: var(--rf-font-sans);
   --font-mono: var(--rf-font-mono);
   --radius-card: var(--rf-radius);

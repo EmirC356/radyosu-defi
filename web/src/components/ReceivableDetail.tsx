@@ -13,7 +13,8 @@ import { canMarkDefaulted, isPastDue, sameAddress, Status, type Receivable } fro
 import { loadTx } from "@/lib/txlog";
 import { useIsFunder, useMarketParams, useReceivable } from "@/hooks/useReceivables";
 import { ActionButton, Party, Stat, termsText, useEconomics } from "./Receivable";
-import { Card, H1, H2, Notice, SimulatedBadge, StatusBadge } from "./ui";
+import { Card, H1, H2, Notice, StatusBadge } from "./ui";
+import { Mocks } from "./Mocks";
 import { Gate, useOnFuji } from "./Wallet";
 import { RecourseAction, SellerCheck } from "./screens";
 import { DemoAction, useIsDemoReceivable } from "./Demo";
@@ -94,7 +95,7 @@ function Timeline({ r }: { r: Receivable }) {
               <div className={done ? "font-medium" : "text-muted"}>
                 {step === "Repaid" && sameAddress(fromLogs?.actor, r.seller) ? t.receivable.steps.RepaidRecourse : t.receivable.steps[step]}
                 {simulated && (
-                  <span className="ml-2 rounded-full bg-sim px-2 py-0.5 text-xs font-semibold text-primary-fg" title={t.simulated.demoStep}>
+                  <span className="ml-2 rounded-full bg-sim px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-sim-fg" title={t.simulated.demoStep}>
                     {t.demo.tag}
                   </span>
                 )}
@@ -224,11 +225,7 @@ function DetailBody({ r }: { r: Receivable }) {
           </div>
           <Stat label={t.receivable.hash} value={<span className="break-all font-mono text-xs">{r.invoiceHash}</span>} />
           <Actions r={r} />
-          <div className="space-y-2">
-            <SimulatedBadge note={t.simulated.invoice} />
-            <SimulatedBadge note={t.simulated.buyer} />
-            <SimulatedBadge note={t.simulated.usdc} />
-          </div>
+          <Mocks keys={["invoiceCheck", "buyerPlayed", "usdcPayout", "grace", "testUsdc"]} />
         </Card>
         <Card>
           <H2>{t.receivable.timeline}</H2>
