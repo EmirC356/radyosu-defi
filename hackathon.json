@@ -159,5 +159,5 @@
     "6. Grace period: the 10-minute (600 s) grace period after the due date is a demo value; in reality it would be days.",
     "7. USDC: the hackathon's Fuji test USDC, not Circle's."
   ],
-  "aiTools": "Claude Code: wrote the InvoiceMarket contract, its Foundry tests and the Next.js web app under Emir Ceylan's direction, and filled in README.md and hackathon.json from the repo's files and on-chain records."
+  "aiTools": "Claude Code: wrote the InvoiceMarket and PeshinPool contracts, their Foundry tests and the Next.js web app under Emir Ceylan's direction, and filled in README.md and hackathon.json from the repo's files and on-chain records."
 }

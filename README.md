@@ -133,10 +133,10 @@ starter kits are fine; list them. AI use is unlimited; say how you used it.
 - **First commit of the project:** 2026-12-03 20:55:22 +03:00 (Istanbul), 17:55:22 UTC: `3e82dbf`, "web: scaffold Next.js 16 app". The three earlier commits (30 Nov 2026) are the template's own, inherited through the fork.
 - **Open-source libraries / starter kits:**
   - Starter: the [DeFi Hackathon template](https://github.com/Zireaelst/defi-hackathon-template) (this repo is a fork of it).
-  - Contracts (vendored in `contracts/lib`): [OpenZeppelin Contracts](https://github.com/OpenZeppelin/openzeppelin-contracts) 5.7.0 (`IERC20`, `SafeERC20`, `ReentrancyGuard`, `Ownable`, `Ownable2Step`) and [forge-std](https://github.com/foundry-rs/forge-std) 1.17.0 (tests and scripts), built and tested with [Foundry](https://github.com/foundry-rs/foundry).
+  - Contracts (vendored in `contracts/lib`): [OpenZeppelin Contracts](https://github.com/OpenZeppelin/openzeppelin-contracts) 5.7.0 (`IERC20`, `ERC20`, `ERC4626`, `SafeERC20`, `Math`, `ReentrancyGuard`, `Ownable`, `Ownable2Step`) and [forge-std](https://github.com/foundry-rs/forge-std) 1.17.0 (tests and scripts), built and tested with [Foundry](https://github.com/foundry-rs/foundry).
   - Web app (versions from `web/package-lock.json`): [Next.js](https://github.com/vercel/next.js) 16.5.0, scaffolded with `create-next-app`; [React](https://github.com/facebook/react) 19.3.1; [wagmi](https://github.com/wevm/wagmi) 3.7.12; [viem](https://github.com/wevm/viem) 2.58.8; [TanStack Query](https://github.com/TanStack/query) 5.108.4; [Tailwind CSS](https://github.com/tailwindlabs/tailwindcss) 4.3.3; TypeScript 5.9.3; ESLint 10.16.0 with `eslint-config-next` 16.5.0.
   - External service: the web app depends on Routescan's Etherscan-compatible log API (`https://api.routescan.io/v2/network/testnet/evm/43113/etherscan/api`, the backend of Snowtrace) to find the transaction of each receivable step for its timeline, because the public Fuji RPC limits `eth_getLogs` to 100 blocks. It also uses the public Fuji RPC and links to Snowtrace.
-- **How you used AI:** Claude Code wrote the contract, the tests and the web app under Emir Ceylan's direction. Claude Code also filled in this README and `hackathon.json` from the repo's files and on-chain records.
+- **How you used AI:** Claude Code wrote the contracts, the tests and the web app under Emir Ceylan's direction. Claude Code also filled in this README and `hackathon.json` from the repo's files and on-chain records.
 
 ---
 
@@ -152,11 +152,11 @@ starter kits are fine; list them. AI use is unlimited; say how you used it.
 
 ## 6. Solution
 
-We built a receivable market contract on Avalanche (`InvoiceMarket`, section 3.1) and a web app for its three roles. The path through the deployed contract:
+We built a receivable market contract on Avalanche (`InvoiceMarket`, section 3.1), a pool that funds receivables from many depositors' money (`PeshinPool`, section 3.1), and a web app for the roles. The path through the deployed contracts:
 
 1. **The exporter (seller) registers the receivable:** a hash of the invoice, the foreign buyer's address, the face amount in USDC, the due date and the discount. No money moves.
 2. **The buyer confirms the debt on-chain.** Nothing can be funded before this.
-3. **An allowlisted funder pays the discounted amount in USDC.** It goes to the exporter in the same transaction; the contract never holds it.
+3. **An allowlisted funder pays the discounted amount in USDC.** The funder is either a single wallet or `PeshinPool`, whose underwriter funds the receivable from the depositors' pooled USDC within caps the pool contract enforces. The money goes to the exporter in the same transaction; the market contract never holds it.
 4. **At the due date the buyer pays the face amount.** The contract sends it to the funder minus our fee. The fee is 10% of the funder's yield, comes out of that yield at repayment, and goes to a separate wallet.
 5. **If the due date plus the grace period passes unpaid,** anyone can mark the receivable defaulted. The buyer can still pay late, or the exporter can pay it back itself (recourse); either way the funder is paid as in step 4.
 
@@ -168,6 +168,8 @@ We built a receivable market contract on Avalanche (`InvoiceMarket`, section 3.1
 | Payment to the exporter | Off-chain, bank transfer from the factoring company |
 | Collection from the buyer | Off-chain |
 | Capital, funding rules, repayment order, sharing of losses | **On-chain** |
+
+On-chain sharing of losses is the pool's job: a receivable the pool funded that is still unpaid at its due date plus the grace period lowers the share price for every depositor, and a later repayment by the buyer or the exporter raises it again. With a single funder, that funder bears the whole loss.
 
 In the demo, steps 3 and 4 move test USDC directly to the exporter and from the buyer, and the team plays the buyer. Those are mocks 2, 3 and 7 in section 13. How the factoring company's bank payout and the off-chain collection would be reflected on-chain is not built yet (section 13, known limitations).
 
@@ -213,12 +215,16 @@ indexer, AI model calls, other protocols.
 
 ```mermaid
 flowchart LR
-    User(["User: seller, buyer or funder"]) --> Web["Web app (Next.js)"]
+    User(["User: seller, buyer, funder or depositor"]) --> Web["Web app (Next.js)"]
     Web --> Wallet["Browser wallet (injected)"]
     Wallet -->|register, confirm, approve, fund, repay| Market[("InvoiceMarket on Fuji")]
+    Wallet -->|deposit, withdraw| Pool[("PeshinPool vault on Fuji")]
+    Underwriter(["Underwriter (team account, scripts)"]) -->|fundInvoice| Pool
+    Pool -->|fund, as an allowlisted funder| Market
     Web -->|reads over the Fuji RPC| Market
-    Web -->|one-wallet path| Api["/api/demo route handlers (server)"]
-    Api -->|team demo buyer and funder wallets| Market
+    Web -->|reads over the Fuji RPC| Pool
+    Web -->|one-wallet path and live run| Api["/api/demo route handlers (server)"]
+    Api -->|team demo seller, buyer and funder wallets| Market
     Market -->|transferFrom between the parties| USDC[("Test USDC, hackathon DEX token")]
     Web -->|event logs for the timeline| Routescan["Routescan log API"]
 ```
@@ -230,8 +236,9 @@ There is no oracle and no indexer of our own.
 | Component | Responsibility | Tech |
 |---|---|---|
 | `InvoiceMarket` (`contracts/src/InvoiceMarket.sol`) | Receivable state machine; moves USDC directly between the parties on `fund` and `repay` and never holds it; funder allowlist; fee | Solidity 0.8.28, Foundry, OpenZeppelin Contracts 5.7.0 |
-| Web app (`web/`) | English UI: home with the one-wallet path and the seven mocks, exporter (seller) page (`/seller`), buyer page (`/buyer`), funder page (`/funder`), invoice page (`/invoice`). Reads receivables over the Fuji RPC; sends transactions from the user's wallet (exact USDC approval, then simulate, then send) | Next.js 16, React 19, wagmi 3, viem 2, TanStack Query 5, Tailwind CSS 4 |
-| Demo route handlers (`web/src/app/api/demo`) | Server-side stand-ins for the foreign buyer and the funder in the one-wallet path: sign `confirm`, `fund` or `repay` with the team's demo wallets | Next.js route handlers, viem |
+| `PeshinPool` (`contracts/src/PeshinPool.sol`) | ERC-4626 vault: allowlisted depositors deposit and withdraw USDC for shares; the underwriter funds buyer-confirmed receivables on `InvoiceMarket` from idle cash, within the caps; the pool's value (NAV) is its USDC plus the cost of the receivables it funded that are still `Funded` and not past due date plus grace. Withdrawals are capped at idle cash. To the market it is one more allowlisted funder | Solidity 0.8.28, OpenZeppelin `ERC4626` |
+| Web app (`web/`) | English UI: home with the one-wallet path, a "Watch a live run" button and the seven mocks, exporter (seller) page (`/seller`), buyer page (`/buyer`), funder page (`/funder`), invoice page (`/invoice`), and a pool page (`/pool`: NAV, share price, receivables funded, deposit and withdraw) that exists only when `NEXT_PUBLIC_POOL_ADDRESS` is set. Reads over the Fuji RPC; sends transactions from the user's wallet (exact USDC approval, then simulate, then send) | Next.js 16, React 19, wagmi 3, viem 2, TanStack Query 5, Tailwind CSS 4 |
+| Demo route handlers (`web/src/app/api/demo`) | Server-side stand-ins for the foreign buyer and the funder in the one-wallet path: sign `confirm`, `fund` or `repay` with the team's demo wallets. For "Watch a live run", a demo seller wallet also signs `register`, so a visitor with no wallet can watch all the steps | Next.js route handlers, viem |
 | Timeline | Finds the transaction of each step of a receivable from its event logs | Routescan's Etherscan-compatible log API |
 | Test USDC | The token the contract moves between the parties (not ours; mock 7 in section 13) | ERC-20 on Fuji, 6 decimals |
 
@@ -246,6 +253,8 @@ There is no oracle and no indexer of our own.
 
 If a funded receivable is still unpaid at `dueDate + gracePeriod`, anyone can call `markDefaulted` (no funds move). A `Defaulted` receivable can still be repaid by the buyer, or by the seller (recourse); either way it ends `Repaid`. Receivables that are never confirmed or funded stay as they are after the due date; there is no cancel.
 
+*Pool.* An allowlisted depositor approves USDC to the pool and calls `deposit`, receiving shares at the current share price. The underwriter calls `fundInvoice(id)` on a receivable the buyer has confirmed; the pool checks the caps against its NAV and calls the market's `fund`, which moves the price from the pool straight to the seller. Funding swaps cash for a receivable at cost, so the share price does not move. When the buyer (or the seller, after a default) repays, the market sends `face − fee` to the pool, and the share price rises by the yield. A receivable still `Funded` past `dueDate + gracePeriod` counts at zero, whether or not it has been marked defaulted. Depositors withdraw at the current share price, up to the pool's idle cash.
+
 *Two demo paths in the web app.*
 
 1. **Three wallet accounts.** The user plays all three roles with three accounts in one browser wallet, switching accounts between the seller, buyer and funder pages. The contract refuses self-confirmation and self-funding, so the roles must be different accounts. Every step is signed in the user's wallet and needs test AVAX and test USDC; the funding account must be on the funder allowlist.
@@ -253,9 +262,10 @@ If a funded receivable is still unpaid at `dueDate + gracePeriod`, anyone can ca
 
 **Design decisions:**
 
-1. **The contract never holds funds.** `fund` moves USDC from the funder straight to the exporter, and `repay` from the payer straight to the funder and the fee wallet, in the same transaction. There is no balance to drain, nothing to sweep, no admin path to anyone's money, and one receivable's default cannot touch another's funds.
+1. **The market never holds funds.** `InvoiceMarket`'s `fund` moves USDC from the funder straight to the exporter, and `repay` from the payer straight to the funder and the fee wallet, in the same transaction. The market has no balance to drain, nothing to sweep, no admin path to anyone's money, and one receivable's default cannot touch another funder's money. `PeshinPool` is the exception by design: it holds its depositors' USDC, and a default inside the pool lowers every depositor's share price (design decision 4).
 2. **Funding is allowlisted.** Only addresses the owner adds can call `fund`. Factoring is a licensed activity in Turkey, so in production the list would hold licensed factoring companies and the funders they work with. The owner can stop new funding or add a funder, but cannot move anyone's USDC, take a receivable away from its funder or block repayment; a funder removed later is still repaid, and every change emits an event.
 3. **Seller recourse after a default.** Once a funded receivable passes its due date plus the grace period unpaid and is marked defaulted, the exporter can repay it itself, and the funder is paid exactly as if the buyer had paid. This mirrors recourse factoring. The contract offers the path, but cannot make the exporter use it.
+4. **The pool is a separate contract on top of the unchanged market.** The market sees the pool as one more allowlisted funder, so the market's guarantees still hold for every receivable. Inside the pool: only allowlisted depositors can deposit or receive shares; only the underwriter can fund, and only receivables the buyer has confirmed on-chain; the caps (20% of NAV per receivable, 30% per buyer, 120 days) are fixed at deployment; receivables are valued at cost, yield is counted when the repayment arrives, and an overdue receivable is written down to zero without waiting for anyone to mark it defaulted. The owner sets the underwriter and the depositor allowlist, but neither the owner nor the underwriter can move depositors' USDC except by funding a receivable through the market.
 
 ### 8.1 Security and risks
 
@@ -286,12 +296,12 @@ No other function moves funds: `register`, `confirm` and `markDefaulted` move no
 
 | Layer | Technology | Why this choice |
 |---|---|---|
-| Contracts | Solidity 0.8.28, Foundry (forge 1.10.1), OpenZeppelin Contracts 5.7.0 (`SafeERC20`, `ReentrancyGuard`, `Ownable2Step`) | Audited building blocks for the parts that guard money (token transfers, reentrancy, two-step ownership) instead of our own; Foundry runs the unit, reentrancy and fuzz tests in Solidity. Compiled for the `cancun` EVM version because C-Chain and Fuji support Cancun, not Pectra (`contracts/foundry.toml`) |
+| Contracts | Solidity 0.8.28, Foundry (forge 1.10.1), OpenZeppelin Contracts 5.7.0 (`SafeERC20`, `ReentrancyGuard`, `Ownable2Step`, `ERC4626`) | Audited building blocks for the parts that guard money (token transfers, reentrancy, two-step ownership, the vault's share accounting with its protection against first-depositor inflation) instead of our own; Foundry runs the unit, reentrancy and fuzz tests in Solidity. Compiled for the `cancun` EVM version because C-Chain and Fuji support Cancun, not Pectra (`contracts/foundry.toml`) |
 | Frontend | Next.js 16 (App Router), React 19, TypeScript, wagmi 3, viem 2, TanStack Query 5, Tailwind CSS 4 | One deployable app holds both the pages and the server-side demo routes. wagmi and viem give typed contract calls from the exported ABI and let each market call be simulated before the wallet signs it; TanStack Query caches and refreshes the on-chain reads |
 | Backend / indexing | No backend of our own beyond Next.js route handlers (`/api/demo`); Routescan's Etherscan-compatible log API for event history | The route handlers keep the demo wallets' keys on the server. The log API finds each step's transaction for the timeline, because the public Fuji RPC limits `eth_getLogs` to 100 blocks (`web/src/lib/config.ts`) |
 | Oracles / data | None | No price is involved: every amount is fixed in USDC when the receivable is registered, so there is nothing to price and no oracle to manipulate or go stale (`contracts/RISKS.md`) |
 | AI / ML | None in the product | The product makes no model calls. AI was used to build it (section 4) |
-| Blockchain | Avalanche C-Chain, Fuji testnet (chain 43113); the hackathon's Fuji test USDC; source verified on Routescan and Avalanche Builder Hub | C-Chain is EVM-compatible, so standard Solidity tooling and wallets work unchanged. Why Avalanche rather than another EVM chain: section 2 |
+| Blockchain | Avalanche C-Chain, Fuji testnet (chain 43113); the hackathon's Fuji test USDC; both contracts' source verified on Routescan and Avalanche Builder Hub | C-Chain is EVM-compatible, so standard Solidity tooling and wallets work unchanged. Why Avalanche rather than another EVM chain: section 2 |
 
 ## 10. AI and agents
 
@@ -354,19 +364,20 @@ Nothing reads a `.env` in the repo root. The root `.env.example` lists every var
 ```text
 .
 ├── contracts/                 Foundry project
-│   ├── src/                   InvoiceMarket.sol
-│   ├── test/                  InvoiceMarket.t.sol, mocks/ (MockUSDC, ReentrantToken)
-│   ├── script/                Deploy.s.sol, DemoFlow.s.sol
-│   ├── abi/                   exported ABI for the web app
+│   ├── src/                   InvoiceMarket.sol, PeshinPool.sol
+│   ├── test/                  InvoiceMarket.t.sol, PeshinPool.t.sol, mocks/ (MockUSDC, ReentrantToken)
+│   ├── script/                Deploy.s.sol, DemoFlow.s.sol, DeployPool.s.sol, PoolDemoFlow.s.sol,
+│   │                          RotateUnderwriter.s.sol, timing/ (timed pool runs and their log)
+│   ├── abi/                   exported ABIs (InvoiceMarket, PeshinPool) for the web app
 │   ├── lib/                   vendored OpenZeppelin Contracts and forge-std
-│   ├── broadcast/             forge records of the Fuji deploy and demo run
+│   ├── broadcast/             forge records of the Fuji deploys and the first demo run
 │   ├── DEPLOYMENT.md          deployment and demo-transaction record
 │   ├── INTERFACE.md           contract interface for the frontend
 │   └── RISKS.md               risk notes behind section 8.1
 ├── web/                       Next.js app
-│   ├── src/app/               pages (/, /seller, /buyer, /funder, /invoice) and api/demo
+│   ├── src/app/               pages (/, /seller, /buyer, /funder, /invoice, /pool) and api/demo
 │   ├── src/components/        UI components
-│   ├── src/hooks/             transaction, receivable and demo hooks
+│   ├── src/hooks/             transaction, receivable, pool and demo hooks
 │   ├── src/lib/               chain config, ABI, receivable math, server-side demo logic
 │   ├── src/i18n/              English strings
 │   └── scripts/sync-abi.mjs   copies contracts/abi into the app
