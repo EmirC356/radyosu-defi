@@ -231,6 +231,13 @@ Value of one share in USDC base units: `convertToAssets(1e12)`.
 | `maxDeposit(account)` | 0 if not allowlisted, otherwise unlimited |
 | `maxWithdraw(account)`, `maxRedeem(account)` | capped at idle cash |
 
+Also in the ABI, unchanged from OpenZeppelin: the rest of ERC-20 (`name` = "Peshin Pool USDC", `symbol` = pshUSDC,
+`allowance`, `approve`, `transferFrom`, events `Transfer` and `Approval`), the rest of ERC-4626 (`maxMint`,
+`previewDeposit`, `previewWithdraw`, `convertToShares`), Ownable2Step (`owner`, `pendingOwner`, `transferOwnership`,
+`acceptOwnership`, `renounceOwnership`, events `OwnershipTransferStarted` and `OwnershipTransferred`), the constant
+`BPS` = 10000, and the standard `ERC20…`, `OwnableInvalidOwner` and `SafeERC20FailedOperation` errors. Checked against
+the ABI of the deployed (verified) source on 2026-12-04.
+
 **Show a receivable's pool value** with `invoiceValue(id)`, and the share price with `convertToAssets(1e12)`.
 NAV does not accrue: it moves at repayment (up by the yield) and at `dueDate + gracePeriod` if unpaid (down by
 the cost). See RISKS.md → PeshinPool for the two limitations to state in the UI.
