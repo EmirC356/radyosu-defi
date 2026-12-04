@@ -1,37 +1,77 @@
 /*
- * The one place for colors, fonts and radii: Peshin brand kit (Radyosu-4vision/naz/2026-12-03_marka_kiti.md).
- * Components only use the Tailwind names defined below (bg-surface, text-muted, …).
+ * The one place for colors, fonts and radii: Peshin brand kit (Radyosu-4vision/naz/2026-12-03_marka_kiti.md),
+ * restyled on 4 Dec 2026 (Radyosu-4vision/emir/2026-12-04_web_restyle_spec.md). Components only use the Tailwind
+ * names defined below (bg-surface, text-muted, …).
  *
- * Kit values: bg, surface, text, text-2, primary, on-primary, success, warning, danger.
- * Added here (not in the kit, taken from Naz's earlier style note stil-karari.md): surface-2 #111111 for inputs,
- * border #292929. The "simulated" label uses the kit's warning orange, as the kit says.
+ * Colour roles (spec, binding):
+ *   coral   #ff8a5c  action only: primary buttons, the selected chip, the focus ring. Nothing else is orange.
+ *   ice     #a0c3ec  links only.
+ *   amber   #f5c84c  SIMULATED (dashed outline badge) and warnings: waiting, due soon, no gas.
+ *   red     #ff4f7b  errors, Defaulted, not allowed. (The old #f26b6b was only 1.28:1 away from coral.)
+ *   green   #4ade80  success: repaid, confirmed.
+ * Every status, warning and error carries an icon and a word, never colour alone.
  *
  * Contrast (WCAG 2, checked with scripts/contrast.mjs; 4.5 is the minimum for body text):
- *   text / bg 18.97 · text / surface 17.18 · text-2 / bg 6.08 · on-primary / primary 10.85   (the kit's four pairs)
- *   text-2 / surface 5.51 · primary / bg 10.85 · primary / surface 9.83 · success / surface 10.29
- *   warning / surface 6.87 · danger / surface 6.05 · bg / warning (badge text on orange) 7.59 · text-2 / surface-2 5.80
+ *   text on coral button 8.52 · on coral hover 10.24 · coral / bg 8.52 · coral / card 7.72
+ *   amber / bg 12.49 · amber / card 11.31 · amber / its pill 9.75 · amber / simulated box 11.53
+ *   red / bg 6.28 · red / card 5.68 · red / its pill 5.61
+ *   green / bg 11.36 · green / card 10.29 · green / its pill 9.32
+ *   ice link / bg 10.85 · ice link / card 9.83
+ *   text / bg 18.97 · text / card 17.18 · text / neutral pill 14.39 · text / border 13.87
+ *   muted / bg 7.91 · muted / card 7.16 · muted / input 7.73 · text-2 / card 10.31
+ *   soft text / card 13.30 · plum label / plum 11.31 · plum secondary / plum 9.31
  */
 
 :root {
   --rf-bg: #0a0a0a;
   --rf-surface: #171717;
-  --rf-surface-2: #111111;
-  --rf-border: #292929;
+  --rf-surface-2: #0f0c16;
+  --rf-border: #2e2638;
   --rf-text: #fafafa;
-  --rf-muted: #8a8f96;
-  --rf-primary: #a0c3ec;
-  --rf-primary-fg: #0a0a0a;
-  --rf-success: #4ade80;
-  --rf-warning: #ff7a17;
-  --rf-danger: #f26b6b;
-  --rf-info: #a0c3ec;
-  --rf-sim: #ff7a17; /* "simulated" label = the kit's warning orange */
-  --rf-sim-fg: #0a0a0a;
+  --rf-text-2: #c9c1d6;
+  --rf-muted: #a8a0b8; /* also input placeholders (#7d7590 from the boards is 4.44:1 on inputs, under 4.5) */
+  --rf-text-soft: #e2dbec; /* long body copy on the home cards */
 
-  /* Geist (the kit's one font), loaded by next/font in app/layout.tsx. Geist Mono only for addresses and hashes. */
+  --rf-primary: #ff8a5c; /* coral: action only */
+  --rf-primary-hover: #ffa47d;
+  --rf-primary-fg: #0a0a0a;
+  --rf-link: #a0c3ec; /* ice: links only */
+  --rf-link-hover: #cfe0f5;
+
+  --rf-warning: #f5c84c;
+  --rf-warning-bg: #2a2410;
+  --rf-warning-line: #4a4020;
+  --rf-sim: #f5c84c; /* SIMULATED: amber text, dashed amber outline, transparent fill */
+  --rf-sim-bg: #17150c;
+  --rf-danger: #ff4f7b;
+  --rf-danger-bg: #2a1018;
+  --rf-danger-line: #6a2238;
+  --rf-success: #4ade80;
+  --rf-success-bg: #12241a;
+  --rf-success-line: #2a5a3c;
+  --rf-neutral-pill: #2a2433;
+
+  /* Secondary surfaces from the design boards */
+  --rf-btn-2: #1e1828; /* outlined secondary button */
+  --rf-btn-2-line: #3a3048;
+  --rf-btn-2-hover: #2a2236;
+  --rf-tab: #241d2e; /* active header tab */
+  --rf-plum: #221522; /* next-step and "you receive" boxes */
+  --rf-plum-line: #4a2a3c;
+  --rf-plum-text: #e2c9d6; /* label inside plum boxes */
+  --rf-plum-muted: #c9b8c6; /* secondary line inside plum boxes */
+  --rf-onchain: #1a1220;
+  --rf-onchain-line: #5a3a4a;
+  --rf-details: #14101b; /* neutral <details> box */
+  --rf-future: #4a3d5c; /* future steps, hover borders */
+  --rf-connected: #5fd4c8; /* wallet-connected dot */
+
+  /* Geist (the kit's one font), loaded by next/font in app/layout.tsx. Geist Mono only for addresses, hashes, eyebrows. */
   --rf-font-sans: var(--font-geist), system-ui, sans-serif;
   --rf-font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --rf-radius: 10px;
+  --rf-radius-control: 16px;
+  --rf-radius-input: 14px;
+  --rf-radius-card: 24px;
 }
 
 @theme inline {
@@ -40,16 +80,42 @@
   --color-surface-2: var(--rf-surface-2);
   --color-line: var(--rf-border);
   --color-ink: var(--rf-text);
+  --color-ink-2: var(--rf-text-2);
   --color-muted: var(--rf-muted);
+  --color-ink-soft: var(--rf-text-soft);
   --color-primary: var(--rf-primary);
+  --color-primary-hover: var(--rf-primary-hover);
   --color-primary-fg: var(--rf-primary-fg);
+  --color-link: var(--rf-link);
+  --color-link-hover: var(--rf-link-hover);
   --color-success: var(--rf-success);
+  --color-success-bg: var(--rf-success-bg);
+  --color-success-line: var(--rf-success-line);
   --color-warning: var(--rf-warning);
+  --color-warning-bg: var(--rf-warning-bg);
+  --color-warning-line: var(--rf-warning-line);
   --color-danger: var(--rf-danger);
-  --color-info: var(--rf-info);
+  --color-danger-bg: var(--rf-danger-bg);
+  --color-danger-line: var(--rf-danger-line);
   --color-sim: var(--rf-sim);
-  --color-sim-fg: var(--rf-sim-fg);
+  --color-sim-bg: var(--rf-sim-bg);
+  --color-neutral: var(--rf-neutral-pill);
+  --color-btn-2: var(--rf-btn-2);
+  --color-btn-2-line: var(--rf-btn-2-line);
+  --color-btn-2-hover: var(--rf-btn-2-hover);
+  --color-tab: var(--rf-tab);
+  --color-plum: var(--rf-plum);
+  --color-plum-line: var(--rf-plum-line);
+  --color-plum-ink: var(--rf-plum-text);
+  --color-plum-muted: var(--rf-plum-muted);
+  --color-onchain: var(--rf-onchain);
+  --color-onchain-line: var(--rf-onchain-line);
+  --color-details: var(--rf-details);
+  --color-future: var(--rf-future);
+  --color-connected: var(--rf-connected);
   --font-sans: var(--rf-font-sans);
   --font-mono: var(--rf-font-mono);
-  --radius-card: var(--rf-radius);
+  --radius-card: var(--rf-radius-card);
+  --radius-control: var(--rf-radius-control);
+  --radius-input: var(--rf-radius-input);
 }

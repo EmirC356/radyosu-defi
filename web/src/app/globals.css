@@ -6,21 +6,77 @@ body {
   color: var(--color-ink);
   font-family: var(--font-sans);
   font-feature-settings: "tnum" 1; /* tabular numbers: amounts line up (brand kit) */
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Faint ice-blue glow and grid behind the page top: atmosphere, not decoration. */
-.page-glow {
-  background:
-    radial-gradient(60rem 22rem at 15% -6rem, color-mix(in srgb, var(--color-primary) 13%, transparent), transparent 70%),
-    linear-gradient(to bottom, transparent, var(--color-bg) 26rem),
-    repeating-linear-gradient(90deg, color-mix(in srgb, var(--color-line) 55%, transparent) 0 1px, transparent 1px 72px);
+/* Ice is for links only. */
+.link {
+  color: var(--color-link);
+  text-underline-offset: 3px;
 }
+.link:hover {
+  color: var(--color-link-hover);
+}
+
+/* Role pages: a faint sunset glow at the top. */
+.role-glow {
+  background: radial-gradient(900px 420px at 50% -120px, #2d1636, var(--color-bg) 70%);
+}
+
+/* <details> boxes: no default marker, a chevron that turns when open. */
+details > summary {
+  list-style: none;
+  cursor: pointer;
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
+details[open] .chev {
+  transform: rotate(180deg);
+}
+
+/* ---------- Motion (all of it is switched off under prefers-reduced-motion, at the end) ---------- */
 
 @keyframes rise {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: none; }
 }
-.rise { animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.rise { animation: rise 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin { animation: spin 0.9s linear infinite; }
+
+/* The current step of a timeline or a transaction pulses. */
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 rgba(250, 250, 250, 0.45); }
+  100% { box-shadow: 0 0 0 12px rgba(250, 250, 250, 0); }
+}
+.pulse-ring { animation: pulse-ring 1.6s ease-out infinite; }
+
+/* Landing hero: a decorative port scene at sunset (aria-hidden, CSS and SVG only). */
+@keyframes sail { 0% { transform: translateX(-30vw); } 100% { transform: translateX(115vw); } }
+@keyframes lift { 0%, 100% { transform: translateY(0); } 45%, 60% { transform: translateY(46px); } }
+@keyframes floor { to { background-position: 0 64px; } }
+@keyframes glow { 0%, 100% { opacity: 0.75; } 50% { opacity: 1; } }
+@keyframes fill { 0% { width: 0; } 85%, 100% { width: 100%; } }
+@keyframes lit {
+  0%, 100% { background: var(--color-line); color: var(--color-muted); }
+  8%, 30% { background: var(--color-ink); color: var(--color-bg); }
+}
+.hero-sail { animation: sail 46s linear infinite; }
+.hero-lift { animation: lift 7s ease-in-out infinite; }
+.hero-floor { animation: floor 2.4s linear infinite; }
+.hero-sun {
+  animation: glow 6s ease-in-out infinite;
+  -webkit-mask-image: linear-gradient(#000 52%, transparent 52%), repeating-linear-gradient(#000 0 14px, transparent 14px 24px);
+  mask-image: linear-gradient(#000 52%, transparent 52%), repeating-linear-gradient(#000 0 14px, transparent 14px 24px);
+}
+.steps-track { animation: fill 10s ease-in-out infinite; }
+.steps-dot { animation: lit 10s ease-in-out infinite; background: var(--color-line); color: var(--color-muted); }
+
 @media (prefers-reduced-motion: reduce) {
-  .rise { animation: none; }
+  .rise, .spin, .pulse-ring, .hero-sail, .hero-lift, .hero-floor, .hero-sun, .steps-track, .steps-dot {
+    animation: none;
+  }
+  .steps-track { width: 100%; }
 }
