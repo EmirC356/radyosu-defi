@@ -1,6 +1,6 @@
 # Peshin
 
-**PENDING-HUMAN: one sentence on what the project does and for whom.**
+**On-chain dollar funding for Turkish exporters' open-account receivables: the exporter gets its money today, the funder earns the discount, and a smart contract enforces the rules.**
 
 <!-- Optional: a logo or a hero screenshot. Put images in docs/assets/. -->
 <!-- ![Screenshot](docs/assets/hero.png) -->
@@ -15,7 +15,7 @@
 |---|---|
 | **Event** | DeFi Hackathon · 4Vision × Team1 Türkiye · 2–5 Dec 2026 · Arkhaus İstanbul |
 | **Challenge / track** | Payments & Stablecoins; Real-World Assets |
-| **Short description** | PENDING-HUMAN: short description (the same text as the team-page description) |
+| **Short description** | A Turkish SME exporter that sells abroad on open account carries what is really the foreign buyer's risk, but borrows against it at home. We let a licensed factoring company fund that dollar receivable on-chain: the buyer confirms the debt, an allowlisted funder pays the exporter the discounted amount, and at maturity the contract pays the funder back, keeping 10% of the funder's yield as our fee. Funding rules, repayment and default are enforced by the contract on Avalanche; document checks, the bank payout and collection stay off-chain. |
 | **Repository** | https://github.com/EmirC356/radyosu-defi |
 | **Live demo** | PENDING-HUMAN: live demo URL |
 | **Demo video** | PENDING-HUMAN: demo video link |
@@ -24,7 +24,7 @@
 | **L1 bonus claimed** | No |
 | **Tech stack** | Solidity 0.8.28, Foundry, OpenZeppelin Contracts 5.7.0, Next.js 16, React 19, wagmi 3, viem 2, TanStack Query 5, Tailwind CSS 4 |
 | **Team** | Emir Ceylan, Ada Sarabil, Naz Zağlı ([Team](#14-team)) |
-| **Status** | TODO: Working end to end / Partially working / Prototype with mocked parts |
+| **Status** | Prototype with mocked parts (section 13) |
 
 ## 2. Event partner technologies
 

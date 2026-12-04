@@ -3,7 +3,7 @@
   "event": "defi-hackathon-2026-12",
   "project": {
     "name": "Peshin",
-    "oneLiner": "PENDING-HUMAN",
+    "oneLiner": "On-chain dollar funding for Turkish exporters' open-account receivables: the exporter gets its money today, the funder earns the discount, a smart contract enforces the rules.",
     "tracks": [
       "payments",
       "rwa"
