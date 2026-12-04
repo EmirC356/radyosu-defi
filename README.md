@@ -15,7 +15,7 @@
 |---|---|
 | **Event** | DeFi Hackathon · 4Vision × Team1 Türkiye · 2–5 Dec 2026 · Arkhaus İstanbul |
 | **Challenge / track** | Real-World Assets; Lending & Yield |
-| **Short description** | A Turkish SME exporter that sells abroad on open account carries what is really the foreign buyer's risk, but borrows against it at home. We let a licensed factoring company fund that dollar receivable on-chain: the buyer confirms the debt, an allowlisted funder pays the exporter the discounted amount, and when the buyer repays, the funder gets the face amount minus our fee, which comes out of the funder's yield (10% of it) at repayment. The funder can be a single wallet or our PeshinPool vault, where allowlisted depositors share the returns and the losses. Funding rules, repayment and default are enforced by the contracts on Avalanche; document checks, the bank payout and collection stay off-chain. |
+| **Short description** | A Turkish SME exporter that sells abroad on open account carries what is really the foreign buyer's risk, but borrows against it at home. In PeshinPool, allowlisted depositors pool USDC and an underwriter (in production, a licensed factoring company) uses it to fund those dollar receivables within caps the contract enforces; depositors share the returns and the losses. On Fuji, a receivable left unpaid past its due date and grace period lowered the share price for every depositor from 1.001079 to 0.962280 USDC, and the exporter's recourse payment brought it back to 1.002159. Nothing is funded before the buyer confirms the debt, the money goes straight to the exporter, and when the buyer repays, the funder gets the face amount minus our fee, which comes out of the funder's yield (10% of it) at repayment; a single allowlisted funder can also fund a receivable directly. Funding rules, repayment and default are enforced by the contracts on Avalanche; document checks, the bank payout and collection stay off-chain. |
 | **Repository** | https://github.com/EmirC356/radyosu-defi |
 | **Live demo** | [peshin-xi.vercel.app](https://peshin-xi.vercel.app) |
 | **Demo video** | PENDING-HUMAN: demo video link |
@@ -82,12 +82,6 @@ A first deployment of the same source, `0x5D67eF514E42A3F952B1d7A5A29059dB5e9c12
 
 | What happens | Network | Explorer link |
 |---|---|---|
-| Seller registers receivable #1 (invoice `DEMO-1796329201`, face 100 USDC, 300 bps discount, due in 24 h) | Avalanche Fuji | [0x2c8d8821…74cfd2d0](https://testnet.snowtrace.io/tx/0x2c8d882197f2e186a3b553dc36cafbcb5cae7feb0fa03d7493a5719674cfd2d0) |
-| Buyer confirms the debt on-chain | Avalanche Fuji | [0x39240bb4…e729e366](https://testnet.snowtrace.io/tx/0x39240bb4d93c5551949e1a4b53d6ad6fbc239d5e94644f37c5146b1de729e366) |
-| Funder approves 97 USDC to the market | Avalanche Fuji | [0x1f19163d…cb214219](https://testnet.snowtrace.io/tx/0x1f19163d78d28c4cecae74bbd2c20cc963c0f3444717238c62b4a625cb214219) |
-| Funder funds it: 97 USDC goes from the funder straight to the seller | Avalanche Fuji | [0xf1b93d2d…92c28a85](https://testnet.snowtrace.io/tx/0xf1b93d2d7a3586b113ed14f3017c8a5f71fdd8ce4a1bcbae4414988b92c28a85) |
-| Buyer approves 100 USDC to the market | Avalanche Fuji | [0xfe906e27…0eea31a7](https://testnet.snowtrace.io/tx/0xfe906e275c02723521f4974a27ce847678e11bf4c0d9114da2f6c0d00eea31a7) |
-| Buyer repays 100 USDC: 99.7 to the funder, 0.3 fee to the fee recipient | Avalanche Fuji | [0x1f9b9fde…17db41e4](https://testnet.snowtrace.io/tx/0x1f9b9fde0edb39c759931b8bbf3cbff1b64ebb4e6e5c778e71aeebe017db41e4) |
 | **Pool, receivable #5:** depositor approves 500 USDC to the pool | Avalanche Fuji | [0xed895ffd…42d2fc49](https://testnet.snowtrace.io/tx/0xed895ffd03b87c536306b81b3acac68575213afb4b2f2a0e7824e39742d2fc49) |
 | Depositor deposits 500 USDC into `PeshinPool` and gets 500 shares | Avalanche Fuji | [0x971fcfc2…28d9ce7b](https://testnet.snowtrace.io/tx/0x971fcfc2f4276db8f3c25dd8fd143d573eface74f58de55882f2138728d9ce7b) |
 | Seller registers receivable #5 (invoice `POOL-1796343119`, face 20 USDC, 300 bps discount, due in 24 h) | Avalanche Fuji | [0x4bf550d5…67ae8805](https://testnet.snowtrace.io/tx/0x4bf550d57ccb3811f936c8f0b33079e6cce5c67335f20145de9d645567ae8805) |
@@ -100,11 +94,17 @@ A first deployment of the same source, `0x5D67eF514E42A3F952B1d7A5A29059dB5e9c12
 | Underwriter funds it from the pool (19.4 USDC to the seller); nobody repays | Avalanche Fuji | [0x04cc20ee…7f61ef73](https://testnet.snowtrace.io/tx/0x04cc20ee155719c4ef4ea45a66b710a76daee7fbd0a83f501e753d5a7f61ef73) |
 | After the due date plus the 600 s grace period, the underwriter marks it defaulted (the pool had already written it down to zero) | Avalanche Fuji | [0x0e078340…3b65995e](https://testnet.snowtrace.io/tx/0x0e0783402b70aa9083e4d7940921d8faf6e12b483b8f9926c0862ac53b65995e) |
 | Seller approves 20 USDC to the market | Avalanche Fuji | [0xc0c0c228…fa9187ef](https://testnet.snowtrace.io/tx/0xc0c0c228f9975817428f16e2c1dc60415efc4e58ef252ff70385303dfa9187ef) |
-| Seller repays as recourse: 19.94 USDC to the pool, 0.06 fee to the fee recipient; the pool's value goes from 481.14 back to 501.08 USDC | Avalanche Fuji | [0x42bdbc06…aaa01b5a](https://testnet.snowtrace.io/tx/0x42bdbc06aff0e064f697820ba862c97c8185058f31c62c35af53322eaaa01b5a) |
+| Seller repays as recourse: 19.94 USDC to the pool, 0.06 fee to the fee recipient; the pool's value goes from 481.14 back to 501.08 USDC, and one share from 0.962280 to 1.002159 USDC | Avalanche Fuji | [0x42bdbc06…aaa01b5a](https://testnet.snowtrace.io/tx/0x42bdbc06aff0e064f697820ba862c97c8185058f31c62c35af53322eaaa01b5a) |
+| **Single funder, receivable #1:** seller registers receivable #1 (invoice `DEMO-1796329201`, face 100 USDC, 300 bps discount, due in 24 h) | Avalanche Fuji | [0x2c8d8821…74cfd2d0](https://testnet.snowtrace.io/tx/0x2c8d882197f2e186a3b553dc36cafbcb5cae7feb0fa03d7493a5719674cfd2d0) |
+| Buyer confirms the debt on-chain | Avalanche Fuji | [0x39240bb4…e729e366](https://testnet.snowtrace.io/tx/0x39240bb4d93c5551949e1a4b53d6ad6fbc239d5e94644f37c5146b1de729e366) |
+| Funder approves 97 USDC to the market | Avalanche Fuji | [0x1f19163d…cb214219](https://testnet.snowtrace.io/tx/0x1f19163d78d28c4cecae74bbd2c20cc963c0f3444717238c62b4a625cb214219) |
+| Funder funds it: 97 USDC goes from the funder straight to the seller | Avalanche Fuji | [0xf1b93d2d…92c28a85](https://testnet.snowtrace.io/tx/0xf1b93d2d7a3586b113ed14f3017c8a5f71fdd8ce4a1bcbae4414988b92c28a85) |
+| Buyer approves 100 USDC to the market | Avalanche Fuji | [0xfe906e27…0eea31a7](https://testnet.snowtrace.io/tx/0xfe906e275c02723521f4974a27ce847678e11bf4c0d9114da2f6c0d00eea31a7) |
+| Buyer repays 100 USDC: 99.7 to the funder, 0.3 fee to the fee recipient | Avalanche Fuji | [0x1f9b9fde…17db41e4](https://testnet.snowtrace.io/tx/0x1f9b9fde0edb39c759931b8bbf3cbff1b64ebb4e6e5c778e71aeebe017db41e4) |
 
-The first six transactions are one full lifecycle of receivable #1 with a single funder, sent on 2026-12-03 between 20:20:10 and 20:20:22 UTC (blocks 62042767–62042778) by `contracts/script/DemoFlow.s.sol` with the team's Fuji test wallets (seller, demo buyer, demo funder). Checked on-chain afterwards: receivable #1 is `Repaid`, and the market holds 0 USDC.
+The first thirteen transactions run through `PeshinPool`, on 2026-12-04 between 00:11:57 and 00:24:35 UTC (blocks 62051260–62051817). They were sent and timed by `contracts/script/timing/pool-runs.mjs`, whose receivable #5 run makes the same calls as `contracts/script/PoolDemoFlow.s.sol`; the demo funder is the depositor. Receivable #6 shows a default through the pool: once it was past its due date plus the grace period, the pool counted it at zero even before it was marked defaulted, so one share fell from 1.001079 to 0.962280 USDC for every depositor, and the seller's recourse payment brought it back to 1.002159 USDC. Checked on-chain afterwards: receivables #5 and #6 are `Repaid` with the pool as funder. The pool values above are as of that run (00:25 UTC); later test runs change them. None of these transactions were sent through the web app. Details: [contracts/DEPLOYMENT.md](contracts/DEPLOYMENT.md).
 
-The other thirteen run through `PeshinPool`, on 2026-12-04 between 00:11:57 and 00:24:35 UTC (blocks 62051260–62051817). They were sent and timed by `contracts/script/timing/pool-runs.mjs`, whose receivable #5 run makes the same calls as `contracts/script/PoolDemoFlow.s.sol`; the demo funder is the depositor. Receivable #6 shows a default through the pool: once it was past its due date plus the grace period, the pool counted it at zero even before it was marked defaulted, and the seller's recourse payment restored the pool's value. Checked on-chain afterwards: receivables #5 and #6 are `Repaid` with the pool as funder. The pool values above are as of that run (00:25 UTC); later test runs change them. None of these transactions were sent through the web app. Details: [contracts/DEPLOYMENT.md](contracts/DEPLOYMENT.md).
+The last six transactions are one full lifecycle of receivable #1 with a single funder, sent on 2026-12-03 between 20:20:10 and 20:20:22 UTC (blocks 62042767–62042778) by `contracts/script/DemoFlow.s.sol` with the team's Fuji test wallets (seller, demo buyer, demo funder). Checked on-chain afterwards: receivable #1 is `Repaid`, and the market holds 0 USDC.
 
 ### 3.3 Own Avalanche L1
 
@@ -152,7 +152,7 @@ starter kits are fine; list them. AI use is unlimited; say how you used it.
 
 ## 6. Solution
 
-We built a receivable market contract on Avalanche (`InvoiceMarket`, section 3.1), a pool that funds receivables from many depositors' money (`PeshinPool`, section 3.1), and a web app for the roles. The path through the deployed contracts:
+We built a pool that funds receivables from many depositors' money (`PeshinPool`, section 3.1), the receivable market contract it funds through (`InvoiceMarket`, section 3.1), both on Avalanche, and a web app for the roles. The path through the deployed contracts:
 
 1. **The exporter (seller) registers the receivable:** a hash of the invoice, the foreign buyer's address, the face amount in USDC, the due date and the discount. No money moves.
 2. **The buyer confirms the debt on-chain.** Nothing can be funded before this.
@@ -169,7 +169,7 @@ We built a receivable market contract on Avalanche (`InvoiceMarket`, section 3.1
 | Collection from the buyer | Off-chain |
 | Capital, funding rules, repayment order, sharing of losses | **On-chain** |
 
-On-chain sharing of losses is the pool's job: a receivable the pool funded that is still unpaid at its due date plus the grace period lowers the share price for every depositor, and a later repayment by the buyer or the exporter raises it again. With a single funder, that funder bears the whole loss.
+On-chain sharing of losses is the pool's job: a receivable the pool funded that is still unpaid at its due date plus the grace period lowers the share price for every depositor, and a later repayment by the buyer or the exporter raises it again. On Fuji this happened with real transactions (section 3.2, receivable #6): one share fell from 1.001079 to 0.962280 USDC for every depositor, and the exporter's recourse payment brought it back to 1.002159 USDC. With a single funder, that funder bears the whole loss.
 
 In the demo, steps 3 and 4 move test USDC directly to the exporter and from the buyer, and the team plays the buyer. Those are mocks 2, 3 and 7 in section 13. How the factoring company's bank payout and the off-chain collection would be reflected on-chain is not built yet (section 13, known limitations).
 
@@ -198,6 +198,10 @@ Screenshots of the web app reading the live Fuji contracts, taken on 2026-12-04 
 
 ![Home page](web/screenshots/r-home.png)
 
+**Pool page:** share price, pool value, idle cash, the receivables the pool funded (#5 and #6), and the deposit form, here for a wallet that is not an approved depositor.
+
+![Pool page](web/screenshots/r-pool.png)
+
 **Exporter page:** register a receivable (amount, discount presets with the term and the annual rate, due date, buyer or "Use demo buyer", invoice file or number) and the exporter's own receivables.
 
 ![Exporter page](web/screenshots/r-seller.png)
@@ -209,10 +213,6 @@ Screenshots of the web app reading the live Fuji contracts, taken on 2026-12-04 
 **Funder page:** a wallet that is not on the funder allowlist is told it can't fund; the contract rejects it.
 
 ![Funder page](web/screenshots/r-funder.png)
-
-**Pool page:** share price, pool value, idle cash, the receivables the pool funded (#5 and #6), and the deposit form, here for a wallet that is not an approved depositor.
-
-![Pool page](web/screenshots/r-pool.png)
 
 Also in that folder: the [home page on a phone](web/screenshots/r-home-mobile.png), the [live-run card](web/screenshots/live-run.png) after receivable #10, and the exporter, buyer, funder and pool pages with no wallet connected ([exporter](web/screenshots/r-seller-nowallet.png), [buyer](web/screenshots/r-buyer-nowallet.png), [funder](web/screenshots/r-funder-nowallet.png), [pool](web/screenshots/r-pool-nowallet.png)). Earlier screenshots, taken before the restyle: the invoice page after the [one-wallet path (#7)](web/screenshots/detail-one-wallet-7.png) and the [three-wallet path (#9)](web/screenshots/detail.png), the [no-gas panel](web/screenshots/no-gas-panel.png), and the pool page for an [approved depositor](web/screenshots/pool-depositor.png).
 
