@@ -276,7 +276,6 @@ export function SellerForm({ children }: { children?: ReactNode }) {
               </span>
               <input className="sr-only" type="file" aria-label={t.seller.invoiceFile} onChange={(e) => onFile(e.target.files?.[0])} />
             </label>
-            <p className="text-[14px] leading-relaxed text-muted">{t.seller.invoicePrivacy}</p>
             {(hashing || invoiceHash) && (
               <p className="text-[14px] text-ink-2">
                 {t.seller.hash}: <span className="font-mono">{hashing ? t.seller.hashing : shortHash(invoiceHash!)}</span>

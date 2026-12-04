@@ -73,9 +73,6 @@ export function JudgePath() {
           <li key={step}>{step}</li>
         ))}
       </ol>
-      <p className="text-[15px] leading-relaxed text-muted">
-        {t.demo.lead} {t.demo.cap(capText(s))}
-      </p>
       <ButtonLink href="/seller" className="mt-auto self-start px-[26px] py-4">
         {t.home.start} <span aria-hidden>→</span>
       </ButtonLink>
@@ -211,7 +208,6 @@ export function LiveRun() {
         <>
           <h3 className="text-[26px] font-semibold tracking-[-0.02em] sm:text-[30px]">{t.liveRun.title}</h3>
           <p className="text-[17px] leading-relaxed text-ink-soft sm:text-[18px]">{t.liveRun.lead}</p>
-          <p className="text-[15px] leading-relaxed text-muted">{t.mocks.serverRules(capText(s))}</p>
           <Button variant="secondary" size="custom" className="mt-auto h-[58px] self-start rounded-control !border-future !bg-transparent hover:!bg-btn-2 px-[26px] text-[18px] font-semibold" disabled={!enabled || running} onClick={run}>
             {t.liveRun.start}
           </Button>

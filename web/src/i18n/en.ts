@@ -123,7 +123,6 @@ export const en = {
   /** Simulated counterparties: team test wallets that play the buyer and the funder for one-wallet visitors. */
   demo: {
     title: "Demo counterparties (simulated)",
-    lead: "Trying it with one wallet? The team's test wallets play the buyer and the funder. Trigger each next step with the button below.",
     actions: {
       confirm: "Simulate buyer confirmation",
       fund: "Simulate funding",
@@ -262,11 +261,10 @@ export const en = {
     discountHelp: (pct: string, price: string) => `The funder buys the receivable at a ${pct}% discount: you receive ${price} when it is funded.`,
     invoice: "Invoice",
     invoiceFile: "Attach the invoice file",
-    invoiceFileBody: "Or just the invoice number. The file stays in your browser; only its fingerprint goes on-chain.",
+    invoiceFileBody:
+      "Or just the invoice number. The file never leaves your browser: only its fingerprint (hash) goes on-chain. An invoice number is hashed together with your address.",
     invoiceNumber: "Invoice number",
     invoiceNumberPlaceholder: "Optional with a file",
-    invoicePrivacy:
-      "The file never leaves your browser: only its fingerprint (hash) goes on-chain. An invoice number is hashed together with your address.",
     hash: "Fingerprint",
     hashing: "Computing…",
     submit: "Register invoice",
