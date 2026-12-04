@@ -45,7 +45,8 @@ let justConnected = false;
 
 /** False during server render and hydration, true after: wallet state only exists in the browser. */
 const noop = () => () => {};
-function useMounted() {
+/** False during SSR and hydration, true after: gate anything that depends on the wallet. */
+export function useMounted() {
   return useSyncExternalStore(noop, () => true, () => false);
 }
 

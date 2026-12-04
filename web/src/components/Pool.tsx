@@ -16,7 +16,7 @@ import { Mocks } from "./Mocks";
 import { Stat } from "./Receivable";
 import { TxStatus } from "./TxStatus";
 import { Button, Card, Field, H2, inputCls, Notice, StatusBadge } from "./ui";
-import { ConnectButtons, FaucetHint, useOnFuji } from "./Wallet";
+import { ConnectButtons, FaucetHint, useMounted, useOnFuji } from "./Wallet";
 
 const shares = (v: bigint) =>
   new Intl.NumberFormat(t.locale, { maximumFractionDigits: 6 }).format(Number(formatUnits(v, POOL_SHARE_DECIMALS)));
@@ -121,6 +121,8 @@ function Position() {
   const acct = usePoolAccount(onFuji ? address : undefined);
   const dep = useTx();
   const wd = useTx();
+  const mounted = useMounted();
+  if (!mounted) return null;
   if (!address || !onFuji)
     return (
       <Card className="flex flex-wrap items-center justify-between gap-4">

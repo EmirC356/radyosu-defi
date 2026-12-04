@@ -11,7 +11,7 @@ import { SellerForm } from "./SellerForm";
 import { DemoAction } from "./Demo";
 import { Notice } from "./ui";
 import { Mock, Mocks } from "./Mocks";
-import { FaucetHint, Gate, useOnFuji } from "./Wallet";
+import { FaucetHint, Gate, useMounted, useOnFuji } from "./Wallet";
 
 export function RolesHint() {
   return <p className="text-xs text-muted">{t.home.roles}</p>;
@@ -144,6 +144,8 @@ export function FunderStatus() {
 
 export function InvestorScreen() {
   const { address } = useConnection();
+  // The server never knows the wallet; render the wallet-dependent list only after hydration.
+  const mounted = useMounted();
   return (
     <Gate needsWallet={false}>
       <FunderStatus />
@@ -155,7 +157,7 @@ export function InvestorScreen() {
         filter={(r) => r.status === Status.Confirmed && !isPastDue(r)}
         render={(r) => <ReceivableRow r={r} investorView action={<FundAction r={r} />} />}
       />
-      {address && (
+      {mounted && address && (
         <ReceivableList
           title={t.investor.mine}
           empty={t.investor.mineEmpty}
