@@ -78,12 +78,13 @@
     }
   ],
   "mocked": [
-    "Invoice verification: the invoice is not checked against e-Fatura (GİB); the buyer's on-chain confirmation is the only proof the debt exists.",
-    "Buyer firm: the team plays the buyer (a team test wallet, or the user with a second wallet account); no real buyer firm takes part.",
-    "Settlement currency: test USDC on Fuji stands in for TL, which would be settled off-chain.",
-    "Funder KYC: the funder allowlist is enforced on-chain, but the team adds addresses with no real KYC or licence check.",
-    "Demo counterparties: team-run server wallets act as the demo buyer and the demo funder in the one-wallet demo path; their transactions are real Fuji transactions.",
-    "Grace period: 600 seconds is a demo value so a default can be shown on stage; a real deployment would use days."
+    "1. Invoice and customs document checks: there are none; the contract stores the invoice hash it is given. In the production design a licensed factoring company checks the documents off-chain.",
+    "2. Buyer and collection: the team plays the foreign buyer and whoever collects the payment (a team test wallet, or the user with a second wallet account).",
+    "3. Payout to the exporter: in the demo the exporter receives USDC; in reality the factoring company pays the exporter by bank transfer.",
+    "4. Funder KYC: there is no real KYC for funders; the allowlist is enforced on-chain, but the team fills it.",
+    "5. Demo wallet limits: the 20 USDC cap on the team's demo wallets and the request limit are web-server rules, not contract rules.",
+    "6. Grace period: the 10-minute (600 s) grace period after the due date is a demo value; in reality it would be days.",
+    "7. USDC: the hackathon's Fuji test USDC, not Circle's."
   ],
   "aiTools": "Claude Code: wrote the InvoiceMarket contract, its Foundry tests and the Next.js web app under Emir Ceylan's direction, and filled in README.md and hackathon.json from the repo's files and on-chain records."
 }

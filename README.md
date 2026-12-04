@@ -174,9 +174,9 @@ There is no oracle and no indexer of our own.
 |---|---|---|
 | `InvoiceMarket` (`contracts/src/InvoiceMarket.sol`) | Receivable state machine; moves USDC directly between the parties on `fund` and `repay` and never holds it; funder allowlist; fee | Solidity 0.8.28, Foundry, OpenZeppelin Contracts 5.7.0 |
 | Web app (`web/`) | Turkish UI: home with the one-wallet path, seller page (`/isletme`), buyer page (`/alici`), funder page (`/fonlayan`), receivable page (`/fatura`). Reads receivables over the Fuji RPC; sends transactions from the user's wallet (exact USDC approval, then simulate, then send) | Next.js 16, React 19, wagmi 3, viem 2, TanStack Query 5, Tailwind CSS 4 |
-| Demo route handlers (`web/src/app/api/demo`) | Server-side stand-ins for the buyer firm and the funder in the one-wallet path: sign `confirm`, `fund` or `repay` with the team's demo wallets | Next.js route handlers, viem |
+| Demo route handlers (`web/src/app/api/demo`) | Server-side stand-ins for the foreign buyer and the funder in the one-wallet path: sign `confirm`, `fund` or `repay` with the team's demo wallets | Next.js route handlers, viem |
 | Timeline | Finds the transaction of each step of a receivable from its event logs | Routescan's Etherscan-compatible log API |
-| Test USDC | Settlement token (not ours) | ERC-20 on Fuji, 6 decimals |
+| Test USDC | The token the contract moves between the parties (not ours; mock 7 in section 13) | ERC-20 on Fuji, 6 decimals |
 
 **Key flows:**
 
@@ -192,7 +192,7 @@ If a funded receivable is still unpaid at `dueDate + gracePeriod`, anyone can ca
 *Two demo paths in the web app.*
 
 1. **Three wallet accounts.** The user plays all three roles with three accounts in one browser wallet, switching accounts between the seller, buyer and funder pages. The contract refuses self-confirmation and self-funding, so the roles must be different accounts. Every step is signed in the user's wallet and needs test AVAX and test USDC; the funding account must be on the funder allowlist.
-2. **One wallet, simulated counterparties.** The user registers an invoice as the seller with the demo buyer's address, then, on the receivable's page, triggers the buyer's confirmation, the funding and the buyer's repayment one by one. `POST /api/demo/{confirm|fund|repay}` signs each step with the team's demo buyer or demo funder wallet (server-only keys). Each is a real Fuji transaction, tagged "simüle" in the UI. The server acts only on receivables whose buyer is the demo buyer and whose face amount is within a cap (20 USDC by default), re-checks the status, due date and allowlist on-chain, approves the exact USDC amount, simulates before sending, rejects requests from other origins (requests without an Origin header are let through), and rate-limits per IP and globally.
+2. **One wallet, simulated counterparties.** The user registers an invoice as the seller with the demo buyer's address, then, on the receivable's page, triggers the buyer's confirmation, the funding and the buyer's repayment one by one. `POST /api/demo/{confirm|fund|repay}` signs each step with the team's demo buyer or demo funder wallet (server-only keys). Each is a real Fuji transaction, tagged as simulated in the UI. The server acts only on receivables whose buyer is the demo buyer and whose face amount is within a cap (20 USDC by default), re-checks the status, due date and allowlist on-chain, approves the exact USDC amount, simulates before sending, rejects requests from other origins (requests without an Origin header are let through), and rate-limits per IP and globally.
 
 **Design decisions:** TODO: the two or three choices that shaped the system and why you made them.
 
@@ -217,7 +217,7 @@ valid answer; an empty row is not.
 | Fund-moving path: `repay` by the buyer (buyer → funder `face − fee`, fee recipient `fee`) | Yes | Only the buyer, only from `Funded` or `Defaulted`, once. Pulls `faceAmount` from the buyer; the fee rate is the one fixed at funding. A funder removed from the allowlist after funding is still repaid | Success: `test_repay_paysInvestorAndFee`, `test_repay_afterDefault_stillPaysInvestor`, `test_repay_withZeroFeeSkipsFeeTransfer`, `test_removedFunder_stillGetsRepaid`. Failure: `test_repay_revertsForStrangerSellerInvestor`, `test_repay_revertsWhenRegistered`, `test_repay_revertsWhenConfirmed`, `test_repay_revertsTwice`, `test_repay_revertsOnUnknownId`, `test_repay_revertsWithoutAllowance`, `test_reentrancy_repayReenteringRepayIsBlocked`, `test_reentrancy_repayReenteringFundIsBlocked` |
 | Fund-moving path: `repay` by the seller after a default (recourse; seller → funder `face − fee`, fee recipient `fee`) | Yes | The seller can call `repay` only once the receivable is `Defaulted`; the funder is paid exactly as when the buyer repays | Success: `test_recourse_sellerRepaysAfterDefault_funderPaidAsNormal`. Failure: `test_recourse_sellerCannotRepayBeforeDefault`, `test_recourse_strangerAndFunderStillCannotRepayAfterDefault`, `test_recourse_sellerCannotRepayUnfundedReceivable`, `test_recourse_sellerWithoutAllowanceReverts`, `test_recourse_cannotRepayTwice`, `test_reentrancy_recourseRepayReenteringRepayIsBlocked` |
 
-No other function moves funds: `register`, `confirm` and `markDefaulted` move nothing, and the admin functions cannot touch USDC. More rows (funder-allowlist powers, fake invoices and seller–buyer collusion, regulatory positioning, allowance handling, the state machine, input validation, token assumptions, timestamps) are in [contracts/RISKS.md](contracts/RISKS.md). All 76 tests in `contracts/test/InvoiceMarket.t.sol` pass (`forge test`, re-run 2026-12-04).
+No other function moves funds: `register`, `confirm` and `markDefaulted` move nothing, and the admin functions cannot touch USDC. More rows (funder-allowlist powers, fake invoices and seller–buyer collusion, allowance handling, the state machine, input validation, token assumptions, timestamps) are in [contracts/RISKS.md](contracts/RISKS.md). All 76 tests in `contracts/test/InvoiceMarket.t.sol` pass (`forge test`, re-run 2026-12-04).
 
 **Static analysis:** Slither 0.11.6 on `src/InvoiceMarket.sol` (2026-12-03): 5 results; 1 fixed (`unindexed-event-address` on `FeeRecipientUpdated`), 4 accepted (`timestamp` comparisons, which are deliberate). `forge lint` (Foundry 1.10.1): 6 warnings, no errors (4 timestamp comparisons, 2 false positives on functions that do emit events). `forge coverage`: 100% of lines, statements, branches and functions in `src/InvoiceMarket.sol`. Details in [contracts/RISKS.md](contracts/RISKS.md).
 
@@ -274,7 +274,7 @@ Nothing reads a `.env` in the repo root. The root `.env.example` lists every var
 | `OWNER` | No | `contracts/.env`. Contract owner; defaults to the deployer |
 | `FEE_BPS` | No | `contracts/.env`. Fee in bps of the funder's yield; defaults to 1000 |
 | `GRACE_PERIOD` | No | `contracts/.env`. Seconds after the due date before a receivable can be marked defaulted; defaults to 600 (demo value) |
-| `USDC_ADDRESS` | No | `contracts/.env`. Settlement token; defaults to the hackathon's Fuji test USDC |
+| `USDC_ADDRESS` | No | `contracts/.env`. Token the market moves; defaults to the hackathon's Fuji test USDC |
 | `MARKET_ADDRESS` | Only for the demo script | `contracts/.env`. Market that `DemoFlow.s.sol` runs a lifecycle against |
 | `DEMO_BUYER_KEY`, `DEMO_FUNDER_KEY` | No | In `contracts/.env`: the buyer and funder keys for `DemoFlow.s.sol`. In `web/.env.local`: server-only keys of the team's demo buyer and demo funder wallets for the one-wallet demo path; empty turns that path off. Fresh Fuji-only test wallets; the funder must be allowlisted |
 | `DEMO_FACE`, `DEMO_DISCOUNT_BPS` | No | `contracts/.env`. Face amount (base units, default 100 USDC) and discount (default 300 bps) for `DemoFlow.s.sol` |
@@ -320,12 +320,15 @@ Nothing reads a `.env` in the repo root. The root `.env.example` lists every var
 
 | Feature | Status | Notes |
 |---|---|---|
-| Invoice verification | 🧪 Mocked | The invoice is not checked against e-Fatura (GİB). The contract stores the hash it is given; the buyer's on-chain confirmation is the only proof the debt exists. Labelled in the UI |
-| Buyer firm | 🧪 Mocked | The team plays the buyer: a team test wallet (or the user with a second wallet account) confirms and repays. No real buyer firm takes part. Labelled in the UI |
-| Settlement currency | 🧪 Mocked | Test USDC on Fuji (the hackathon DEX token `0x4B0a…562a`) stands in for TL, which would be settled off-chain. Labelled in the UI |
-| Funder KYC | 🧪 Mocked | The funder allowlist is enforced on-chain, but the team adds the addresses with no real KYC or licence check. Labelled in the UI |
-| Demo buyer and demo funder | 🧪 Mocked | In the one-wallet demo path, team-run server wallets (`DEMO_BUYER_KEY`, `DEMO_FUNDER_KEY`) act as the demo buyer and the demo funder. Their transactions are real Fuji transactions; the counterparties are not real firms. Tagged "simüle" in the UI |
-| Grace period | 🧪 Mocked | 600 s, immutable (read on-chain), so that a default can be shown on stage. A real deployment would use days, which means a new deployment. Not yet labelled as a demo value in the UI |
+| 1. Invoice and customs document checks | 🧪 Mocked | There are none. The contract stores the invoice hash it is given; nothing checks the invoice or the customs and shipping documents. In the production design a licensed factoring company does this off-chain (section 6) |
+| 2. Buyer and collection | 🧪 Mocked | The team plays the foreign buyer, and with it whoever collects the payment: a team test wallet (or the user with a second wallet account) confirms the debt and repays. No real importer takes part |
+| 3. Payout to the exporter | 🧪 Mocked | In the demo the exporter (seller) receives USDC. In reality the factoring company pays the exporter by bank transfer |
+| 4. Funder KYC | 🧪 Mocked | There is no real KYC for funders. The allowlist is enforced on-chain, but the team fills it |
+| 5. Demo wallet limits | 🧪 Mocked | The 20 USDC cap on the team's demo wallets and the request limit are rules of the web server, not of the contract. The contract has no such cap |
+| 6. Grace period | 🧪 Mocked | The 10-minute (600 s) grace period after the due date is a demo value, so that a default can be shown on stage. In reality it would be days. It is immutable, so changing it means a new deployment |
+| 7. USDC | 🧪 Mocked | The USDC is the hackathon's Fuji test USDC (`0x4B0a…562a`), not Circle's |
+
+PENDING-HUMAN: confirm that the deployed web app labels all seven mocks on the screens where they apply <!-- at the time of writing the web session's English UI with all seven labels was not yet committed; the committed UI labelled 1–4 and the demo wallets, in older wording -->
 
 **Known limitations:** TODO
 
