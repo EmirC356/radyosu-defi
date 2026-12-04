@@ -154,10 +154,11 @@
     "1. Invoice and customs document checks: there are none; the contract stores the invoice hash it is given. In the production design a licensed factoring company checks the documents off-chain.",
     "2. Buyer and collection: the team plays the foreign buyer and whoever collects the payment (a team test wallet, or the user with a second wallet account).",
     "3. Payout to the exporter: in the demo the exporter receives USDC; in reality the factoring company pays the exporter by bank transfer.",
-    "4. Funder KYC: there is no real KYC for funders; the allowlist is enforced on-chain, but the team fills it.",
+    "4. Funder and depositor KYC: there is no real KYC for funders or pool depositors; both allowlists are enforced on-chain, but the team fills them by hand.",
     "5. Demo wallet limits: the 20 USDC cap on the team's demo wallets and the request limit are web-server rules, not contract rules.",
     "6. Grace period: the 10-minute (600 s) grace period after the due date is a demo value; in reality it would be days.",
-    "7. USDC: the hackathon's Fuji test USDC, not Circle's."
+    "7. USDC: the hackathon's Fuji test USDC, not Circle's.",
+    "8. Shared admin key: in the demo one Fuji test key is the market owner, the pool owner and the demo seller, and it appointed the pool underwriter; in production these would be separate parties behind multisigs."
   ],
   "aiTools": "Claude Code: wrote the InvoiceMarket and PeshinPool contracts, their Foundry tests and the Next.js web app under Emir Ceylan's direction, and filled in README.md and hackathon.json from the repo's files and on-chain records."
 }
