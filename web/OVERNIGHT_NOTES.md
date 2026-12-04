@@ -74,7 +74,8 @@ Running log. The final report is at the bottom.
 | `f0f89b3` | Item 7: `/pool` behind `NEXT_PUBLIC_POOL_ADDRESS` (page and nav link absent when unset). |
 | `5984623` | Item 8: "Watch a live run", disabled without `DEMO_SELLER_KEY`. |
 | `ffea480` | Hydration fix on `/funder` and the pool position card. |
-| (this one) | These notes and `screenshots/`. |
+| `781e657` | These notes and `screenshots/`. |
+| `ec526d2` | Live run keeps the invoice link after a failed step; `NEXT_PUBLIC_POOL_ADDRESS` in `.env.example`; notes. |
 
 ### Verified, and how
 
@@ -178,4 +179,4 @@ Running log. The final report is at the bottom.
 7. Try real Core and MetaMask once (see "Not verified").
 8. Invoice #3 on Fuji (from the earlier session: its buyer `0x0b49…` isn't in your wallet) still sits in Registered.
    The contract has no cancel; it stops showing as actionable after its due date. Nothing to do unless it bothers you.
-9. Nothing is pushed or deployed. The branch has my six commits plus the README commits from the other session.
+9. Nothing is pushed or deployed. The branch has my eight commits (the last one only touches these notes) plus the README commits from the other session.
