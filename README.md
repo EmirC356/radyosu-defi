@@ -336,7 +336,7 @@ forge test
 # web app
 cd ../web
 npm ci
-cp .env.example .env.local   # then set NEXT_PUBLIC_MARKET_ADDRESS (section 3.1)
+cp .env.example .env.local   # then set NEXT_PUBLIC_MARKET_ADDRESS, and NEXT_PUBLIC_POOL_ADDRESS for /pool (section 3.1)
 npm run dev
 ```
 
@@ -346,25 +346,34 @@ Nothing reads a `.env` in the repo root. The root `.env.example` lists every var
 
 | Variable | Required | What it is for |
 |---|---|---|
-| `PRIVATE_KEY` | Only to deploy or run the demo script | `contracts/.env`. Fuji-only key of the deployer; `DemoFlow.s.sol` also uses it as the seller |
+| `PRIVATE_KEY` | Only to deploy or run the demo scripts | `contracts/.env`. Fuji-only key of the deployer. `DemoFlow.s.sol` and `PoolDemoFlow.s.sol` also use it as the seller; for `DeployPool.s.sol` and `RotateUnderwriter.s.sol` it must be the market's and the pool's owner |
 | `FUNDERS` | No | `contracts/.env`. Comma-separated funder addresses that `Deploy.s.sol` allowlists in the same run |
 | `FEE_RECIPIENT` | No | `contracts/.env`. Fee wallet; defaults to the deployer |
 | `OWNER` | No | `contracts/.env`. Contract owner; defaults to the deployer |
 | `FEE_BPS` | No | `contracts/.env`. Fee in bps of the funder's yield; defaults to 1000 |
 | `GRACE_PERIOD` | No | `contracts/.env`. Seconds after the due date before a receivable can be marked defaulted; defaults to 600 (demo value) |
 | `USDC_ADDRESS` | No | `contracts/.env`. Token the market moves; defaults to the hackathon's Fuji test USDC |
-| `MARKET_ADDRESS` | Only for the demo script | `contracts/.env`. Market that `DemoFlow.s.sol` runs a lifecycle against |
-| `DEMO_BUYER_KEY`, `DEMO_FUNDER_KEY` | No | In `contracts/.env`: the buyer and funder keys for `DemoFlow.s.sol`. In `web/.env.local`: server-only keys of the team's demo buyer and demo funder wallets for the one-wallet demo path; empty turns that path off. Fresh Fuji-only test wallets; the funder must be allowlisted |
-| `DEMO_FACE`, `DEMO_DISCOUNT_BPS` | No | `contracts/.env`. Face amount (base units, default 100 USDC) and discount (default 300 bps) for `DemoFlow.s.sol` |
+| `MARKET_ADDRESS` | Only for the demo script | `contracts/.env`. Market that `DemoFlow.s.sol` runs a lifecycle against; `DeployPool.s.sol` builds the pool on it (defaults to the live market) |
+| `UNDERWRITER`, `POOL_UNDERWRITER_KEY` | Only to deploy the pool or run its demo | `contracts/.env`. The pool's underwriter: `DeployPool.s.sol` takes its address from `UNDERWRITER`, or derives it from `POOL_UNDERWRITER_KEY`; `PoolDemoFlow.s.sol` and `script/timing/pool-runs.mjs` sign `fundInvoice` with the key. Fuji-only test key |
+| `POOL_DEPOSITORS` | No | `contracts/.env`. Comma-separated depositor addresses that `DeployPool.s.sol` allowlists in the same run |
+| `POOL_MAX_INVOICE_BPS`, `POOL_MAX_BUYER_BPS`, `POOL_MAX_TENOR` | No | `contracts/.env`. The pool's caps for `DeployPool.s.sol`: one receivable's price as a share of NAV (default 2000 bps), one buyer's total (default 3000 bps), longest time to the due date in seconds (default 120 days) |
+| `POOL_ADDRESS` | Only for the pool scripts | `contracts/.env`. Pool that `PoolDemoFlow.s.sol` runs a lifecycle against and whose underwriter `RotateUnderwriter.s.sol` replaces (that script defaults to the live pool) |
+| `POOL_DEPOSIT` | No | `contracts/.env`. USDC (base units) that `PoolDemoFlow.s.sol` deposits first; default 500 USDC, 0 skips the deposit |
+| `POOL_UNDERWRITER_KEY_NEW` | Only to replace the underwriter | `contracts/.env`. Key of the new underwriter for `RotateUnderwriter.s.sol`; only its address is used |
+| `DEMO_BUYER_KEY`, `DEMO_FUNDER_KEY` | No | In `contracts/.env`: the buyer and funder keys for `DemoFlow.s.sol`, and for `PoolDemoFlow.s.sol`, where the funder is the pool depositor. In `web/.env.local`: server-only keys of the team's demo buyer and demo funder wallets for the one-wallet demo path; empty turns that path off. Fresh Fuji-only test wallets; the funder must be allowlisted |
+| `DEMO_FACE`, `DEMO_DISCOUNT_BPS` | No | `contracts/.env`. Face amount (base units) and discount (default 300 bps) for `DemoFlow.s.sol` (default face 100 USDC) and `PoolDemoFlow.s.sol` (default face 20 USDC) |
 | `NEXT_PUBLIC_MARKET_ADDRESS` | Yes, for the web app | `web/.env.local`. Market address (section 3.1); empty makes the UI say the contract is not deployed |
+| `NEXT_PUBLIC_POOL_ADDRESS` | No | `web/.env.local`. `PeshinPool` address (section 3.1); unset, the `/pool` page and its link don't exist |
 | `NEXT_PUBLIC_MARKET_DEPLOY_BLOCK` | No | `web/.env.local`. Block the market was deployed in (section 3.1); the timeline's log query starts there |
 | `NEXT_PUBLIC_FUJI_RPC_URL` | No | `web/.env.local`. RPC for browser reads; defaults to the public Fuji endpoint |
 | `NEXT_PUBLIC_FUJI_RPC_FALLBACK_URL` | No | `web/.env.local`. Second RPC, used when the first fails; defaults to a second public Fuji endpoint, `none` turns it off |
+| `DEMO_SELLER_KEY` | No | `web/.env.local`, server-only. Key of the demo seller wallet for "Watch a live run", where server wallets play all three roles; empty disables that button. A fresh Fuji-only test wallet, not the owner's key |
 | `NEXT_PUBLIC_DEMO_BUYER` | No | `web/.env.local`. Fallback buyer address for the "demo buyer" button when the demo keys are not set |
 | `DEMO_MAX_FACE_USDC` | No | `web/.env.local`, server-only. Largest face amount (USDC) the demo wallets act on; defaults to 20 |
 | `FUJI_RPC_URL` | No | `web/.env.local`, server-only. RPC for the demo route handlers; defaults to the public Fuji endpoint |
+| `FUJI_RPC_FALLBACK_URL` | No | `web/.env.local`, server-only. Second RPC for the demo route handlers, used when the first fails; `none` turns it off |
 
-**Tests:** `cd contracts && forge test` runs 76 tests (unit tests, reentrancy tests with a malicious token, and a fuzz test with 1000 runs) that cover every function that moves funds, on both the success and the failure path; see section 8.1. The web app has no automated tests.
+**Tests:** `cd contracts && forge test` runs 122 tests, 76 for `InvoiceMarket` and 46 for `PeshinPool` (unit tests, reentrancy tests with a malicious token, an inflation-attack test, and fuzz tests with 1000 runs), that cover every function that moves funds, on both the success and the failure path; see section 8.1. The web app has no automated tests.
 
 ## 12. Project structure
 
