@@ -19,6 +19,20 @@ export const daysUntil = (sec: bigint | number) => {
   return x >= 0 ? Math.floor(x) : -Math.ceil(-x);
 };
 
+/**
+ * Time to (or since) a timestamp in the largest whole unit that fits: minutes under an hour, hours under a day,
+ * days after that. Rounded down, so 60 seconds past a due date is "1 minute ago", not "1 day ago".
+ */
+export type TimeSpan = { amount: number; unit: "minute" | "hour" | "day"; past: boolean };
+export const timeUntil = (sec: bigint | number, nowMs = Date.now()): TimeSpan => {
+  const ms = Number(sec) * 1000 - nowMs;
+  const past = ms < 0;
+  const a = Math.abs(ms);
+  if (a < 3_600_000) return { amount: Math.floor(a / 60_000), unit: "minute", past };
+  if (a < 86_400_000) return { amount: Math.floor(a / 3_600_000), unit: "hour", past };
+  return { amount: Math.floor(a / 86_400_000), unit: "day", past };
+};
+
 /** "10 min", "2 h", "3 days": a duration in seconds, for the grace period. */
 export const duration = (sec: bigint | number) => {
   const s = Number(sec);

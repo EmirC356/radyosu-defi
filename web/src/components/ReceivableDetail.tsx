@@ -9,7 +9,7 @@ import { t } from "@/i18n";
 import type { EventName } from "@/lib/abi";
 import { addressUrl, MARKET_ADDRESS, txUrl } from "@/lib/config";
 import { fetchSteps } from "@/lib/events";
-import { bpsToPercent, dateFromSec, daysUntil, duration, percent, ratePct, shortAddr, usdc } from "@/lib/format";
+import { bpsToPercent, dateFromSec, duration, percent, ratePct, shortAddr, timeUntil, usdc } from "@/lib/format";
 import { canMarkDefaulted, discountTerms, isPastDue, sameAddress, Status, type Receivable } from "@/lib/receivable";
 import { loadTx } from "@/lib/txlog";
 import { useIsFunder, useMarketParams, useReceivable } from "@/hooks/useReceivables";
@@ -266,7 +266,7 @@ function DetailBody({ r }: { r: Receivable }) {
               value: usdc(funded ? r.fundedAmount : e.price),
               sub: t.receivable.off(bpsToPercent(r.discountBps)),
             },
-            { label: t.receivable.due, value: dateFromSec(r.dueDate), sub: t.receivable.daysLeft(daysUntil(r.dueDate)) },
+            { label: t.receivable.due, value: dateFromSec(r.dueDate), sub: t.receivable.timeLeft(timeUntil(r.dueDate)) },
             {
               label: t.receivable.costToExporter,
               value: t.receivable.aYear(`${ratePct(terms.annual)}%`),

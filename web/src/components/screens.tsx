@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { useConnection } from "wagmi";
 import { t } from "@/i18n";
-import { dateFromSec, daysUntil, percent, bpsToPercent, usdc } from "@/lib/format";
+import { dateFromSec, percent, bpsToPercent, timeUntil, usdc } from "@/lib/format";
 import { isPastDue, sameAddress, Status, type Receivable } from "@/lib/receivable";
 import { useIsFunder, useReceivables } from "@/hooks/useReceivables";
 import { ReceivableList } from "./Lists";
@@ -67,7 +67,7 @@ function CardHead({ r, pill }: { r: Receivable; pill: ReactNode }) {
 }
 
 const dueValue = (r: Receivable) => dateFromSec(r.dueDate);
-const dueSub = (r: Receivable) => t.receivable.daysLeft(daysUntil(r.dueDate));
+const dueSub = (r: Receivable) => t.receivable.timeLeft(timeUntil(r.dueDate));
 
 function ConfirmCard({ r }: { r: Receivable }) {
   return (

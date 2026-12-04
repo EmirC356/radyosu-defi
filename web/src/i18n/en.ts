@@ -432,7 +432,10 @@ export const en = {
     termsHint:
       "Implied annual rate: discount ÷ funding amount, scaled to 365 days (simple, not compounded). It is the cost to the exporter; the funder's net return is after the platform fee.",
     due: "Due",
-    daysLeft: (d: number) => (d >= 0 ? `${d} day${d === 1 ? "" : "s"} left` : `${-d} day${d === -1 ? "" : "s"} ago`),
+    timeLeft: ({ amount, unit, past }: { amount: number; unit: string; past: boolean }) => {
+      const span = amount === 0 ? "under a minute" : `${amount} ${unit}${amount === 1 ? "" : "s"}`;
+      return past ? `${span} ago` : `${span} left`;
+    },
     profit: "Funder's net profit",
     fee: "Platform fee",
     return: "Funder's net return",
