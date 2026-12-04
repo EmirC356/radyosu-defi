@@ -211,7 +211,7 @@ There is no oracle and no indexer of our own.
 | Component | Responsibility | Tech |
 |---|---|---|
 | `InvoiceMarket` (`contracts/src/InvoiceMarket.sol`) | Receivable state machine; moves USDC directly between the parties on `fund` and `repay` and never holds it; funder allowlist; fee | Solidity 0.8.28, Foundry, OpenZeppelin Contracts 5.7.0 |
-| Web app (`web/`) | Turkish UI: home with the one-wallet path, seller page (`/isletme`), buyer page (`/alici`), funder page (`/fonlayan`), receivable page (`/fatura`). Reads receivables over the Fuji RPC; sends transactions from the user's wallet (exact USDC approval, then simulate, then send) | Next.js 16, React 19, wagmi 3, viem 2, TanStack Query 5, Tailwind CSS 4 |
+| Web app (`web/`) | English UI: home with the one-wallet path and the seven mocks, exporter (seller) page (`/seller`), buyer page (`/buyer`), funder page (`/funder`), invoice page (`/invoice`). Reads receivables over the Fuji RPC; sends transactions from the user's wallet (exact USDC approval, then simulate, then send) | Next.js 16, React 19, wagmi 3, viem 2, TanStack Query 5, Tailwind CSS 4 |
 | Demo route handlers (`web/src/app/api/demo`) | Server-side stand-ins for the foreign buyer and the funder in the one-wallet path: sign `confirm`, `fund` or `repay` with the team's demo wallets | Next.js route handlers, viem |
 | Timeline | Finds the transaction of each step of a receivable from its event logs | Routescan's Etherscan-compatible log API |
 | Test USDC | The token the contract moves between the parties (not ours; mock 7 in section 13) | ERC-20 on Fuji, 6 decimals |
@@ -323,6 +323,7 @@ Nothing reads a `.env` in the repo root. The root `.env.example` lists every var
 | `NEXT_PUBLIC_MARKET_ADDRESS` | Yes, for the web app | `web/.env.local`. Market address (section 3.1); empty makes the UI say the contract is not deployed |
 | `NEXT_PUBLIC_MARKET_DEPLOY_BLOCK` | No | `web/.env.local`. Block the market was deployed in (section 3.1); the timeline's log query starts there |
 | `NEXT_PUBLIC_FUJI_RPC_URL` | No | `web/.env.local`. RPC for browser reads; defaults to the public Fuji endpoint |
+| `NEXT_PUBLIC_FUJI_RPC_FALLBACK_URL` | No | `web/.env.local`. Second RPC, used when the first fails; defaults to a second public Fuji endpoint, `none` turns it off |
 | `NEXT_PUBLIC_DEMO_BUYER` | No | `web/.env.local`. Fallback buyer address for the "demo buyer" button when the demo keys are not set |
 | `DEMO_MAX_FACE_USDC` | No | `web/.env.local`, server-only. Largest face amount (USDC) the demo wallets act on; defaults to 20 |
 | `FUJI_RPC_URL` | No | `web/.env.local`, server-only. RPC for the demo route handlers; defaults to the public Fuji endpoint |
@@ -344,11 +345,11 @@ Nothing reads a `.env` in the repo root. The root `.env.example` lists every var
 │   ├── INTERFACE.md           contract interface for the frontend
 │   └── RISKS.md               risk notes behind section 8.1
 ├── web/                       Next.js app
-│   ├── src/app/               pages (/, /isletme, /alici, /fonlayan, /fatura) and api/demo
+│   ├── src/app/               pages (/, /seller, /buyer, /funder, /invoice) and api/demo
 │   ├── src/components/        UI components
 │   ├── src/hooks/             transaction, receivable and demo hooks
 │   ├── src/lib/               chain config, ABI, receivable math, server-side demo logic
-│   ├── src/i18n/              Turkish strings
+│   ├── src/i18n/              English strings
 │   └── scripts/sync-abi.mjs   copies contracts/abi into the app
 ├── scripts/check-submission.mjs   the template's submission check
 ├── docs/                      the template's guide and examples
@@ -370,7 +371,7 @@ Nothing reads a `.env` in the repo root. The root `.env.example` lists every var
 | 6. Grace period | 🧪 Mocked | The 10-minute (600 s) grace period after the due date is a demo value, so that a default can be shown on stage. In reality it would be days. It is immutable, so changing it means a new deployment |
 | 7. USDC | 🧪 Mocked | The USDC is the hackathon's Fuji test USDC (`0x4B0a…562a`), not Circle's |
 
-PENDING-HUMAN: confirm that the deployed web app labels all seven mocks on the screens where they apply <!-- at the time of writing the web session's English UI with all seven labels was not yet committed; the committed UI labelled 1–4 and the demo wallets, in older wording -->
+The web app lists all seven on its home page and repeats each one on the screens where it applies (`web/src/components/Mocks.tsx`).
 
 **Known limitations:**
 
