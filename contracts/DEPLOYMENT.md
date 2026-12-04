@@ -187,7 +187,7 @@ blocks 62041931–62041943, all status 1:
 | `market()` | `0x2526ce29A3f98373b2ee121aE1A899c9F140D8c4` (the live InvoiceMarket) |
 | `asset()` | `0x4B0a3494DfE605bEDD545c5c16e6282Ad79e562a` (USDC, taken from the market) |
 | `owner()` | `0x13C9c7C401B226b02b47357eA9c8cE0b75AEC629` (deployer = market owner); `pendingOwner()` = 0 |
-| `underwriter()` | `0x1b22c59F35174396c16AEdFbFc180cf579d3D5aE` |
+| `underwriter()` | `0x1b22c59F35174396c16AEdFbFc180cf579d3D5aE` at deploy; **since 2026-12-04 07:44:33 UTC `0x774b1174c2f3EB87b7A2867602aD3ef7af1F679A`** (see "Underwriter rotation" below) |
 | `maxInvoiceBps()` / `maxBuyerBps()` | 2000 / 3000 |
 | `maxTenor()` | 10368000 s (120 days) |
 | `marketGracePeriod()` | 600 s (copied from the market; demo value) |
@@ -206,15 +206,29 @@ Verification commands: as for the market above, with `src/PeshinPool.sol:PeshinP
 | role | address |
 |---|---|
 | Pool owner (also market owner and demo seller) | `0x13C9c7C401B226b02b47357eA9c8cE0b75AEC629` |
-| Underwriter (`fundInvoice`) | `0x1b22c59F35174396c16AEdFbFc180cf579d3D5aE` |
+| Underwriter (`fundInvoice`) | `0x774b1174c2f3EB87b7A2867602aD3ef7af1F679A` (current, since the rotation below) |
+| Former underwriter (retired, no role) | `0x1b22c59F35174396c16AEdFbFc180cf579d3D5aE`: signed the runs below |
 | Allowlisted depositor (the demo funder) | `0x96657F3f194fA62894744cE9eAE166bDC0E8777a` |
 | Demo buyer | `0xa2A3bB4fbD9B36C984b6EEB10D4ee0706A9Ab2fE` |
 
 **Underwriter key exposure.** `POOL_UNDERWRITER_KEY` in `contracts/.env` had a space after `=`. When the file was
 loaded with the shell's `source`, the shell tried to run the value as a command and printed it in its error message,
 in a local working session on 2026-12-04 (about 00:06 UTC). It was not committed. It is a Fuji-only key holding about
-0.05 test AVAX, and its only power is `fundInvoice` within the caps. To retire it, the owner calls
-`setUnderwriter(new address)`; that was not done because it was not an approved transaction.
+0.05 test AVAX, and its only power was `fundInvoice` within the caps. **It was retired the same morning** with one
+owner transaction (below); since then it has no role in the pool. The key was then removed from `contracts/.env`.
+
+### Underwriter rotation (2026-12-04)
+
+| | |
+|---|---|
+| Call | `PeshinPool.setUnderwriter(0x774b1174c2f3EB87b7A2867602aD3ef7af1F679A)`, from the owner `0x13C9…C629` |
+| Tx | `0xde83ef6cd3ba53ad2b01a957c4a4a17b691609bd47f6383279dcfacadf79cd77`, block 62071905 (07:44:33 UTC), status 1 |
+| Gas / fee | 30,760 gas at 160 wei = 0.0000000000049216 AVAX |
+| Event | `UnderwriterUpdated(0x1b22…D5aE, 0x774b…679A)` |
+| Checked | `underwriter()` read back on-chain = `0x774b1174c2f3EB87b7A2867602aD3ef7af1F679A` |
+| Sent with | `forge script script/RotateUnderwriter.s.sol --rpc-url fuji --broadcast --slow` after a dry run showing only this transaction; record in `broadcast/RotateUnderwriter.s.sol/43113/run-latest.json` |
+
+Link: https://testnet.snowtrace.io/tx/0xde83ef6cd3ba53ad2b01a957c4a4a17b691609bd47f6383279dcfacadf79cd77
 
 ### Deploy cost and timing
 
@@ -336,6 +350,6 @@ that, cost the owner 0.000000000379 AVAX and moved no USDC.
 | Seller / owner `0x13C9…C629` | 1,212.3 | 1,231.1 | +18.8 (19.4 + 19.4 funding, −20 recourse) | 0.349972532957 | 0.349972532885 |
 | Demo buyer `0xa2A3…b2fE` | 780 | 760 | −20 (demo repay) | 0.149971802712 | 0.149971802683 |
 | Demo funder `0x9665…777a` | 1,007.2 | 507.2 | −500 (deposit; now 500 pool shares worth 501.08) | 0.199973842690 | 0.199973842663 |
-| Underwriter `0x1b22…D5aE` | 0 | 0 | 0 | 0.05 | 0.049999999934 |
+| Underwriter at the time `0x1b22…D5aE` (since retired) | 0 | 0 | 0 | 0.05 | 0.049999999934 |
 
 Raw run log (every field above, one JSON line per event, no keys): `script/timing/fuji-2026-12-04.jsonl`.

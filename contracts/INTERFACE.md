@@ -185,7 +185,8 @@ forge script script/Deploy.s.sol --rpc-url fuji
 
 **Deployed on Fuji:** `POOL_ADDRESS = 0x68D92B4E3982F7D50c5DD8Da07669075BcCf6599`, deploy block
 **`POOL_DEPLOY_BLOCK = 62051100`** (2026-12-04 00:08:11 UTC; use it as the log-scan start block). Verified on
-Routescan and Builder Hub; settings below read back on-chain. Underwriter `0x1b22c59F35174396c16AEdFbFc180cf579d3D5aE`;
+Routescan and Builder Hub; settings below read back on-chain. Underwriter `0x774b1174c2f3EB87b7A2867602aD3ef7af1F679A`
+(since 2026-12-04 07:44 UTC; it replaced `0x1b22…D5aE`, so expect one `UnderwriterUpdated` event after the deploy one);
 allowlisted depositor: the demo funder `0x96657F3f194fA62894744cE9eAE166bDC0E8777a`. It is allowlisted as a funder on
 the live market `0x2526…D8c4`. Full record: [`DEPLOYMENT.md`](DEPLOYMENT.md) → PeshinPool.
 **The `pool` branch is not merged into main yet**; build against it only once it is.
