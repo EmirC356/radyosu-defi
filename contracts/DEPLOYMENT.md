@@ -31,7 +31,7 @@
 | `feeRecipient` | `0x11fA9dAA5832ac80Ac2c32cd403968f533a054A4` (separate fee wallet; no other role) |
 | `feeBps` | 1000 (10% of the funder's yield) |
 | `gracePeriod` | 600 seconds (immutable). **Demo value:** it lets a receivable that is due in a few minutes be marked defaulted about 10 minutes later, on stage. A real deployment would use days (e.g. 7–30 days, in line with commercial payment terms). Since it can't be changed, that means a new deployment |
-| allowlisted funders | `0x96657F3f194fA62894744cE9eAE166bDC0E8777a` (demo funder) |
+| allowlisted funders | `0x96657F3f194fA62894744cE9eAE166bDC0E8777a` (demo funder), and since 2026-12-04 the PeshinPool vault `0x68D92B4E3982F7D50c5DD8Da07669075BcCf6599` (see the end of this file) |
 
 ABI-encoded constructor args (for re-verification):
 `0x0000000000000000000000004b0a3494dfe605bedd545c5c16e6282ad79e562a00000000000000000000000013c9c7c401b226b02b47357ea9c8ce0b75aec62900000000000000000000000011fa9daa5832ac80ac2c32cd403968f533a054a400000000000000000000000000000000000000000000000000000000000003e80000000000000000000000000000000000000000000000000000000000000258`
@@ -212,7 +212,7 @@ Verification commands: as for the market above, with `src/PeshinPool.sol:PeshinP
 
 **Underwriter key exposure.** `POOL_UNDERWRITER_KEY` in `contracts/.env` had a space after `=`. When the file was
 loaded with the shell's `source`, the shell tried to run the value as a command and printed it in its error message,
-in a local working session on 2026-12-04 (00:05 UTC). It was not committed. It is a Fuji-only key holding about
+in a local working session on 2026-12-04 (about 00:06 UTC). It was not committed. It is a Fuji-only key holding about
 0.05 test AVAX, and its only power is `fundInvoice` within the caps. To retire it, the owner calls
 `setUnderwriter(new address)`; that was not done because it was not an approved transaction.
 
