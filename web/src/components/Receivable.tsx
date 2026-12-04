@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useConnection } from "wagmi";
+import { POOL_ADDRESS } from "@/lib/config";
 import { t } from "@/i18n";
 import type { EventName } from "@/lib/abi";
 import { bpsToPercent, dateFromSec, daysUntil, percent, ratePct, shortAddr, usdc } from "@/lib/format";
@@ -31,6 +32,7 @@ export function Party({ label, address }: { label: string; address: string }) {
       value={
         <span className="font-mono text-sm">
           {shortAddr(address)} {sameAddress(address, me) && <span className="font-sans text-xs text-muted">{t.receivable.you}</span>}
+          {sameAddress(address, POOL_ADDRESS) && <span className="font-sans text-xs text-muted">(PeshinPool)</span>}
         </span>
       }
     />

@@ -7,13 +7,19 @@ import { BaseError, ContractFunctionRevertedError, UserRejectedRequestError, typ
 import { useConfig, useConnection } from "wagmi";
 import { t } from "@/i18n";
 import { erc20Abi, marketAbi } from "@/lib/abi";
-import { CHAIN, MARKET_ADDRESS, USDC_ADDRESS } from "@/lib/config";
+import { CHAIN, MARKET_ADDRESS, POOL_ADDRESS, USDC_ADDRESS } from "@/lib/config";
+import { poolAbi } from "@/lib/poolAbi.generated";
 import { usdc } from "@/lib/format";
 import { announceTx } from "@/components/TxToast";
 
 type MarketWrite =
   | { functionName: "register"; args: readonly [`0x${string}`, `0x${string}`, bigint, bigint, number] }
   | { functionName: "confirm" | "fund" | "repay" | "markDefaulted"; args: readonly [bigint] };
+
+/** PeshinPool writes (ERC-4626): deposit(assets, receiver), withdraw(assets, receiver, owner). */
+type PoolWrite =
+  | { to: "pool"; functionName: "deposit"; args: readonly [bigint, `0x${string}`] }
+  | { to: "pool"; functionName: "withdraw"; args: readonly [bigint, `0x${string}`, `0x${string}`] };
 
 export type TxPhase =
   | "idle"
@@ -72,13 +78,17 @@ export function useTx() {
 
   const run = useCallback(
     async (opts: {
-      call: MarketWrite;
-      /** USDC the market will pull from the sender; "quote" reads the funding price from quote(id). */
+      call: MarketWrite | PoolWrite;
+      /** USDC the target contract will pull from the sender; "quote" reads the funding price from quote(id). */
       spend?: bigint | "quote";
       onConfirmed?: (receipt: TransactionReceipt) => void;
     }) => {
       if (!MARKET_ADDRESS || !address) return;
       const market = MARKET_ADDRESS;
+      const toPool = "to" in opts.call && opts.call.to === "pool";
+      if (toPool && !POOL_ADDRESS) return;
+      // The contract called, which is also the USDC spender: the market, or the pool for deposits.
+      const target = toPool ? { address: POOL_ADDRESS!, abi: poolAbi } : { address: market, abi: marketAbi };
       setState({ phase: "checking" });
 
       try {
@@ -92,7 +102,7 @@ export function useTx() {
         if (spend && spend > 0n) {
           const [balance, allowance] = await Promise.all([
             readContract(config, { address: USDC_ADDRESS, abi: erc20Abi, functionName: "balanceOf", args: [address], chainId: CHAIN.id }),
-            readContract(config, { address: USDC_ADDRESS, abi: erc20Abi, functionName: "allowance", args: [address, market], chainId: CHAIN.id }),
+            readContract(config, { address: USDC_ADDRESS, abi: erc20Abi, functionName: "allowance", args: [address, target.address], chainId: CHAIN.id }),
           ]);
           if (balance < spend) {
             setState({ phase: "insufficient", approveAmount: spend, message: t.tx.insufficient(usdc(spend), usdc(balance)) });
@@ -104,7 +114,7 @@ export function useTx() {
               address: USDC_ADDRESS,
               abi: erc20Abi,
               functionName: "approve",
-              args: [market, spend],
+              args: [target.address, spend],
               chainId: CHAIN.id,
             });
             setState({ phase: "approve-pending", approveAmount: spend, approveHash });
@@ -118,7 +128,8 @@ export function useTx() {
 
         // 2. Dry run, so a call that would fail never reaches the wallet
         // (The call is a union of market functions; the cast keeps wagmi's generics out of the way.)
-        const params = { address: market, abi: marketAbi, account: address, chainId: CHAIN.id, ...opts.call } as never;
+        const { to: _to, ...call } = { to: undefined, ...opts.call }; // eslint-disable-line @typescript-eslint/no-unused-vars
+        const params = { ...target, account: address, chainId: CHAIN.id, ...call } as never;
         try {
           await simulateContract(config, params);
         } catch (err) {

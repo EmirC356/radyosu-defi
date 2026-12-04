@@ -66,7 +66,7 @@ export function useUsdcBalance() {
   });
 }
 
-function ConnectButtons() {
+export function ConnectButtons() {
   const connectors = useConnectors();
   const { connect, isPending, error, variables } = useConnect();
   // Only the wallet that was clicked shows "connecting"; the others stay usable as a way out.
