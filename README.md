@@ -130,15 +130,38 @@ starter kits are fine; list them. AI use is unlimited; say how you used it.
 
 ## 6. Solution
 
-TODO: What you built and how it solves the problem. Describe the user's path through the product step by step.
+We built a receivable market contract on Avalanche (`InvoiceMarket`, section 3.1) and a web app for its three roles. The path through the deployed contract:
 
-1. TODO: The user does …
-2. TODO: The contract / system does …
-3. TODO: The result is …
+1. **The exporter (seller) registers the receivable:** a hash of the invoice, the foreign buyer's address, the face amount in USDC, the due date and the discount. No money moves.
+2. **The buyer confirms the debt on-chain.** Nothing can be funded before this.
+3. **An allowlisted funder pays the discounted amount in USDC.** It goes to the exporter in the same transaction; the contract never holds it.
+4. **At the due date the buyer pays the face amount.** The contract sends it to the funder and sends 10% of the funder's yield, as our fee, to a separate wallet.
+5. **If the due date plus the grace period passes unpaid,** anyone can mark the receivable defaulted. The buyer can still pay late, or the exporter can pay it back itself (recourse); either way the funder is paid as in step 4.
 
-**What makes it different:** TODO: one or two points that set this apart from existing protocols.
+**What is on-chain and what is off-chain** (the production design):
 
-**Business model:** PENDING-HUMAN: business model
+| Step | Where |
+|---|---|
+| Checking the invoice and the customs/shipping documents | Off-chain, licensed factoring company |
+| Payment to the exporter | Off-chain, bank transfer from the factoring company |
+| Collection from the buyer | Off-chain |
+| Capital, funding rules, repayment order, sharing of losses | **On-chain** |
+
+In the demo, steps 3 and 4 move test USDC directly to the exporter and from the buyer, and the team plays the buyer. Those are mocks 2, 3 and 7 in section 13. How the factoring company's bank payout and the off-chain collection would be reflected on-chain is not built yet (section 13, known limitations).
+
+**What makes it different:**
+
+- **More funders who can price the buyer's risk directly.** The receivable is really a claim on the foreign buyer; allowlisted dollar funders can fund it as such, instead of the exporter carrying it on its own balance sheet at home.
+- **The funding rules are enforced by the contract, not promised.** There is no funding before the buyer confirms, the funder's money goes straight to the exporter, repayment goes straight to the funder, the fee is fixed at funding and comes only out of yield, never principal, and every status change is public and verifiable.
+
+We don't claim the invoice registry as new. Turkish factoring rules already require an invoice to be registered and checked for duplicates in a central invoice register (MFKS, run by the Association of Financial Institutions) before it is funded ([regulation](https://alomaliye.com/2015/02/04/faktoring-islemlerinde-uygulanacak-usul-ve-esaslar-hakkinda-yonetmelik/)), so our per-seller duplicate check is hygiene, not the pitch.
+
+**Business model:** the contract keeps **10% of the funder's yield** (the discount) as our fee, deducted at repayment and sent to a separate fee wallet. As a share of face value:
+
+- **On-chain demo (section 3.2):** face 100 USDC, 3% discount. The funder paid 97 and got back 99.7; the fee wallet received 0.3, which is 0.3% of face.
+- **Worked example from our project summary:** on a 90-day dollar receivable discounted at about PENDING-HUMAN a year <!-- claimed: ~10% a year; source: none yet, the dollar discount rate is still to be verified (Ada) -->, our fee is about PENDING-HUMAN of face value <!-- claimed: ~0.25% of face; derived from the ~10%/year assumption: 10% × 90/365 ≈ 2.47% yield, × 10% fee ≈ 0.25% -->.
+
+No repayment, no fee: on a receivable that is never repaid we earn nothing. A defaulted receivable that is repaid later, by the buyer or by the exporter as recourse, pays the fee as normal. The fee rate is set by the owner, capped at 20% of yield in the contract, and fixed into each receivable when it is funded.
 
 ## 7. Demo
 
