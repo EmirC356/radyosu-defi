@@ -256,12 +256,12 @@ No other function moves funds: `register`, `confirm` and `markDefaulted` move no
 
 | Layer | Technology | Why this choice |
 |---|---|---|
-| Contracts | TODO: e.g. Solidity, Foundry, OpenZeppelin | TODO |
-| Frontend | TODO | TODO |
-| Backend / indexing | TODO | TODO |
-| Oracles / data | TODO | TODO |
-| AI / ML | TODO: model, provider, framework, or "N/A" | TODO |
-| Blockchain | TODO: network, language, tooling | TODO |
+| Contracts | Solidity 0.8.28, Foundry (forge 1.10.1), OpenZeppelin Contracts 5.7.0 (`SafeERC20`, `ReentrancyGuard`, `Ownable2Step`) | Audited building blocks for the parts that guard money (token transfers, reentrancy, two-step ownership) instead of our own; Foundry runs the unit, reentrancy and fuzz tests in Solidity. Compiled for the `cancun` EVM version because C-Chain and Fuji support Cancun, not Pectra (`contracts/foundry.toml`) |
+| Frontend | Next.js 16 (App Router), React 19, TypeScript, wagmi 3, viem 2, TanStack Query 5, Tailwind CSS 4 | One deployable app holds both the pages and the server-side demo routes. wagmi and viem give typed contract calls from the exported ABI and let every transaction be simulated before the wallet signs it; TanStack Query caches and refreshes the on-chain reads |
+| Backend / indexing | No backend of our own beyond Next.js route handlers (`/api/demo`); Routescan's Etherscan-compatible log API for event history | The route handlers keep the demo wallets' keys on the server. The log API finds each step's transaction for the timeline, because the public Fuji RPC limits `eth_getLogs` to 100 blocks (`web/src/lib/config.ts`) |
+| Oracles / data | None | No price is involved: every amount is fixed in USDC when the receivable is registered, so there is nothing to price and no oracle to manipulate or go stale (`contracts/RISKS.md`) |
+| AI / ML | None in the product | The product makes no model calls. AI was used to build it (section 4) |
+| Blockchain | Avalanche C-Chain, Fuji testnet (chain 43113); the hackathon's Fuji test USDC; source verified on Routescan and Avalanche Builder Hub | C-Chain is EVM-compatible, so standard Solidity tooling and wallets work unchanged. Why Avalanche rather than another EVM chain: section 2 |
 
 ## 10. AI and agents
 
