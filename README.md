@@ -40,9 +40,13 @@ list them if you used them.
 
 **Did you use the partner's products?** Yes.
 
-**What Avalanche does in this product:** PENDING-HUMAN: why Avalanche
+**What Avalanche does in this product:** We use no price oracle, because no price is involved: every amount is fixed in USDC when the receivable is registered. The `InvoiceMarket` contract runs on Avalanche's C-Chain (the Fuji testnet today): every register, confirm, fund and repay is a C-Chain transaction, and the contract enforces the funding rules, repayment and default there. The contracts would run on any EVM chain, and we say so. We chose Avalanche for three reasons:
 
-**What you would lose on another EVM chain:** PENDING-HUMAN: why Avalanche
+- **Stablecoin liquidity on C-Chain**, where the dollar capital for funding would come from.
+- **Fast finality and very low fees.** Our fee on a small invoice is a fraction of a percent of face value, so the cost of each transaction matters. Measured on our own Fuji demo (section 3.2): six transactions, each sent after the previous one was confirmed, all landed within 12 seconds (20:20:10 to 20:20:22 UTC), and together cost 0.0000818 test AVAX in gas (at a Fuji gas price of 0.17 gwei). Finality on C-Chain: PENDING-HUMAN <!-- claimed: ~1–2 seconds (PROJE.md); needs a source (Avalanche docs) --> Mainnet cost per transaction: PENDING-HUMAN <!-- claimed: under one US cent (PROJE.md); needs the mainnet gas price × the AVAX price at the time of writing -->
+- **The main goal: a permissioned Avalanche L1 for the licensed parties** (factoring companies and allowlisted funders). We have not built it and we don't claim the L1 bonus.
+
+**What you would lose on another EVM chain:** Nothing in the contract code. We would lose C-Chain's stablecoin liquidity and its fee and finality profile, and the path to a permissioned Avalanche L1 for licensed parties, which is the main reason we chose Avalanche, but is not built yet.
 
 | Partner | Product | What it does in your project | How central is it? |
 |---|---|---|---|
@@ -156,7 +160,7 @@ In the demo, steps 3 and 4 move test USDC directly to the exporter and from the 
 
 We don't claim the invoice registry as new. Turkish factoring rules already require an invoice to be registered and checked for duplicates in a central invoice register (MFKS, run by the Association of Financial Institutions) before it is funded ([regulation](https://alomaliye.com/2015/02/04/faktoring-islemlerinde-uygulanacak-usul-ve-esaslar-hakkinda-yonetmelik/)), so our per-seller duplicate check is hygiene, not the pitch.
 
-**Business model:** the contract keeps **10% of the funder's yield** (the discount) as our fee, deducted at repayment and sent to a separate fee wallet. As a share of face value:
+**Business model:** the contract takes **10% of the funder's yield** (the discount) as our fee, deducted at repayment and sent to a separate fee wallet. As a share of face value:
 
 - **On-chain demo (section 3.2):** face 100 USDC, 3% discount. The funder paid 97 and got back 99.7; the fee wallet received 0.3, which is 0.3% of face.
 - **Worked example from our project summary:** on a 90-day dollar receivable discounted at about PENDING-HUMAN a year <!-- claimed: ~10% a year; source: none yet, the dollar discount rate is still to be verified (Ada) -->, our fee is about PENDING-HUMAN of face value <!-- claimed: ~0.25% of face; derived from the ~10%/year assumption: 10% × 90/365 ≈ 2.47% yield, × 10% fee ≈ 0.25% -->.
