@@ -398,7 +398,22 @@ the questions judges usually ask (HACKATHON.md, Procedure step 6). Use
 whatever format you like, or delete the section.
 -->
 
-TODO: or delete this section.
+**Answers to the hardest questions we expect**
+
+**1. If I remove the blockchain, what breaks?**
+The rules stop being enforced by code: today the contract guarantees that nothing is funded before the buyer confirms, that money goes straight from the funder to the exporter and back, and that our fee comes only out of yield, with every step public. Without it those become promises inside one company's database, while document checks, the bank payout and collection stay off-chain either way (section 6).
+
+**2. A seller and a buyer collude on a fake invoice. What does your contract do?**
+It cannot detect it: the buyer's confirmation looks real and the funder loses what it paid, although the contract limits the damage (no funding before confirmation, no self-funding by the seller or the buyer, and the seller stays liable through recourse). Catching fake invoices is the licensed factoring company's off-chain document check, which this demo does not do (mock 1).
+
+**3. Crypto payments are banned and factoring is licensed. Who legally touches USDC?**
+In the demo everyone does, and we declare it as a mock; in our production design the factoring company pays the exporter by bank transfer and collection happens off-chain, so the stablecoins stay on the funding side. Whether that structure is allowed under Turkish law, including the rules on crypto assets in payments and factoring licensing, needs legal review, which we have not had.
+
+**4. Figopara already does this.**
+PENDING-HUMAN <!-- Ada's research is still open: does Figopara finance export receivables (task 3 in ada/2026-12-04_gorevler.md). Known so far, from domestic research: Figopara runs supplier-finance programmes through large buyers (figopara.com), and ScaleX Ventures took part in its 2022 Series A (Webrazzi). Answer only with what is sourced. -->
+
+**5. Where does cheaper money come from? Eximbank already lends to exporters.**
+We don't claim cheaper money or a lower rate: what we add is more funders who can price the foreign buyer's risk directly, with the funding rules enforced on-chain. PENDING-HUMAN <!-- second sentence, Eximbank comparison: what Türk Eximbank offers exporters and who cannot reach it (limits, collateral, time). Ada's task 3; use it only if it is concrete and sourced. -->
 
 ## 16. License
 
