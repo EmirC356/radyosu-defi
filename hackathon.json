@@ -29,7 +29,7 @@
   "links": {
     "repository": "https://github.com/EmirC356/radyosu-defi",
     "demoVideo": "PENDING-HUMAN",
-    "liveDemo": "PENDING-HUMAN",
+    "liveDemo": "https://peshin-xi.vercel.app",
     "pitchDeck": ""
   },
   "network": "fuji",
@@ -158,7 +158,7 @@
     "5. Demo wallet limits: the 20 USDC cap on the team's demo wallets and the request limit are web-server rules, not contract rules.",
     "6. Grace period: the 10-minute (600 s) grace period after the due date is a demo value; in reality it would be days.",
     "7. USDC: the hackathon's Fuji test USDC, not Circle's.",
-    "8. Shared admin key: in the demo one Fuji test key is the market owner, the pool owner and the demo seller, and it appointed the pool underwriter; in production these would be separate parties behind multisigs."
+    "8. Shared admin key: in the demo one Fuji test key owns the market and the pool, appointed the pool's underwriter, and is the seller in the team's recorded demo transactions; the seller in the site's live run is a separate test wallet (DEMO_SELLER_KEY). In production these would be separate parties behind multisigs."
   ],
   "aiTools": "Claude Code: wrote the InvoiceMarket and PeshinPool contracts, their Foundry tests and the Next.js web app under Emir Ceylan's direction, and filled in README.md and hackathon.json from the repo's files and on-chain records."
 }

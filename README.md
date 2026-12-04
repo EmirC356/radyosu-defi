@@ -17,7 +17,7 @@
 | **Challenge / track** | Real-World Assets; Lending & Yield |
 | **Short description** | A Turkish SME exporter that sells abroad on open account carries what is really the foreign buyer's risk, but borrows against it at home. We let a licensed factoring company fund that dollar receivable on-chain: the buyer confirms the debt, an allowlisted funder pays the exporter the discounted amount, and when the buyer repays, the funder gets the face amount minus our fee, which comes out of the funder's yield (10% of it) at repayment. The funder can be a single wallet or our PeshinPool vault, where allowlisted depositors share the returns and the losses. Funding rules, repayment and default are enforced by the contracts on Avalanche; document checks, the bank payout and collection stay off-chain. |
 | **Repository** | https://github.com/EmirC356/radyosu-defi |
-| **Live demo** | PENDING-HUMAN: live demo URL |
+| **Live demo** | [peshin-xi.vercel.app](https://peshin-xi.vercel.app) |
 | **Demo video** | PENDING-HUMAN: demo video link |
 | **Pitch deck** | PENDING-HUMAN: pitch deck link |
 | **Network** | Avalanche Fuji (43113) |
@@ -194,31 +194,31 @@ No repayment, no fee: on a receivable that is never repaid we earn nothing. A de
 
 Screenshots of the web app reading the live Fuji contracts, taken on 2026-12-04 (files in [`web/screenshots/`](web/screenshots/)).
 
-**Home:** the one-wallet path, "Watch a live run", the on-chain/off-chain table and mocks 1–7.
+**Home:** the one-wallet path, "Watch a live run", what runs on-chain and what runs off-chain, and all eight mocks.
 
-![Home page](web/screenshots/home.png)
+![Home page](web/screenshots/r-home.png)
 
-**Exporter page:** register a receivable (amount, due date, discount, buyer, invoice file or number) and the exporter's own receivables.
+**Exporter page:** register a receivable (amount, discount presets with the term and the annual rate, due date, buyer or "Use demo buyer", invoice file or number) and the exporter's own receivables.
 
-![Exporter page](web/screenshots/seller.png)
+![Exporter page](web/screenshots/r-seller.png)
 
-**Invoice page, one-wallet path:** receivable #7, with the buyer's confirmation, the funding and the repayment signed by the team's demo wallets and tagged as simulated; each history step links to its Fuji transaction.
+**Invoice page:** receivable #10, run end to end by "Watch a live run": what the exporter receives, the cost to the exporter as an annual rate, the funder's net profit after our fee (10% of the funder's yield), and the history, where the steps signed by the team's demo wallets are tagged as simulated and each step links to its Fuji transaction.
 
-![Invoice page after the one-wallet path](web/screenshots/detail-one-wallet-7.png)
+![Invoice page for receivable #10](web/screenshots/r-invoice10.png)
 
-**Funder page:** the funder's allowlist status, receivables it can fund, and those it funded with its net return after our fee.
+**Funder page:** a wallet that is not on the funder allowlist is told it can't fund; the contract rejects it.
 
-![Funder page](web/screenshots/funder.png)
+![Funder page](web/screenshots/r-funder.png)
 
-**Pool page, approved depositor:** share price, NAV, idle cash, the contract's caps, the receivables the pool funded (#5 and #6), and deposit and withdraw.
+**Pool page:** share price, pool value, idle cash, the receivables the pool funded (#5 and #6), and the deposit form, here for a wallet that is not an approved depositor.
 
-![Pool page for an approved depositor](web/screenshots/pool-depositor.png)
+![Pool page](web/screenshots/r-pool.png)
 
-Also in that folder: the invoice page after the three-wallet path ([receivable #9](web/screenshots/detail.png)), the panel shown to a wallet with no test AVAX ([no-gas panel](web/screenshots/no-gas-panel.png)), and the pool page for a [wallet that is not an approved depositor](web/screenshots/pool-notdepositor.png) and [with no wallet](web/screenshots/pool-nowallet.png).
+Also in that folder: the [home page on a phone](web/screenshots/r-home-mobile.png), the [live-run card](web/screenshots/live-run.png) after receivable #10, and the exporter, buyer, funder and pool pages with no wallet connected ([exporter](web/screenshots/r-seller-nowallet.png), [buyer](web/screenshots/r-buyer-nowallet.png), [funder](web/screenshots/r-funder-nowallet.png), [pool](web/screenshots/r-pool-nowallet.png)). Earlier screenshots, taken before the restyle: the invoice page after the [one-wallet path (#7)](web/screenshots/detail-one-wallet-7.png) and the [three-wallet path (#9)](web/screenshots/detail.png), the [no-gas panel](web/screenshots/no-gas-panel.png), and the pool page for an [approved depositor](web/screenshots/pool-depositor.png).
 
 **How to try it** (one wallet, about two minutes; the team's demo wallets play the buyer and the funder):
 
-1. Open PENDING-HUMAN: live demo URL and connect a browser wallet on Avalanche Fuji. You only need a little test AVAX for gas, no USDC: get it from the [hackathon faucet](https://hackathon.4visiontalks.com/test#faucet).
+1. Open [peshin-xi.vercel.app](https://peshin-xi.vercel.app) and connect a browser wallet on Avalanche Fuji. You only need a little test AVAX for gas, no USDC: get it from the [hackathon faucet](https://hackathon.4visiontalks.com/test#faucet).
 2. As the exporter, register an invoice with the demo buyer as the buyer, for an amount up to the demo cap (20 USDC). You see the new receivable as `Registered`.
 3. On the invoice's page, trigger the simulated steps in order: the buyer's confirmation, the funding, the buyer's payment. You see the status move to `Confirmed`, `Funded` and `Repaid`, each step with a link to its Fuji transaction on Snowtrace.
 4. Check the result: your wallet received the discounted amount in test USDC when the receivable was funded, the funder got the face amount minus the fee, and the fee went to the fee wallet.
@@ -257,7 +257,7 @@ There is no oracle and no indexer of our own.
 |---|---|---|
 | `InvoiceMarket` (`contracts/src/InvoiceMarket.sol`) | Receivable state machine; moves USDC directly between the parties on `fund` and `repay` and never holds it; funder allowlist; fee | Solidity 0.8.28, Foundry, OpenZeppelin Contracts 5.7.0 |
 | `PeshinPool` (`contracts/src/PeshinPool.sol`) | ERC-4626 vault: allowlisted depositors deposit and withdraw USDC for shares; the underwriter funds buyer-confirmed receivables on `InvoiceMarket` from idle cash, within the caps; the pool's value (NAV) is its USDC plus the cost of the receivables it funded that are still `Funded` and not past due date plus grace. Withdrawals are capped at idle cash. To the market it is one more allowlisted funder | Solidity 0.8.28, OpenZeppelin `ERC4626` |
-| Web app (`web/`) | English UI: home with the one-wallet path, a "Watch a live run" button and mocks 1–7 (section 13), exporter (seller) page (`/seller`), buyer page (`/buyer`), funder page (`/funder`), invoice page (`/invoice`), and a pool page (`/pool`: NAV, share price, receivables funded, deposit and withdraw) that exists only when `NEXT_PUBLIC_POOL_ADDRESS` is set. Reads over the Fuji RPC; sends transactions from the user's wallet (exact USDC approval, then simulate, then send) | Next.js 16, React 19, wagmi 3, viem 2, TanStack Query 5, Tailwind CSS 4 |
+| Web app (`web/`) | English UI: home with the one-wallet path, a "Watch a live run" button and all eight mocks (section 13), exporter (seller) page (`/seller`), buyer page (`/buyer`), funder page (`/funder`), invoice page (`/invoice`), and a pool page (`/pool`: NAV, share price, receivables funded, deposit and withdraw) that exists only when `NEXT_PUBLIC_POOL_ADDRESS` is set. Reads over the Fuji RPC; sends transactions from the user's wallet (exact USDC approval, then simulate, then send) | Next.js 16, React 19, wagmi 3, viem 2, TanStack Query 5, Tailwind CSS 4 |
 | Demo route handlers (`web/src/app/api/demo`) | Server-side stand-ins for the foreign buyer and the funder in the one-wallet path: sign `confirm`, `fund` or `repay` with the team's demo wallets. For "Watch a live run", a demo seller wallet also signs `register`, so a visitor with no wallet can watch all the steps | Next.js route handlers, viem |
 | Timeline | Finds the transaction of each step of a receivable from its event logs | Routescan's Etherscan-compatible log API |
 | Test USDC | The token the contract moves between the parties (not ours; mock 7 in section 13) | ERC-20 on Fuji, 6 decimals |
@@ -436,9 +436,9 @@ Nothing reads a `.env` in the repo root. The root `.env.example` lists every var
 | 5. Demo wallet limits | 🧪 Mocked | The 20 USDC cap on the team's demo wallets and the request limit are rules of the web server, not of the contract. The contract has no such cap |
 | 6. Grace period | 🧪 Mocked | The 10-minute (600 s) grace period after the due date is a demo value, so that a default can be shown on stage. In reality it would be days. It is immutable, so changing it means a new deployment |
 | 7. USDC | 🧪 Mocked | The USDC is the hackathon's Fuji test USDC (`0x4B0a…562a`), not Circle's |
-| 8. Shared admin key | 🧪 Mocked | In the demo one Fuji test key is the market's owner, the pool's owner and the demo seller, and it appointed the pool's underwriter. So the split between owner and underwriter is a split of roles, not of control. In production these would be separate parties, each behind a multisig |
+| 8. Shared admin key | 🧪 Mocked | In the demo one Fuji test key owns the market and the pool, appointed the pool's underwriter, and is the seller in the team's recorded demo transactions (section 3.2). The seller in the site's "Watch a live run" is a separate test wallet (`DEMO_SELLER_KEY`). So the split between owner and underwriter is a split of roles, not of control. In production these would be separate parties, each behind a multisig |
 
-The web app lists mocks 1–7 on its home page and repeats each one on the screens where it applies (`web/src/components/Mocks.tsx`); mock 8 is a fact about our deployment, recorded here and in [contracts/DEPLOYMENT.md](contracts/DEPLOYMENT.md).
+The web app lists all eight mocks on its home page and repeats each one on the screens where it applies (`web/src/components/Mocks.tsx`); mock 8 is shown on the home page only, and the deployment behind it is recorded in [contracts/DEPLOYMENT.md](contracts/DEPLOYMENT.md).
 
 **Known limitations:**
 
@@ -448,7 +448,7 @@ The web app lists mocks 1–7 on its home page and repeats each one on the scree
 - **Duplicates are only checked per seller.** The same invoice gets different hashes depending on whether it is entered as an uploaded file or as an invoice number, and a seller with a second wallet can register it again. The contract is not connected to Turkey's central invoice register.
 - **The off-chain steps are not connected.** The on-chain/off-chain table in section 6 is the production design. The deployed contract pays the exporter and collects from the buyer in USDC; reflecting a bank payout and an off-chain collection on-chain is not built.
 - **Everything is public.** Amounts, addresses, due dates and statuses are visible on-chain, including who sells to whom.
-- **Admin is a single key.** In the demo one key owns both contracts and is also the demo seller (mock 8). In production each owner would be a multisig.
+- **Admin is a single key.** In the demo one key owns both contracts and is also the seller in the team's recorded demo transactions (mock 8); the site's live run uses a separate seller wallet. In production each owner would be a multisig.
 - **Pool withdrawals wait for repayments.** A depositor can withdraw only up to the pool's idle cash; money lent out comes back when receivables are repaid. Withdrawals are first come, first served, with no queue.
 - **Pool valuation is at cost.** Yield is counted when a repayment arrives, not as it accrues, and a late recovery goes to whoever holds shares at that moment. Depositors who time their entry or exit around these events can gain at others' expense; the depositor allowlist is the only guard.
 - **The pool's buyer cap has a gap.** Once a buyer's receivable is marked defaulted, it no longer counts towards that buyer's 30% cap, so only the underwriter's judgement stops it funding the same buyer again.
