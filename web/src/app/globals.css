@@ -23,6 +23,17 @@ body {
   background: radial-gradient(900px 420px at 50% -120px, #2d1636, var(--color-bg) 70%);
 }
 
+/* The last visible row of a cut list fades out ("Show all (N)" sits under it). */
+.fade-last {
+  -webkit-mask-image: linear-gradient(to bottom, #000 15%, rgba(0, 0, 0, 0.12));
+  mask-image: linear-gradient(to bottom, #000 15%, rgba(0, 0, 0, 0.12));
+}
+tr.fade-last {
+  -webkit-mask-image: none;
+  mask-image: none;
+  opacity: 0.4;
+}
+
 /* <details> boxes: no default marker, a chevron that turns when open. */
 details > summary {
   list-style: none;

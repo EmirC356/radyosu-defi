@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import { useConnection } from "wagmi";
 import { t } from "@/i18n";
 import { LISTINGS_ADDRESS } from "@/lib/config";
+import { buildRows } from "@/lib/listings";
 import { dateFromSec, percent, bpsToPercent, timeUntil, usdc } from "@/lib/format";
 import { isPastDue, sameAddress, Status, type Receivable } from "@/lib/receivable";
 import { useMarketplace } from "@/hooks/useListings";
@@ -251,30 +252,49 @@ export function InvestorScreen() {
   const list = (all.data ?? []).filter(fundable).sort((a, b) => Number(b.id - a.id));
   const selected = list.find((r) => r.id === picked) ?? list[0];
   const notApproved = mounted && onFuji && funder.data === false;
+  // The marketplace's own count of open listings (opt-in, so it is not the number of fundable invoices above).
+  const market = useMarketplace().data;
+  const listed = market ? buildRows(market).length : null;
+  const marketLink = LISTINGS_ADDRESS && (
+    <p className="text-[16px]">
+      <Link className="link font-semibold" href="/marketplace">
+        {t.investor.seeMarketplace(listed)} →
+      </Link>
+    </p>
+  );
 
   return (
     <Gate needsWallet={false}>
-      {LISTINGS_ADDRESS && (
-        <p className="-mt-2 text-[16px]">
-          <Link className="link font-semibold" href="/marketplace">
-            {t.marketplace.discover} →
-          </Link>
-        </p>
-      )}
       {mounted && onFuji && funder.data === true && (
         <p className="-mt-2 flex items-center gap-2 text-[15px] text-success">
           <Icon name="checkCircle" size={18} strokeWidth={2} />
           {t.investor.approved}
         </p>
       )}
+      {mounted && address && (
+        <ReceivableList
+          title={t.investor.mine}
+          empty={t.investor.mineEmpty}
+          limit={5}
+          filter={(r) => sameAddress(r.investor, address) && r.status >= Status.Funded}
+          render={(r) => <InvoiceRow r={r} line={t.investor.rowFunded(r.id.toString(), usdc(r.fundedAmount), dateFromSec(r.dueDate))} />}
+        />
+      )}
       {notApproved ? (
-        <NotApprovedCard />
+        <>
+          <NotApprovedCard />
+          {marketLink}
+        </>
       ) : (
         <>
           <ReceivableList
-            title={t.investor.available}
+            title={t.investor.openNow}
             empty={t.investor.empty}
             filter={fundable}
+            // Without the marketplace this page is the only list of fundable invoices, so it stays whole.
+            limit={LISTINGS_ADDRESS ? 3 : undefined}
+            keep={(r) => r.id === selected?.id}
+            after={marketLink}
             render={(r) => {
               const on = selected?.id === r.id;
               return (
@@ -301,14 +321,6 @@ export function InvestorScreen() {
           />
           {selected && <FundCard r={selected} />}
         </>
-      )}
-      {mounted && address && (
-        <ReceivableList
-          title={t.investor.mine}
-          empty={t.investor.mineEmpty}
-          filter={(r) => sameAddress(r.investor, address) && r.status >= Status.Funded}
-          render={(r) => <InvoiceRow r={r} line={t.investor.rowFunded(r.id.toString(), usdc(r.fundedAmount), dateFromSec(r.dueDate))} />}
-        />
       )}
       <FaucetHint />
       <SimLine summary={t.simulated.here.funder} keys={LISTINGS_ADDRESS ? ["kyc", "usdcPayout", "testUsdc", "listings"] : ["kyc", "usdcPayout", "testUsdc"]} note={t.simulated.roles} />
