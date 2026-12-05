@@ -19,7 +19,7 @@ const dateText = (iso: string) => new Date(iso).toLocaleDateString("en-US", { mo
 const num = (v: string) => (v.trim() === "" || !Number.isFinite(Number(v)) ? undefined : Number(v));
 
 /** The marketplace: open listings from the registry, filters and sorting, the fund panel, data access, mock 9. */
-export function MarketplaceScreen() {
+export function MarketplaceScreen({ mcp = false }: { mcp?: boolean }) {
   const q = useMarketplace();
   const rows = useMemo(() => (q.data ? buildRows(q.data) : []), [q.data]);
   const [f, setF] = useState({ country: "", sector: "", status: "", minAmount: "", maxAmount: "", minTerm: "", maxTerm: "", sort: "listed", order: "desc" });
@@ -183,7 +183,7 @@ export function MarketplaceScreen() {
         </section>
       )}
 
-      <DataAccess />
+      <DataAccess mcp={mcp} />
       <FaucetHint />
       <SimLine summary={t.marketplace.here} keys={["listings", "kyc", "testUsdc"]} />
     </>
@@ -265,7 +265,7 @@ function FundPanel({ row }: { row: ListingRow }) {
   );
 }
 
-function DataAccess() {
+function DataAccess({ mcp }: { mcp: boolean }) {
   const mounted = useMounted();
   const origin = mounted ? window.location.origin : "";
   const examples = [`${origin}/api/marketplace?status=confirmed&sort=rate`, `${origin}/api/marketplace?country=DE&sector=1&minTerm=30`];
@@ -285,6 +285,15 @@ function DataAccess() {
           {t.marketplace.registry} ↗
         </a>
       </Card>
+      {mcp && (
+        <div className="text-[15px] leading-relaxed text-ink-2" data-testid="mcp-note">
+          <p>
+            <span className="font-semibold text-ink">{t.marketplace.mcpTitle}:</span> <code className="break-all font-mono text-[14px] text-ink">{origin}/api/mcp</code>
+          </p>
+          <p>{t.marketplace.mcpTools}</p>
+          <p>{t.marketplace.mcpLimits}</p>
+        </div>
+      )}
     </section>
   );
 }
