@@ -128,3 +128,18 @@ exists in `contracts/test/ListingRegistry.t.sol` and passes (28 tests, fuzz runs
 
 - **Slither 0.11.6** (`slither src/ListingRegistry.sol --filter-paths "lib/"`): no findings in `ListingRegistry.sol`. The only results are the four existing `timestamp` notes on `InvoiceMarket`.
 - **`forge coverage`:** `src/ListingRegistry.sol` 100% of lines (25/25), statements (43/43), branches (10/10) and functions (5/5).
+
+## For the README session: what changes with the marketplace
+
+- **Third deployment:** ListingRegistry `0x41A909c5beBbDc20C2FAD44a6E6E5A87E0DAa3cE`, deploy block 62116056
+  (2026-12-05 00:29:13 UTC), verified on Routescan and Builder Hub. It holds and moves no funds; the market and the pool
+  are unchanged. Record: `contracts/DEPLOYMENT.md` → ListingRegistry.
+- **Ninth mock** (README §13, `hackathon.json → mocked`, the site's list and the deck, same wording everywhere; PROJE.md
+  holds the wording): buyer country and sector are declared by the seller or buyer and not verified; the open listings
+  are samples the team registered.
+- **Solution and components sections:** add the marketplace (a page where factoring companies see listed receivables
+  by amount, tenor, rate, buyer country and sector) and the ListingRegistry contract as a third component. Say that a
+  listing is a discovery flag only: it restricts no funding and hides nothing, because the chain is public.
+- **Security and risks:** add the ListingRegistry rows above. **Tests:** 122 → 150 (28 new), all passing.
+- **The six samples (ids 22–27) are open confirmed receivables on the live market.** They appear on the existing
+  Funder page whether or not the marketplace is switched on, so they must be disclosed as team samples in either case.

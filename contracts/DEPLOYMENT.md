@@ -371,7 +371,7 @@ sector code). A listing is a discovery flag only: it restricts no funding and hi
 | **Compiler** | solc 0.8.28, optimizer on (200 runs), EVM version `cancun` |
 | **Verified** | Builder Hub verifier: "Pass - Verified". Routescan: "Pass - Verified" (`getsourcecode` returns `ListingRegistry`, v0.8.28+commit.7893614a, optimizer 1, 200 runs, the constructor argument above). Both at 00:30 UTC on 2026-12-05 |
 | **Sent with** | `forge script script/DeployRegistry.s.sol --rpc-url <publicnode Fuji RPC> --broadcast --slow`, after a dry run that showed exactly these 19 transactions (estimated maximum cost 0.00104 AVAX); record in `broadcast/DeployRegistry.s.sol/43113/run-latest.json` |
-| **Cost** | 2,268,074 gas over 19 transactions at 160 wei: 0.000000000363 AVAX in total (0.000000000334 from the deployer, 0.000000000029 from the demo buyer) |
+| **Cost** | 2,268,074 gas over 19 transactions at 160 wei: 0.000000000363 AVAX in total (0.000000000333 from the deployer, 0.000000000029 from the demo buyer) |
 
 **Explorer links**
 - Registry (Snowtrace testnet): https://testnet.snowtrace.io/address/0x41A909c5beBbDc20C2FAD44a6E6E5A87E0DAa3cE
@@ -387,7 +387,7 @@ open confirmed receivables on the live market, they also appear on the existing 
 marketplace page is switched on.
 
 Invoice hash = `keccak256(abi.encodePacked(seller, invoiceNo))`. Discount `d` was chosen so the funder's annualised
-yield `d / (1 − d) × 365 / days` is 8–12%. Blocks 62116058–62116095, 2026-12-05 00:29:21–00:30:02 UTC. Due dates are
+yield `d / (1 − d) × 365 / days` is 8–12%. Blocks 62116058–62116095, 2026-12-05 00:29:16–00:30:02 UTC (block times). Due dates are
 00:29:05 UTC on the date shown.
 
 | id | invoice no | face (USDC) | price (USDC) | tenor (due) | discount bps | yield/yr | country | sector | register | confirm | publish |
@@ -415,6 +415,9 @@ Full hashes:
 - `getListing(22…27)`: each returns `listed = true`, the country and sector in the table, `publishedBy` the seller, and
   `publishedAt` between 1796430561 and 1796430602.
 - All 19 receipts have status 1.
+- The permission check on the live registry, by read-only `eth_call` (no transaction): `publish(22, "DE", 1)` from
+  `0x…dEaD` reverts with `NotSellerOrBuyer()` (`0xc8eb7947`); `publish(22, "IT", 2)` from the demo buyer reverts with
+  `AlreadyListed(22)`; `unpublish(999)` from the seller reverts with `NotListed(999)`.
 
 ### Wallet balances around the deploy and seeding (read with `cast` before 00:29 and after 00:30 UTC)
 
