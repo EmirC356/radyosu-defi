@@ -9,6 +9,7 @@
     "lint": "eslint",
     "sync-abi": "node scripts/sync-abi.mjs",
     "test:mcp": "node --test scripts/mcp-stats.test.mjs scripts/mcp-history.test.mjs",
+    "test:limits": "node --test scripts/demo-limits.test.mjs",
     "check:mcp-pool": "node scripts/mcp-pool-check.mjs"
   },
   "dependencies": {

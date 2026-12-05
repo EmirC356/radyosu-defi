@@ -22,6 +22,7 @@ import { privateKeyToAccount, type PrivateKeyAccount } from "viem/accounts";
 import { erc20Abi, marketAbi } from "@/lib/abi";
 import { CHAIN, MARKET_ADDRESS, rpcList, USDC_ADDRESS, USDC_DECIMALS } from "@/lib/config";
 import { parseReceivable, sameAddress, Status } from "@/lib/receivable";
+import { globalWait, ipWait } from "./demoLimits";
 
 /*
  * Server-side stand-ins for the buyer firm and the funder, so a judge with one wallet can play the
@@ -149,28 +150,17 @@ export async function demoStatus() {
   };
 }
 
-/* ---------- abuse limits (best effort: in memory, per server instance) ---------- */
+/* ---------- abuse limits (best effort: in memory, per server instance; see demoLimits.ts) ---------- */
 
-const PER_IP = { max: 10, windowMs: 10 * 60_000 };
-const GLOBAL = { max: 60, windowMs: 60 * 60_000 };
-const hits = new Map<string, number[]>();
-
-function allow(key: string, { max, windowMs }: { max: number; windowMs: number }, now: number) {
-  const recent = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
-  if (recent.length >= max) {
-    hits.set(key, recent);
-    return Math.ceil((windowMs - (now - recent[0])) / 1000);
-  }
-  recent.push(now);
-  hits.set(key, recent);
-  return 0;
+/** Throws rate-limited with retryAfter (seconds) when this IP is over its budget. Call before any chain read. */
+export function rateLimit(ip: string) {
+  const wait = ipWait(ip);
+  if (wait) throw new DemoError("rate-limited", 429, { retryAfter: String(wait) });
 }
 
-/** Throws rate-limited with retryAfter (seconds) when the IP or the whole instance is over its budget. */
-export function rateLimit(ip: string) {
-  const now = Date.now();
-  if (hits.size > 5_000) hits.clear(); // keep memory bounded
-  const wait = allow(`ip:${ip}`, PER_IP, now) || allow("global", GLOBAL, now);
+/** Throws rate-limited when the whole instance is over its budget. Call just before a demo wallet signs. */
+function sendBudget() {
+  const wait = globalWait();
   if (wait) throw new DemoError("rate-limited", 429, { retryAfter: String(wait) });
 }
 
@@ -335,6 +325,7 @@ export async function runDemoStep(step: DemoStep, id: bigint): Promise<{ hash: H
   if (gas < GAS_UNITS * gasPrice) throw new DemoError("low-gas", 503, { role, address: account.address });
   if (usdcBal < spend) throw new DemoError("low-usdc", 503, { role, address: account.address, need: spend.toString(), have: usdcBal.toString() });
 
+  sendBudget(); // every check above passed: this request will make a demo wallet sign
   const wallet = createWalletClient({ account, chain: CHAIN, transport });
 
   return serial(account.address, async () => {
@@ -399,6 +390,7 @@ export async function runLiveRegister(): Promise<{ hash: Hash; id: string; from:
   const [gas, gasPrice] = await Promise.all([publicClient.getBalance({ address: seller.address }), publicClient.getGasPrice()]);
   if (gas < GAS_UNITS * gasPrice) throw new DemoError("low-gas", 503, { role: "seller", address: seller.address });
 
+  sendBudget();
   const wallet = createWalletClient({ account: seller, chain: CHAIN, transport });
   // End of the day (Istanbul, UTC+3) LIVE_TERM_DAYS from now, the same rule as the seller form, so the
   // detail page shows a whole 90-day term rather than 89 days and some hours.
