@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useConnection } from "wagmi";
 import { t } from "@/i18n";
-import { addressUrl, LISTINGS_ADDRESS } from "@/lib/config";
+import { addressUrl, CHAIN, LISTINGS_ADDRESS } from "@/lib/config";
 import { applyFilters, buildRows, countryName, DEFAULT_FILTERS, SECTORS, SORT_KEYS, type Filters, type ListingRow, type SortKey } from "@/lib/listings";
 import { sameAddress } from "@/lib/receivable";
 import { useIsFunder } from "@/hooks/useReceivables";
@@ -161,7 +161,7 @@ export function MarketplaceScreen() {
 
       {selected && q.data && (
         <section aria-labelledby="fund-panel" className="flex flex-col gap-3">
-          <h2 id="fund-panel" ref={panelHeading} tabIndex={-1} className="scroll-mt-24 text-[20px] font-semibold focus:outline-none">
+          <h2 id="fund-panel" ref={panelHeading} tabIndex={-1} className="scroll-mt-24 rounded-[10px] text-[20px] font-semibold focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/20">
             {t.marketplace.panelTitle(String(selected.id), selected.faceAmount)}
             {selected.teamSample && " "}
             {selected.teamSample && (
@@ -224,7 +224,9 @@ function ListingTr({ r, on, onPick }: { r: ListingRow; on: boolean; onPick: () =
 function FundPanel({ row }: { row: ListingRow }) {
   const q = useMarketplace();
   const r = q.data?.receivables.get(String(row.id));
-  const { address } = useConnection();
+  const { address, isConnected, chainId } = useConnection();
+  // The header banner's own test: while a remembered wallet reconnects, address is set but isConnected is not yet.
+  const wrongNetwork = isConnected && chainId !== CHAIN.id;
   const mounted = useMounted();
   const onFuji = useOnFuji();
   const funder = useIsFunder(address);
@@ -234,7 +236,7 @@ function FundPanel({ row }: { row: ListingRow }) {
     <div className="flex flex-col gap-3">
       {/* On another network the fund card shows no button; the header's banner says why, but the pick just scrolled it
           out of view, so the panel says it too. */}
-      {mounted && address && !onFuji && (
+      {mounted && wrongNetwork && (
         <Notice tone="danger" title={t.wallet.wrongNetworkTitle}>
           {t.wallet.wrongNetwork}
         </Notice>

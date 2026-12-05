@@ -413,7 +413,7 @@ export const en = {
     empty:
       "Nothing is listed and waiting for a funder right now. Listing is opt-in: the exporter or the buyer lists a receivable from its invoice page, and only invoices still waiting for the buyer or a funder appear here.",
     emptyFiltered: "No open listing matches these filters.",
-    pick: "Click a row to see whether you can fund it.",
+    pick: "Select a row to see whether you can fund it.",
     selectRow: (id: string) => `Select invoice #${id}`,
     panelTitle: (id: string, amount: string) => `Invoice #${id} · ${amount} USDC`,
     waitingBuyer: "The buyer hasn't confirmed this invoice yet. Only buyer-confirmed invoices can be funded.",

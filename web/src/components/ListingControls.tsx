@@ -5,7 +5,7 @@ import { useState } from "react";
 import { toHex } from "viem";
 import { useConnection } from "wagmi";
 import { t } from "@/i18n";
-import { LISTINGS_ADDRESS } from "@/lib/config";
+import { CHAIN, LISTINGS_ADDRESS } from "@/lib/config";
 import { dateFromSec } from "@/lib/format";
 import { COUNTRY_CODES, countryName, SECTORS } from "@/lib/listings";
 import { isPastDue, sameAddress, Status, type Receivable } from "@/lib/receivable";
@@ -24,7 +24,9 @@ const countries = [...COUNTRY_CODES].sort((a, b) => countryName(a).localeCompare
  */
 export function ListingControls({ r }: { r: Receivable }) {
   const listing = useListing(LISTINGS_ADDRESS ? r.id : null);
-  const { address } = useConnection();
+  const { address, isConnected, chainId } = useConnection();
+  // The header banner's own test: while a remembered wallet reconnects, address is set but isConnected is not yet.
+  const wrongNetwork = isConnected && chainId !== CHAIN.id;
   const mounted = useMounted();
   const onFuji = useOnFuji();
   if (!LISTINGS_ADDRESS) return null;
@@ -72,7 +74,7 @@ export function ListingControls({ r }: { r: Receivable }) {
       {known && mounted && !party && !l && listable && <p className="text-[15px] text-muted">{address ? t.listing.onlyParties : t.listing.connectToList}</p>}
       {known && party && !l && !listable && <p className="text-[15px] text-muted">{t.listing.notListable}</p>}
       {/* A party on another network sees no List or Remove button; say why here, not only in the header's banner. */}
-      {known && party && !onFuji && (l || listable) && <p className="text-[15px] text-muted">{t.wallet.wrongNetwork}</p>}
+      {known && party && wrongNetwork && (l || listable) && <p className="text-[15px] text-muted">{t.wallet.wrongNetwork}</p>}
       <p className="text-[15px] leading-relaxed text-muted">{t.listing.note}</p>
     </Card>
   );
