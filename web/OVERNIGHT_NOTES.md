@@ -116,6 +116,16 @@ Naz items not on that table:
     stays.
   - a failed 15 s refresh keeps the last known listing state and its List or Remove control (React Query keeps the
     data); only a failed *first* read hides them.
+- `cd6806e`: review pass 7 fix. When a 15 s refresh fails, `/marketplace` keeps the last rows on screen with
+  "Couldn't refresh from the network just now; showing the last read." Before, the table disappeared while the
+  count and the fund panel stayed.
+  - Tested by blocking every RPC call from the page after it loaded: the table, the count and the panel stay, and
+    the hint shows.
+- `6eb5550`: review pass 8 fixes:
+  - the due-date cap from pass 6 was 1000× too low: it dropped listings due after 2243 instead of only those past
+    JavaScript's date limit. Unit-tested: a 2301 due date is kept, the limit itself is kept, one second past it is
+    left out;
+  - the CORS preflight now also allows request headers.
 
 ## 4. What was verified, and how
 
@@ -231,6 +241,8 @@ Chrome.
      built not-found page as a static page, and static pages refuse other methods.
    - No browser ever sends those to a page. The only fix is a new `src/proxy.ts` matching `/marketplace` that
      answers 404 to non-GET methods while the switch is off: about 10 lines, but a new request hop.
+   - The same applies to the API with methods Next itself refuses before our code runs: with the switch off,
+     `PROPFIND` gives 400 and `TRACE` 500 (the tag: 404). The 7 standard methods all give 404.
    - I took the safer option and left it. Say if you want the proxy.
 10. **The marketplace page is wider (1120 px)** than the other pages, so the table fits on a laptop. On a phone the
     table scrolls sideways.
@@ -256,7 +268,10 @@ Chrome.
 16. **If the listing state can't be read** on the first try (RPC error), the invoice card says so and offers no
     List or Remove button, rather than showing "Not listed" and inviting a duplicate listing. A later failed refresh
     keeps the last known state. Neither path was triggered in a browser test.
-17. **Out of scope, pre-existing:** the invoice page of a receivable with an absurd due date would still fail to
+17. **A rare wording leak, left:** if a List or Remove transaction reverts with no reason the app can decode (a
+    wallet or RPC stripping it), the generic error text comes from viem and names the contract function, e.g.
+    `The contract function "publish" reverted.` All the registry's own errors have plain-English messages.
+18. **Out of scope, pre-existing:** the invoice page of a receivable with an absurd due date would still fail to
     render (its own page only). That is the old date formatting, not the marketplace, so I left it.
 
 ## 7. Registry: INTERFACE.md vs the interface you specified
@@ -301,6 +316,8 @@ and lint with the switch **on** and with it **off**; then rerun every browser ch
 | 4 | a fresh reviewer (no context from me) | the global rate cap let one caller block everyone; `OPTIONS`/`POST` on the API showed the route existed with the switch off; a failed listing read showed "Not listed" | `5bb7895` |
 | 5 | a second fresh reviewer | an old transaction result reappeared after list then remove; the country select showed "Any" while still filtering; non-GET methods on the page give 405 with the switch off (left, §6.9) | `1e2c66b` |
 | 6 | a third fresh reviewer | **one listing with an absurd due date (anyone can register one) crashed the marketplace page and made the endpoint answer 502 for everyone**; a failed refresh hid the List or Remove control | `4b3ee69` |
+| 7 | a fourth fresh reviewer | a failed refresh hid the table but kept the count and the fund panel (low) | `cd6806e` |
+| 8 | a fifth fresh reviewer | my pass 6 due-date cap was 1000× too low; no CORS allow-headers; exotic methods with the switch off (left, §6.9); the viem "publish" fallback text (left, §6.17) | `6eb5550` |
 
 ---
 
