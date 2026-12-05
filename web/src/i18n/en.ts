@@ -389,6 +389,7 @@ export const en = {
     listTitle: "Open listings",
     orderLabel: "Order",
     order: { desc: "High to low", asc: "Low to high" } as Record<string, string>,
+    orderListed: { desc: "Newest first", asc: "Oldest first" } as Record<string, string>,
     reset: "Clear filters",
     statusName: { registered: "Waiting for buyer", confirmed: "Buyer confirmed" } as Record<string, string>,
     cols: {
@@ -414,6 +415,7 @@ export const en = {
     emptyFiltered: "No open listing matches these filters.",
     pick: "Click a row to see whether you can fund it.",
     selectRow: (id: string) => `Select invoice #${id}`,
+    panelTitle: (id: string, amount: string) => `Invoice #${id} · ${amount} USDC`,
     waitingBuyer: "The buyer hasn't confirmed this invoice yet. Only buyer-confirmed invoices can be funded.",
     notFunder:
       "This wallet is not an approved funder, so it can't fund listed invoices. Funding is open only to allowlisted factoring companies; the contract rejects other wallets. For the demo, the team adds funders by hand.",

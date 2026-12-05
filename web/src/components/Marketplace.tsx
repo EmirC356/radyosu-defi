@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useConnection } from "wagmi";
 import { t } from "@/i18n";
 import { addressUrl, LISTINGS_ADDRESS } from "@/lib/config";
@@ -36,6 +36,19 @@ export function MarketplaceScreen() {
   };
   const shown = applyFilters(rows, filters);
   const [picked, setPicked] = useState<number | null>(null);
+  // A pick moves focus to the panel's heading and scrolls it into view: the panel renders after the whole table, so
+  // otherwise a screen-reader user hears only "pressed" and a sighted one may not see it open below the fold.
+  const [focusReq, setFocusReq] = useState(0);
+  const panelHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!focusReq) return;
+    panelHeading.current?.focus({ preventScroll: true });
+    panelHeading.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [focusReq]);
+  const pick = (id: number) => {
+    setPicked(id);
+    setFocusReq((n) => n + 1);
+  };
   const selected = shown.find((r) => r.id === picked) ?? null;
   // The panel shows only while the picked row is visible. A filter that hides it (or a keystroke on the way to a
   // wider one) keeps the pick, so it comes back with the row; a row that leaves the listings (removed, funded, past
@@ -89,8 +102,8 @@ export function MarketplaceScreen() {
             ))}
           </Select>
           <Select label={t.marketplace.orderLabel} value={f.order} onChange={set("order")}>
-            <option value="desc">{t.marketplace.order.desc}</option>
-            <option value="asc">{t.marketplace.order.asc}</option>
+            <option value="desc">{f.sort === "listed" ? t.marketplace.orderListed.desc : t.marketplace.order.desc}</option>
+            <option value="asc">{f.sort === "listed" ? t.marketplace.orderListed.asc : t.marketplace.order.asc}</option>
           </Select>
           <div className="flex items-end">
             <button
@@ -109,7 +122,7 @@ export function MarketplaceScreen() {
       <section aria-labelledby="listings" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <H2 id="listings">{t.marketplace.listTitle}</H2>
-          {q.data && <span className="text-[15px] text-muted" data-testid="listing-count">{t.marketplace.count(shown.length, rows.length)}</span>}
+          {q.data && <span className="text-[15px] text-muted" data-testid="listing-count" aria-live="polite">{t.marketplace.count(shown.length, rows.length)}</span>}
         </div>
         {q.isError && q.data && <p className="text-[15px] text-muted">{t.marketplace.stale}</p>}
         {q.isPending ? (
@@ -136,7 +149,7 @@ export function MarketplaceScreen() {
               </thead>
               <tbody>
                 {shown.map((r) => (
-                  <ListingTr key={r.id} r={r} on={selected?.id === r.id} onPick={() => setPicked(r.id)} />
+                  <ListingTr key={r.id} r={r} on={selected?.id === r.id} onPick={() => pick(r.id)} />
                 ))}
               </tbody>
             </table>
@@ -145,7 +158,14 @@ export function MarketplaceScreen() {
         {shown.length > 0 && !selected && <p className="text-[15px] text-muted">{t.marketplace.pick}</p>}
       </section>
 
-      {selected && q.data && <FundPanel row={selected} />}
+      {selected && q.data && (
+        <section aria-labelledby="fund-panel" className="flex flex-col gap-3">
+          <h2 id="fund-panel" ref={panelHeading} tabIndex={-1} className="scroll-mt-24 text-[20px] font-semibold focus:outline-none">
+            {t.marketplace.panelTitle(String(selected.id), selected.faceAmount)}
+          </h2>
+          <FundPanel row={selected} />
+        </section>
+      )}
 
       <DataAccess />
       <FaucetHint />
