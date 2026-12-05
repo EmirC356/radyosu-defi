@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "sync-abi": "node scripts/sync-abi.mjs",
-    "test:mcp": "node --test scripts/mcp-stats.test.mjs"
+    "test:mcp": "node --test scripts/mcp-stats.test.mjs scripts/mcp-history.test.mjs",
+    "check:mcp-pool": "node scripts/mcp-pool-check.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "^2.4.0",

@@ -2,7 +2,38 @@
 
 ## Report (5 Dec 2026, 07:35 Istanbul)
 
-**Finished and verified locally against live Fuji, with the gaps listed below.** Branch `mcp`, worktree
+**Update, 5 Dec 2026, after Emir's test with a real client (Claude Code):** three fixes, all verified on port 3200
+against live Fuji (block 62134590):
+- `pool_summary.exposures` now lists every receivable the pool funded, read from the market (investor == pool), the
+  same rule as the `/pool` page: #6 and #5. It used to read the pool's pruned `activeInvoices()`, which holds only #6.
+  Each exposure says whether the pool still tracks it (`in_pool_active_list`); a pruned one has value 0 in NAV.
+  `npm run check:mcp-pool -- http://localhost:3200` applies the page's rule to the chain on its own, at the block
+  `pool_summary` reports, and compares ids, statuses, costs and values (exit code 1 on a difference). It passes,
+  and the rendered `/pool` page shows the same two rows, NAV, idle cash and share price.
+- `get_receivable`'s history is in chain order (block number, then log index). Receivable 6 now reads registered,
+  confirmed, funded, **defaulted, repaid**. Each step has `block_number`, `log_index` and `sender_role` (seller,
+  buyer, pool, underwriter, funder (wallet); for a default by an unrelated address, "third party; anyone may mark a
+  default after the grace period"). A pool-funded step also has `tx_from`, the underwriter who sent it. The
+  underwriter is read at the step's own block, because it changed: #6's default was marked by `0x1b22…d5aE`, the
+  underwriter then (today's is `0x774b…679A`, which is what `pool_summary.underwriter` shows), so it says
+  "underwriter", not "third party". The pool and its underwriter count as parties only on a receivable the pool
+  funded; on a wallet-funded one they are third parties. #6 was repaid by the seller under recourse. A scan of
+  `get_receivable` over ids 1–30: every history is in chain order, no step lacks a block number or log index, every
+  sender has a role; #6 holds the only default on chain today, so "third party" is covered by unit tests only.
+- Caveat 3 is now "Listings #22 to #27 are team samples."
+
+Tests: `npm run test:mcp`, 20 passing (the 8 below, plus 12 for the history: a defaulted-then-repaid receivable,
+same-block order by log index, unknown blocks, recourse, every role, an underwriter that changed, a wallet-funded
+receivable, no role invented). Rerun as well: the SDK client script (4 tools; ids match `/api/marketplace`; now 30
+receivables; provenance and caveats on every result), 404 with `MCP_ENABLED=0`, the grep (no sending code, keys or
+env values), typecheck, lint, build. Not rerun (unchanged code): the 404 with no `NEXT_PUBLIC_LISTINGS_ADDRESS`
+(needs its own build), the Inspector, the rate limit. The "Not verified: a real AI client" line below is out of
+date: Emir connected Claude Code.
+Changed: `src/lib/mcp/history.ts` (new, pure), `data.ts`, `tools.ts`, `scripts/mcp-history.test.mjs`,
+`scripts/mcp-pool-check.mjs`, `package.json` (scripts), and `src/lib/events.ts` (additive: each step keeps its block
+number and log index; nothing else in the app reads them).
+
+**First report: finished and verified locally against live Fuji, with the gaps listed below.** Branch `mcp`, worktree
 `../radyosu-defi-mcp`, its commits sit on top of `main` at `a3ac535` (`git log main..mcp`). Not merged, not pushed, not deployed.
 
 **What works:** `/api/mcp` (Streamable HTTP, stateless) with four read-only tools: `list_receivables`,
@@ -112,8 +143,8 @@ Clients connect over **Streamable HTTP** to the route's full URL (per the docs b
 | Tool | Input | Returns |
 |---|---|---|
 | `list_receivables` | `listed_only` (default true), `buyer_country`, `sector`, `status`, `min_face`, `max_face`, `max_remaining_days`, `funded_by`, `limit` (default 50, max 200) | rows, newest first |
-| `get_receivable` | `id` | the row plus `history` (each step's tx hash, block time, sender; who repaid) |
-| `pool_summary` | none | NAV, idle cash, shares, share price, caps, list limit, exposures |
+| `get_receivable` | `id` | the row plus `history` in chain order (each step's block, log index, tx hash, block time, sender and its role; who repaid) |
+| `pool_summary` | none | NAV, idle cash, shares, share price, caps, list limit, every receivable the pool funded |
 | `portfolio_stats` | the same filters | count, total face, face-weighted averages, by country / sector / status, top five buyers |
 
 Every result is one JSON text block `{ data, provenance, caveats }`.
@@ -130,8 +161,8 @@ The data that exists today: six open listings (#22–#27), all team samples, all
    Adapted to the data, without the country: `portfolio_stats { max_remaining_days: 90 }` gives #22–#26: total
    85 USDC, weighted average (20×89 + 12×74 + 18×59 + 15×44 + 20×29) / 85 = 4970 / 85 = **58.47 days**, one buyer
    with share 1.
-2. *"What has the pool funded, and what is it worth now?"* `pool_summary`: NAV 501.08 USDC, all idle; one tracked
-   exposure (#6, repaid, cost 19.4, value 0 in NAV); caps 20 % per invoice, 30 % per buyer, 120 days, list limit 20.
+2. *"What has the pool funded, and what is it worth now?"* `pool_summary`: NAV 501.08 USDC, all idle; two
+   exposures (#6 and #5, both repaid, cost 19.4 each, value 0 in NAV); caps 20 % per invoice, 30 % per buyer, 120 days, list limit 20.
 3. *"Who repaid receivable 19, and when was it funded?"* `get_receivable { id: 19 }`: history with each step's
    transaction hash, block time and sender; the repaid step says "paid by buyer".
 
@@ -184,15 +215,15 @@ The single-country case, `buyer_country: "DE"`: #22 only, 20 USDC, 29 days, 66 b
    because the public RPC limits log queries to 100 blocks. The values are on-chain events; the provenance block is
    the snapshot's, the history is read at call time.
 6. **`portfolio_stats` ignores `limit`**: it covers the whole matching set.
-7. **`pool_summary.exposures`** are the receivables in the pool's `activeInvoices()`, i.e. funded by it and not yet
-   pruned. Pruned ones (repaid or defaulted, removed by `prune()`) are not listed there; `list_receivables` with
-   `funded_by: "pool", listed_only: false` lists every receivable the pool funded (#5 and #6 today).
+7. **`pool_summary.exposures`** are every receivable the pool funded, read from the market (investor == pool), as on
+   the `/pool` page; the pool's own `activeInvoices()` drops repaid and defaulted ones when pruned, so it isn't used
+   for the list, only for `in_pool_active_list` and the value in NAV (0 for a pruned one). Changed 5 Dec.
 8. **Rate limit** 60 a minute per IP (an MCP session sends several messages), same in-memory pattern as the other
    public routes.
 9. **A default to know:** open listings are never Funded, Repaid or Defaulted, so `status: "Repaid"` or
    `funded_by: "pool"` returns nothing unless `listed_only: false` is passed too. The tool's own description says
    so, so an AI client sees it.
-10. **Caveat 3** ("Open listings are samples registered by the Peshin team") is sent with every result, as specified,
+10. **Caveat 3** ("Listings #22 to #27 are team samples.", changed 5 Dec) is sent with every result, as specified,
    even for a receivable that isn't a sample; the row's `is_team_sample` is the precise answer.
 
 ## 8. To merge it (Emir's call)

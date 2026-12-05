@@ -1,11 +1,11 @@
 import "server-only";
-import { createPublicClient, fallback, formatUnits, http, type Address, type PublicClient } from "viem";
-import { marketAbi } from "@/lib/abi";
+import { createPublicClient, fallback, formatUnits, getAddress, http, type Address, type PublicClient } from "viem";
 import { addressUrl, CHAIN, EXPLORER_URL, LISTINGS_ADDRESS, MARKET_ADDRESS, POOL_ADDRESS, POOL_SHARE_DECIMALS, RPC_URLS, USDC_DECIMALS } from "@/lib/config";
 import { fetchSteps } from "@/lib/events";
 import { buildRows, readMarketplace, SECTORS, type Listing, type MarketplaceData } from "@/lib/listings";
 import { poolAbi } from "@/lib/poolAbi.generated";
-import { discountTerms, parseReceivable, sameAddress, showAnnual, Status, wholeDays, type Receivable } from "@/lib/receivable";
+import { discountTerms, sameAddress, showAnnual, Status, wholeDays, type Receivable } from "@/lib/receivable";
+import { buildHistory, type StepName } from "./history";
 import { portfolioStats, type StatsRow } from "./stats";
 
 /**
@@ -19,7 +19,7 @@ const client = createPublicClient({ chain: CHAIN, transport: fallback(RPC_URLS.m
 export const CAVEATS = [
   "Avalanche Fuji testnet data; the token is the hackathon's test USDC and has no real value.",
   "Buyer country and sector are self-reported by whoever listed the receivable and are not verified.",
-  "Open listings are samples registered by the Peshin team.",
+  "Listings #22 to #27 are team samples.",
   "This is public on-chain data. There is no per-institution access control in this demo.",
 ] as const;
 
@@ -170,25 +170,30 @@ export function statsOf(rows: Row[]) {
 
 /* ---------- history (get_receivable) ---------- */
 
-/** Each lifecycle step's transaction, from the explorer's log index (the public RPC limits log queries to 100 blocks). */
+/**
+ * Each lifecycle step's transaction, from the explorer's log index (the public RPC limits log queries to 100 blocks),
+ * in chain order (block number, then log index) with the sender's role (lib/mcp/history.ts).
+ */
 export async function historyOf(row: Row) {
   const steps = await fetchSteps(BigInt(row.id));
-  const order = ["Registered", "Confirmed", "Funded", "Repaid", "Defaulted"] as const;
-  return order
-    .filter((name) => steps[name])
-    .map((name) => {
-      const s = steps[name]!;
-      const step = {
-        step: name.toLowerCase(),
-        tx_hash: s.hash,
-        tx_url: `${EXPLORER_URL}/tx/${s.hash}`,
-        block_time: s.timestamp ? new Date(s.timestamp * 1000).toISOString() : null,
-        sender: s.actor,
-      };
-      if (name !== "Repaid") return step;
-      const paidBy = sameAddress(s.actor, row.buyer) ? "buyer" : sameAddress(s.actor, row.seller) ? "seller (recourse)" : "other";
-      return { ...step, paid_by: paidBy };
-    });
+  // The pool's underwriter at the block of each step that can involve it (it can change: setUnderwriter).
+  const underwriterAt: Partial<Record<StepName, string | null>> = {};
+  for (const name of ["Funded", "Defaulted"] as const) {
+    const block = steps[name]?.blockNumber;
+    if (!POOL_ADDRESS) underwriterAt[name] = null;
+    else if (block != null)
+      underwriterAt[name] = await client
+        .readContract({ address: POOL_ADDRESS, abi: poolAbi, functionName: "underwriter", blockNumber: BigInt(block) })
+        .then((a) => a as string)
+        .catch(() => undefined); // not read: no role rather than a guess
+  }
+  // When the pool funded, the transaction was sent to the pool by its underwriter (fundInvoice is onlyUnderwriter).
+  let fundedTxFrom: string | null = null;
+  if (steps.Funded && row.funder_is_pool) {
+    const tx = await client.getTransaction({ hash: steps.Funded.hash as `0x${string}` });
+    if (sameAddress(tx.to ?? undefined, POOL_ADDRESS)) fundedTxFrom = getAddress(tx.from); // checksummed, like every other address in a result
+  }
+  return buildHistory(steps, { seller: row.seller, buyer: row.buyer, funder: row.funder, pool: POOL_ADDRESS ?? null, underwriterAt, fundedTxFrom }, EXPLORER_URL);
 }
 
 /* ---------- pool (pool_summary) ---------- */
@@ -199,7 +204,7 @@ export async function poolSummary(snap: Snapshot) {
   if (!POOL_ADDRESS || !MARKET_ADDRESS) return null;
   const blockNumber = snap.blockNumber;
   const pool = { address: POOL_ADDRESS, abi: poolAbi } as const;
-  const [nav, idle, supply, sharePrice, active, maxInvoiceBps, maxBuyerBps, maxTenor, maxActive, underwriter] = await client.multicall({
+  const [nav, idle, supply, sharePrice, activeIds, maxInvoiceBps, maxBuyerBps, maxTenor, maxActive, underwriter] = await client.multicall({
     allowFailure: false,
     blockNumber,
     contracts: [
@@ -215,31 +220,29 @@ export async function poolSummary(snap: Snapshot) {
       { ...pool, functionName: "underwriter" },
     ],
   });
-  const ids = [...(active as readonly bigint[])];
-  const per = ids.length
+  // Every receivable the pool funded, read from the market (investor == pool) at the snapshot's block, the same rule
+  // as the /pool page: the pool prunes repaid and defaulted receivables from activeInvoices(), so that list alone
+  // would miss them. The value in NAV comes from invoiceValue() for the ids the pool still tracks; a pruned one adds 0.
+  const active = new Set((activeIds as readonly bigint[]).map((id) => id.toString()));
+  const funded = [...snap.data.receivables.values()].filter((r) => sameAddress(r.investor, POOL_ADDRESS)).sort((a, b) => Number(b.id - a.id));
+  const tracked = funded.filter((r) => active.has(r.id.toString()));
+  const values = tracked.length
     ? await client.multicall({
         allowFailure: false,
         blockNumber,
-        contracts: ids.flatMap((id) => [
-          { address: MARKET_ADDRESS!, abi: marketAbi, functionName: "getReceivable", args: [id] } as const,
-          { ...pool, functionName: "invoiceValue", args: [id] } as const,
-        ]),
+        contracts: tracked.map((r) => ({ ...pool, functionName: "invoiceValue", args: [r.id] }) as const),
       })
     : [];
-  const exposures = ids.flatMap((id, i) => {
-    const r = parseReceivable(id, per[2 * i] as never);
-    if (!r) return [];
-    return [
-      {
-        id: Number(id),
-        status: STATUS_NAME[r.status] ?? String(r.status),
-        buyer: r.buyer,
-        due_date: new Date(Number(r.dueDate) * 1000).toISOString(),
-        cost: usdc(r.fundedAmount),
-        value_in_nav: usdc(per[2 * i + 1] as bigint),
-      },
-    ];
-  });
+  const valueOf = new Map(tracked.map((r, i) => [r.id.toString(), values[i] as bigint]));
+  const exposures = funded.map((r) => ({
+    id: Number(r.id),
+    status: STATUS_NAME[r.status] ?? String(r.status),
+    buyer: r.buyer,
+    due_date: new Date(Number(r.dueDate) * 1000).toISOString(),
+    cost: usdc(r.fundedAmount),
+    in_pool_active_list: active.has(r.id.toString()),
+    value_in_nav: usdc(valueOf.get(r.id.toString()) ?? 0n),
+  }));
   return {
     pool: POOL_ADDRESS,
     underwriter: underwriter as Address,

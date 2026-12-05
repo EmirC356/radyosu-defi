@@ -71,7 +71,7 @@ export function registerTools(server: McpServer) {
     {
       title: "Get one receivable",
       description:
-        "Read-only. One receivable by id, with its history: each lifecycle step (registered, confirmed, funded, repaid, defaulted) with its transaction hash, block time and sender, and for a repaid receivable who paid (buyer, or seller under recourse).",
+        "Read-only. One receivable by id, with its history: each lifecycle step (registered, confirmed, funded, repaid, defaulted) in the order it happened on chain (block number, then log index; a default can come before a late repayment), with its transaction hash, block time, sender and the sender's role (seller, buyer, pool, underwriter at that step's block, funder wallet; a default marked by an unrelated address is a third party, since anyone may mark a default after the grace period). For a pool-funded step, tx_from is the underwriter who sent it. For a repaid receivable, who paid (buyer, or seller under recourse).",
       inputSchema: z.object({ id: z.number().int().min(1) }),
     },
     guarded(async ({ id }) => {
@@ -91,7 +91,7 @@ export function registerTools(server: McpServer) {
     {
       title: "Pool summary",
       description:
-        "Read-only. PeshinPool (the ERC-4626 test-USDC vault): NAV, idle cash, shares outstanding, share price, its caps (per invoice, per buyer, max tenor) and list limit, and each receivable it funded with its status, cost and current value in NAV (zero when overdue past grace).",
+        "Read-only. PeshinPool (the ERC-4626 test-USDC vault): NAV, idle cash, shares outstanding, share price, its caps (per invoice, per buyer, max tenor) and list limit, and every receivable it has funded (read from the market, as on the /pool page, so repaid and defaulted ones stay listed) with its status, cost, whether the pool still tracks it, and its current value in NAV (zero once repaid, defaulted or overdue past grace).",
       inputSchema: z.object({}),
     },
     guarded(async () => {

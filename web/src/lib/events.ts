@@ -2,8 +2,11 @@ import { decodeEventLog, pad, toEventSelector, toHex, type AbiEvent, type Hex } 
 import { EVENT_NAMES, marketAbi, type EventName } from "./abi";
 import { LOGS_API, MARKET_ADDRESS, MARKET_DEPLOY_BLOCK } from "./config";
 
-/** actor: who acted, from the decoded event args (seller, buyer, investor, caller, or Repaid's payer). */
-export type StepTx = { hash: string; timestamp: number | null; actor: string | null };
+/**
+ * actor: who acted, from the decoded event args (seller, buyer, investor, caller, or Repaid's payer).
+ * blockNumber and logIndex: where the event sits on chain, for ordering steps (null if the explorer omits them).
+ */
+export type StepTx = { hash: string; timestamp: number | null; actor: string | null; blockNumber: number | null; logIndex: number | null };
 
 const selectors = new Map<string, EventName>(
   marketAbi
@@ -11,7 +14,15 @@ const selectors = new Map<string, EventName>(
     .map((e) => [toEventSelector(e as AbiEvent).toLowerCase(), e.name as EventName]),
 );
 
-type ApiLog = { topics: string[]; data: string; transactionHash: string; timeStamp: string };
+type ApiLog = { topics: string[]; data: string; transactionHash: string; timeStamp: string; blockNumber?: string; logIndex?: string };
+
+/** The explorer's hex fields; it writes index 0 as a bare "0x". */
+const hexNum = (v: string | undefined): number | null => {
+  if (v === undefined || v === "") return null;
+  if (v === "0x") return 0;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
 
 /** The acting address of each lifecycle event, by its ABI argument name. */
 function actorOf(log: ApiLog): string | null {
@@ -56,6 +67,8 @@ export async function fetchSteps(id: bigint): Promise<Partial<Record<EventName, 
         hash: log.transactionHash,
         timestamp: log.timeStamp ? Number(log.timeStamp) : null,
         actor: actorOf(log),
+        blockNumber: hexNum(log.blockNumber),
+        logIndex: hexNum(log.logIndex),
       };
     }
   }
