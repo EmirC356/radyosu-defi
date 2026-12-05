@@ -24,6 +24,57 @@ const POINTS = [
 
 const price6 = (v: bigint) => (Number(v) / 1e6).toFixed(6);
 
+/**
+ * The four values as a line: equal steps left to right (the order of the moments, not a time axis), the height is the
+ * share price. Each point is a link to its transaction. Drawn only from the values the cards below show.
+ */
+function Chart({ values }: { values: readonly bigint[] }) {
+  const W = 320;
+  const H = 120;
+  const padX = 22;
+  const top = 26;
+  const bottom = 22;
+  const nums = values.map((v) => Number(v) / 1e6);
+  const min = Math.min(...nums);
+  const max = Math.max(...nums);
+  const span = max - min || 1;
+  const x = (i: number) => padX + (i * (W - 2 * padX)) / (nums.length - 1);
+  const y = (n: number) => top + (1 - (n - min) / span) * (H - top - bottom);
+  const line = nums.map((n, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(n).toFixed(1)}`).join(" ");
+  const base = y(1);
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label={t.pool.history.chart} className="w-full max-w-[520px] overflow-visible">
+      {/* 1.000000: the price of a share at the first deposit */}
+      <line x1={padX - 10} x2={W - padX + 10} y1={base} y2={base} className="stroke-line" strokeWidth="1" strokeDasharray="3 4" />
+      <text x={padX - 10} y={base + 16} className="fill-muted font-mono text-[9px]">
+        1.000000
+      </text>
+      <path d={line} fill="none" className="stroke-ink-2" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
+      {POINTS.map((p, i) => {
+        const drop = p.key === "default";
+        const label = `${i + 1}. ${t.pool.history.points[p.key]}: ${price6(values[i])}`;
+        return (
+          <a key={p.key} href={txUrl(p.tx)} target="_blank" rel="noreferrer" aria-label={label} className="group focus-visible:outline-none">
+            <title>{label}</title>
+            {/* a larger invisible target for the pointer */}
+            <circle cx={x(i)} cy={y(nums[i])} r="13" fill="transparent" />
+            <circle
+              cx={x(i)}
+              cy={y(nums[i])}
+              r="4.5"
+              strokeWidth="2"
+              className={`fill-surface transition-[r] group-hover:[r:6px] group-focus-visible:[r:6px] motion-reduce:transition-none ${drop ? "stroke-danger" : "stroke-primary"}`}
+            />
+            <text x={x(i)} y={drop ? y(nums[i]) + 16 : y(nums[i]) - 10} textAnchor="middle" className={`font-mono text-[9px] font-semibold ${drop ? "fill-danger" : "fill-ink-2"}`}>
+              {i + 1}
+            </text>
+          </a>
+        );
+      })}
+    </svg>
+  );
+}
+
 /** /pool: the share price at each recorded moment, read from the chain at that block (archive read). */
 export function ShareHistory() {
   const config = useConfig();
@@ -53,6 +104,7 @@ export function ShareHistory() {
       <h2 id="sharehistory" className="text-[24px] font-semibold tracking-[-0.02em] sm:text-[26px]">
         {t.pool.history.title}
       </h2>
+      {(live || recorded) && <Chart values={live ?? POINTS.map((p) => p.recorded)} />}
       <ol className="grid grid-cols-1 gap-3 sm:grid-cols-4 lg:grid-cols-2">
         {POINTS.map((p, i) => {
           const v = live ? live[i] : recorded ? p.recorded : null;
@@ -63,7 +115,9 @@ export function ShareHistory() {
               className={`flex flex-col gap-1.5 rounded-control border px-4 py-3.5 ${drop ? "border-danger-line bg-danger-bg" : "border-line bg-surface-2"}`}
             >
               <span className={`text-[22px] font-semibold tabular-nums ${drop ? "text-danger" : ""}`}>{v !== null ? price6(v) : "…"}</span>
-              <span className="text-[14px] leading-snug text-ink-2">{t.pool.history.points[p.key]}</span>
+              <span className="text-[14px] leading-snug text-ink-2">
+                <span className="font-mono font-semibold text-muted">{i + 1}</span> {t.pool.history.points[p.key]}
+              </span>
               <a className="link mt-auto text-[14px]" href={txUrl(p.tx)} target="_blank" rel="noreferrer">
                 {t.pool.history.block(p.block.toString())} ↗
               </a>

@@ -534,6 +534,7 @@ export const en = {
         recourse: "Invoice #6 repaid by the exporter under recourse",
       } as Record<string, string>,
       block: (n: string) => `Block ${n}`,
+      chart: "Share price at the four moments below, in order. Each point links to its transaction.",
       live: "Read live from the pool contract at each block (past state, served by the public Fuji RPC). The write-off happens when the grace period ends; the link goes to the default transaction that recorded it.",
       recorded: "Recorded on 4 Dec 2026 and not live: the network did not serve past state just now. Each link goes to the transaction on Snowtrace.",
     },
