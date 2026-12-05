@@ -119,8 +119,8 @@ export type MarketplaceData = Awaited<ReturnType<typeof readMarketplace>>;
 
 const nowSec = () => Math.floor(Date.now() / 1000);
 
-/** Latest due date a row can show: JavaScript dates end in the year 275760, and anyone can register any due date. */
-const MAX_DUE_SEC = 8_640_000_000_000 / 1000;
+/** Latest due date a row can show, in seconds: JavaScript dates end at 8.64e15 ms (year 275760), and anyone can register any due date. */
+const MAX_DUE_SEC = 8_640_000_000_000_000 / 1000;
 
 /**
  * The open listings: listed, Registered or Confirmed, not past due. A row that can't be built (an absurd due date

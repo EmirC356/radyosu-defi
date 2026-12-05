@@ -52,7 +52,7 @@ export async function GET(req: NextRequest) {
  */
 function other(req: NextRequest) {
   if (!LISTINGS_ADDRESS || !MARKET_ADDRESS) return new Response("Not found", { status: 404 });
-  const allow = { Allow: "GET, HEAD, OPTIONS", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS" };
+  const allow = { Allow: "GET, HEAD, OPTIONS", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS", "Access-Control-Allow-Headers": "*" };
   return req.method === "OPTIONS" ? new Response(null, { status: 204, headers: allow }) : new Response("Method not allowed", { status: 405, headers: allow });
 }
 export { other as OPTIONS, other as POST, other as PUT, other as PATCH, other as DELETE };
