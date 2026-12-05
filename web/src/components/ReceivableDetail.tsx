@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import { useConnection } from "wagmi";
 import { t } from "@/i18n";
 import type { EventName } from "@/lib/abi";
-import { addressUrl, MARKET_ADDRESS, txUrl } from "@/lib/config";
+import { addressUrl, LISTINGS_ADDRESS, MARKET_ADDRESS, txUrl } from "@/lib/config";
 import { fetchSteps } from "@/lib/events";
 import { bpsToPercent, dateFromSec, duration, percent, ratePct, shortAddr, timeUntil, usdc } from "@/lib/format";
 import { canMarkDefaulted, discountTerms, isPastDue, sameAddress, showAnnual, Status, type Receivable } from "@/lib/receivable";
@@ -16,6 +16,7 @@ import { useIsFunder, useMarketParams, useReceivable } from "@/hooks/useReceivab
 import { useDemoStatus } from "@/hooks/useDemo";
 import { ActionButton, PartyValue, StatusPill, useEconomics } from "./Receivable";
 import { BigAmount, Card, DetailsBox, Dl, Eyebrow, H2, Icon, Notice, SimBadge } from "./ui";
+import { ListingControls } from "./ListingControls";
 import { SimDetails } from "./Mocks";
 import { Gate, useOnFuji } from "./Wallet";
 import { RecourseAction, SellerCheck } from "./screens";
@@ -294,6 +295,8 @@ function DetailBody({ r }: { r: Receivable }) {
       </Card>
 
       <NextStep r={r} />
+
+      {LISTINGS_ADDRESS && <ListingControls r={r} />}
 
       <div className="flex flex-col gap-3">
         <DetailsBox summary={t.receivable.parties}>
