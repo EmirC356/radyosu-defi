@@ -17,9 +17,13 @@ The whole marketplace depends on one build-time setting, **`NEXT_PUBLIC_LISTINGS
     `/pool`, `/invoice?id=6`, `?id=22`, `?id=28` and a 404.
   - Result: **identical, 0 differences.**
   - `/marketplace`, `/api/marketplace` and `/api/marketplace?format=json` return 404 on both builds.
-- **Hard rollback (code).** All the marketplace code is in the six web-only commits after the tag (list in §3).
-  - Either `git revert` those six commits;
-  - or run `git checkout pre-marketplace -- web/src` (this leaves the README and these notes alone).
+- **Hard rollback (code).** All the marketplace code is in the web-only commits after the tag (list in §3).
+  - Run `git restore --source=pre-marketplace --staged --worktree -- web/src`, then commit.
+    - This puts `web/src` back exactly as at the tag, deleting the 8 files the marketplace added.
+    - It leaves the README, the screenshots and these notes alone.
+    - Tested in a throwaway clone: afterwards `web/src` has no difference from the tag.
+  - Do **not** use `git checkout pre-marketplace -- web/src`: it would keep the 8 added files, and the build would
+    break.
   - Nothing was pushed or deployed.
 - **Tag.** `pre-marketplace` points at `a3a86b3`: Step 0 plus Naz's v2 list, before any marketplace code
   (amendment A).
@@ -32,7 +36,8 @@ Only once Emir says the marketplace goes live:
 |---|---|---|
 | `NEXT_PUBLIC_LISTINGS_ADDRESS` | `0x41A909c5beBbDc20C2FAD44a6E6E5A87E0DAa3cE` | Production (and Preview if wanted) |
 
-Then **redeploy** (without the build cache, to be safe).
+Order: **push `main` first** (Vercel builds from GitHub; the marketplace code isn't there yet), then set the
+variable, then **redeploy** (without the build cache, to be safe).
 
 - Nothing else changes: no new key and no new server secret.
 - The endpoint reads the chain through the same public RPC list as the demo routes: `FUJI_RPC_URL` /
@@ -91,6 +96,7 @@ Naz items not on that table:
   - A link "Discover listed receivables on the Peshin Marketplace".
   - A "Team sample" tag on #22–#27 (amendment E), matched by the registry's `publishedBy` = the team key.
 - `5d62e79`: review fixes (chain id from config, a dead null check).
+- `aa997db`: review pass 3 removed one unused string.
 
 ## 4. What was verified, and how
 
@@ -124,6 +130,9 @@ Chrome.
   - The approved funder (demo funder) sees "Fund 19.47 USDC". It was **not clicked**, to leave the samples alone.
   - A non-funder (test wallet) sees no fund button and the notice "This wallet is not an approved funder…".
   - The sample's own buyer sees no fund button.
+  - No wallet: the panel shows "Connect your wallet to continue." with the connect buttons.
+  - Wrong network: **not tested on this page.** The code uses the Funder page's own fund action, which shows
+    nothing off Fuji and relies on the site-wide wrong-network card under the header.
 - **List and unlist once, with my own receivable** (amendment budget: own receivable, samples untouched):
   1. Test wallet sellerB `0x0430…A802` registered **#28** (1 USDC, 2%, 60 days, buyer = demo buyer):
      `0x629b8f2836dfd4d0cc5884489fd1a4509035647bf36fefa88c03478018518eac`.
@@ -134,8 +143,10 @@ Chrome.
   - Total: 3 Fuji transactions from a test wallet, **0 demo runs** (budget was 2).
 - **Hydration:** no console errors on `/`, `/marketplace`, `/funder`, `/invoice?id=22` and `/pool`, with and
   without a wallet.
-- **Clean builds:** `.next` deleted, then typecheck, lint and production build all pass, with the setting **on and
-  off**, in both review passes.
+- **Clean builds:** `.next` deleted, then the production build, typecheck and lint all pass, with the setting **on
+  and off**, in every review pass.
+  - Typecheck runs after the build. With `.next` deleted, `tsc` alone can't find Next's generated
+    `RouteContext` / `LayoutProps` types. That predates tonight.
 - **Naz items:** the share-price history reads `convertToAssets` at blocks 62051262, 62051274, 62051812 and
   62051817 on the public RPC and returns exactly 1.000000, 1.001079, 0.962280 and 1.002159, each with its
   transaction link. If the RPC can't serve past state, the four values show labelled "Recorded on 4 Dec 2026 and
