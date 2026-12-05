@@ -133,6 +133,20 @@ Naz items not on that table:
   - the waiting-for-buyer note no longer says the listing ends at confirmation;
   - the "listed but not shown" note gives the real reasons (funded, repaid, defaulted or past due);
   - the box summary names the hand-filled funder allowlist mock it actually shows.
+- `832dd3b`: review passes 11–12 fixes:
+  - sorting by rate puts rows with no annual rate (terms under 30 days) last in both orders, not first as the
+    "lowest";
+  - the rate column says "exporter's annual cost", so it isn't confused with the funder's net rate in the fund card;
+  - after a failed chain read, the endpoint waits 5 s before trying the RPC again. Tested with a dead RPC: the first
+    call 502 in 1.2 s, the next two 502 in milliseconds, a retry after 6 s;
+  - no "can't be listed" line before the listing state is read.
+- `b718b48`: screenshots retaken after those fixes.
+- `3fab31a`: review pass 14 fixes:
+  - **the whole table row now picks an invoice** (pointer cursor, hover). Before, only the amount text did, and
+    nothing showed it was clickable. Tested by clicking the Sector cell;
+  - changing or clearing a filter drops the selection, so a hidden row doesn't come back selected;
+  - plainer notes: "Click a row to see whether you can fund it."; the stale note no longer promises a 15 s retry
+    (browsers pause it in background tabs).
 
 ## 4. What was verified, and how
 
@@ -281,7 +295,10 @@ Chrome.
 18. **Mock 9 is your wording and I kept it:** "the open listings are samples registered by the team". It stops
     being literally true as soon as a juror lists their own invoice. That row then shows without the "Team sample"
     tag, so the page stays honest row by row. If you want, change it to "the team's sample listings are tagged".
-19. **Out of scope, pre-existing:** the invoice page of a receivable with an absurd due date would still fail to
+19. **Left, low:** on a phone the header scrolls sideways to reach its 5th tab, "Marketplace" (the shared header,
+    unchanged). The Funder page links to the marketplace too. If the funder-allowlist read fails, the fund card
+    shows no button and no reason; that is the same shared fund action as on the Funder page.
+20. **Out of scope, pre-existing:** the invoice page of a receivable with an absurd due date would still fail to
     render (its own page only). That is the old date formatting, not the marketplace, so I left it.
 
 ## 7. Registry: INTERFACE.md vs the interface you specified
@@ -330,6 +347,10 @@ and lint with the switch **on** and with it **off**; then rerun every browser ch
 | 8 | a fifth fresh reviewer | my pass 6 due-date cap was 1000× too low; no CORS allow-headers; exotic methods with the switch off (left, §6.9); the viem "publish" fallback text (left, §6.17) | `6eb5550` |
 | 9 | a sixth fresh reviewer | **nothing** (one optional point: 405 bodies are plain text, not JSON; left) | |
 | 10 | a seventh fresh reviewer, told to look hardest at the Funder page, useTx, gating and every string | wording only: "licensed factoring companies find it" stated as fact; "1 days" / "1 open listings"; two notes slightly inaccurate; mock 9 (kept, §6.18) | `2e51e18` |
+| 11 | an eighth fresh reviewer (logic and data) | rate sort put unrated rows first; a failing RPC was retried on every request (both low) | `832dd3b` |
+| 12 | a ninth, in parallel with 11 on the same code (UI and text) | the table rate vs the fund card's net rate unexplained; a status line before the listing loaded (both low) | `832dd3b` |
+| 13 | a tenth (logic and API) | **nothing real** (one cosmetic point: a blank-space amount is read as 0, a blank sector is a 400; no wrong rows) | |
+| 14 | an eleventh, in parallel with 13 (UI and text) | only the amount text picked a row (medium); a filtered-out selection came back; the stale note's retry claim | `3fab31a` |
 
 ---
 
