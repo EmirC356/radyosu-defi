@@ -419,8 +419,8 @@ Raw run log (every field above, one JSON line per event, no keys): `script/timin
 >    - `git status --short -- contracts` should print nothing. Other sessions' uncommitted `web/` changes don't block
 >      the merge; it only touches `contracts/`.
 >    - Run `git merge --no-ff marketplace -m "Merge branch 'marketplace': ListingRegistry, six sample listings, review"`.
->    - Expected: `Merge made by the 'ort' strategy.` and 8 files changed, about 2,284 insertions and 1 deletion (checked
->      against main `5f4bc28`). The 8 files: `contracts/DEPLOYMENT.md`, `INTERFACE.md` and `RISKS.md` (modified), plus
+>    - Expected: `Merge made by the 'ort' strategy.` and 8 files changed, 2,359 insertions and 1 deletion (checked
+>      against main `1e2c66b`). The 8 files: `contracts/DEPLOYMENT.md`, `INTERFACE.md` and `RISKS.md` (modified), plus
 >      new `abi/ListingRegistry.abi.json`, `broadcast/DeployRegistry.s.sol/43113/run-latest.json`,
 >      `script/DeployRegistry.s.sol`, `src/ListingRegistry.sol` and `test/ListingRegistry.t.sol`.
 >    - If main has meanwhile changed anything under `contracts/`, expect a conflict only in those three docs.
