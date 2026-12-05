@@ -135,7 +135,15 @@ export function MarketplaceScreen({ mcp = false }: { mcp?: boolean }) {
       <section aria-labelledby="listings" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <H2 id="listings">{t.marketplace.listTitle}</H2>
-          {q.data && <span className="text-[15px] text-muted" data-testid="listing-count" aria-live="polite">{t.marketplace.count(shown.length, rows.length)}</span>}
+          <span className="flex flex-wrap items-baseline gap-x-4 text-[15px] text-muted">
+            {/* The legend for the ✱ on the rows: the words stay on screen. */}
+            {shown.some((r) => r.teamSample) && (
+              <span>
+                <SimMark k="listings" label={t.marketplace.sample} /> {t.marketplace.sample}
+              </span>
+            )}
+            {q.data && <span data-testid="listing-count" aria-live="polite">{t.marketplace.count(shown.length, rows.length)}</span>}
+          </span>
         </div>
         {q.isError && q.data && <p className="text-[15px] text-muted">{t.marketplace.stale}</p>}
         {q.isPending ? (

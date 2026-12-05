@@ -332,7 +332,7 @@ export function InvestorScreen() {
         </Col>
       </Split>
       <FaucetHint />
-      <SimLine summary={t.simulated.here.funder} keys={LISTINGS_ADDRESS ? ["kyc", "usdcPayout", "testUsdc", "listings"] : ["kyc", "usdcPayout", "testUsdc"]} note={t.simulated.roles} />
+      <SimLine summary={t.simulated.here.funder + (LISTINGS_ADDRESS ? t.simulated.here.funderListings : "")} keys={LISTINGS_ADDRESS ? ["kyc", "usdcPayout", "testUsdc", "listings"] : ["kyc", "usdcPayout", "testUsdc"]} note={t.simulated.roles} />
     </Gate>
   );
 }

@@ -57,6 +57,9 @@ export function openMocks(keys: MockKey[] = [], note?: string) {
   window.dispatchEvent(new CustomEvent<OpenDetail>(OPEN_EVENT, { detail: { keys, note } }));
 }
 
+/** What the current screen's SimLine names: a ✱ on that screen opens the panel with the same mocks first. */
+let screen: OpenDetail | null = null;
+
 const markCls = "inline-block shrink-0 font-mono text-[1.05em] font-bold leading-none text-sim";
 
 /**
@@ -78,7 +81,7 @@ export function SimMark({ k, label, inert = false, className = "" }: { k?: MockK
       title={title}
       onClick={(e) => {
         e.stopPropagation();
-        openMocks(k ? [k] : []);
+        openMocks([...(screen?.keys ?? []), ...(k ? [k] : [])], screen?.note);
       }}
       className={`${markCls} -m-1 cursor-pointer rounded-[6px] p-1 hover:bg-warning-bg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/20 ${className}`}
     >
@@ -89,6 +92,14 @@ export function SimMark({ k, label, inert = false, className = "" }: { k?: MockK
 
 /** The quiet line at the bottom of a screen: "✱ Simulated in this demo: <this screen's mocks>. See all →". */
 export function SimLine({ summary, keys, note }: { summary: string; keys: MockKey[]; note?: string }) {
+  const list = keys.join(",");
+  useEffect(() => {
+    const mine: OpenDetail = { keys: list.split(",") as MockKey[], note };
+    screen = mine;
+    return () => {
+      if (screen === mine) screen = null;
+    };
+  }, [list, note]);
   return (
     <p className="text-[15px] leading-relaxed text-muted">
       <button type="button" onClick={() => openMocks(keys, note)} className="group cursor-pointer rounded-[6px] text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/20">

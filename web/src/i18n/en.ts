@@ -131,6 +131,7 @@ export const en = {
       sellerDemo: " · demo wallet limits",
       buyer: "the team plays the buyer · test USDC",
       funder: "no funder KYC · USDC payout · test USDC",
+      funderListings: " · team sample listings",
       pool: "no participant KYC · test USDC",
       invoice: (grace: string) => `team wallets sign demo steps · ${grace} grace · test USDC`,
     },
