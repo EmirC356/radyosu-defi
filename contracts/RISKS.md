@@ -5,6 +5,8 @@ in place and adding ours below them. Every test named here exists in `contracts/
 and passes (`forge test -vvv`: 76 passed, 0 failed, on 2026-12-03). Fuzz runs: 1000.
 On the `pool` branch, the PeshinPool section at the end adds 46 tests in `contracts/test/PeshinPool.t.sol`
 (all 122 pass, 2026-12-04).
+On the `marketplace` branch, the ListingRegistry section at the end adds 28 tests in
+`contracts/test/ListingRegistry.t.sol` (all 150 across the three contracts pass, 2026-12-05).
 
 | Risk | Applies? | How it is handled | Test |
 |---|---|---|---|
@@ -89,10 +91,10 @@ either of them being exploited.**
 | Reentrancy | Yes | `fundInvoice`, deposits and withdrawals share one `nonReentrant` lock. Inside `market.fund` the receivable is already `Funded` while its price is still in the pool, so NAV briefly counts it twice; a reentrant redeem in that window would be overpaid. The Fuji USDC has no transfer hooks, so this can't happen there, but the lock blocks it anyway (tested with a token that calls back) | `test_reentrancy_duringFunding_isBlocked` |
 | Gas bound on NAV | Yes | NAV reads at most 20 receivables from the market (Slither `calls-loop`, accepted: bounded and to the immutable market). Entries that are no longer `Funded` are pruned before each funding, or by anyone via `prune()`. Pruning never changes NAV: they already count zero, and a later recourse payment still arrives as pool USDC | `test_fundInvoice_listFullThenPrunes`, `test_recourse_afterPrune_stillRestores` |
 | Token assumptions | Low | The Fuji USDC's verified source (Routescan, read 2026-12-04) is a solmate ERC-20 (`TestToken`): no transfer hooks, no fee on transfer, no blocklist, no pause. Its owner can name a minter (the faucet) | Market and pool tests run against a standard ERC-20 |
-| Regulatory positioning | Yes (design constraint) | Pooling depositors' money to fund receivables is collective investment, which in Turkey falls under the Capital Markets Board (SPK, Law No. 6362), in addition to the factoring licence in the InvoiceMarket regulatory row. Under that law, investment funds are set up and run by licensed portfolio management companies, under SPK communiqué III-52.1. The pool also changes the InvoiceMarket positioning above: that row says we don't fund receivables ourselves and the contract never holds funds, which stays true of the market but not of the pool, which holds depositors' USDC and funds receivables. In production the pool would have to be run as, or by, a licensed vehicle (for example a fund of a licensed portfolio management company, or the factoring company's own balance sheet), with the exporter paid off-chain by bank transfer as described in the InvoiceMarket regulatory row. Whether transferable on-chain pool shares are themselves capital-market instruments needing SPK approval would also have to be checked. The deployed pool is a testnet demonstration with allowlisted (mock-KYC) depositors and test USDC. **Not legal advice; not checked with a lawyer** | N/A |
+| Regulatory positioning | Yes (open question) | **Pooling raises a licensing question, which is open.** The pool holds participating institutions' USDC and funds receivables, so two points of the InvoiceMarket regulatory row (we don't fund receivables ourselves; the contract never holds funds) stay true of the market but not of the pool. Which rules apply when one licensed factoring company runs a pool for the institutions it names (for example whether capital-markets rules under the Capital Markets Board, SPK, apply in addition to the factoring licence, and whether transferable on-chain pool shares would need approval), and whether a Turkish factoring company may take part as a participating institution, are open questions for a factoring company and for a legal opinion. We make no claim either way. As in the README's next steps, the first step is a pilot with one licensed factoring company funding with its own money as the single allowlisted funder (no pool); a pool with outside participating institutions comes only after the legal opinion. The deployed pool is a testnet demonstration with allowlisted (mock-KYC) participants and test USDC. **Not legal advice; not checked with a lawyer** | N/A |
 
-Sources for the pool regulatory row (web search 2026-12-04, not checked with a lawyer; check the consolidated law at
-mevzuat.spk.gov.tr): [SPK fund guide](https://spk.gov.tr/kurumlar/fonlar/yatirim-fonlari/menkul-kiymet-yatirim-fonlari/tanitim-rehberi),
+Background reading for the open question in the pool regulatory row (web search 2026-12-04; a starting point for the
+legal opinion, not a conclusion, and not checked with a lawyer): [SPK fund guide](https://spk.gov.tr/kurumlar/fonlar/yatirim-fonlari/menkul-kiymet-yatirim-fonlari/tanitim-rehberi),
 [SPK legislation file](https://mevzuat.spk.gov.tr/api/Mevzuat/File/167).
 
 **Static analysis and coverage for the pool** (2026-12-04):
@@ -109,3 +111,56 @@ mevzuat.spk.gov.tr): [SPK fund guide](https://spk.gov.tr/kurumlar/fonlar/yatirim
 | `fundInvoice` (pool → seller, via the market) | `test_fundInvoice_paysSellerAndTracks` | not underwriter, not confirmed, unknown id, already funded, tenor, per-invoice cap, per-buyer cap, idle cash, list full, pool removed as funder |
 | share `transfer` | `test_shareTransfer_onlyToAllowlisted` | to a non-allowlisted account |
 | repayment into the pool (buyer or seller → pool, via the market) | `test_repayment_raisesSharePrice`, `test_lateBuyerRepayment_restoresSharePrice`, `test_recourse_restoresSharePrice` | N/A (no pool code runs) |
+
+## ListingRegistry (marketplace listings, `marketplace` branch)
+
+`contracts/src/ListingRegistry.sol`, deployed at `0x41A909c5beBbDc20C2FAD44a6E6E5A87E0DAa3cE`. Every test named here
+exists in `contracts/test/ListingRegistry.t.sol` and passes (28 tests, fuzz runs 1000, 2026-12-05).
+
+| Risk | Applies? | How it is handled | Test |
+|---|---|---|---|
+| Funds at risk | No | The registry holds and moves no funds and has no payable function. InvoiceMarket never reads it, so it can't change who funds, what is paid or to whom: it adds no condition to funding, and whether a confirmed receivable can be funded (allowlisted funder, not its own seller or buyer, before the due date) is decided by InvoiceMarket alone, listed or not | `test_publish_doesNotAffectFunding`, `test_unlistedReceivable_canBeFunded` |
+| Labels are self-declared and unverified | Yes (disclosed) | The buyer country and sector are typed in by whoever lists the receivable. Nobody checks them against the invoice, the customs documents or the buyer. The contract only checks the format: two uppercase ASCII letters (so a non-existent code like `ZZ` passes) and a sector from 1 to 9. A funder must not rely on them; in production the licensed factoring company checks the documents off-chain. The six listings on Fuji are team samples with made-up labels | `test_publish_revertsOnBadCountry`, `test_publish_revertsOnBadSector`, `testFuzz_publish_country`, `testFuzz_publish_validCountry`, `testFuzz_publish_sector` |
+| Listing is not privacy | Yes (disclosed) | Every receivable (seller, buyer, amount, due date, discount) is public on Fuji whether or not it is listed. Not listing a receivable hides nothing; listing only adds two labels and makes it easier to find. Privacy would need a permissioned L1, which this build does not have | N/A (design) |
+| Who can label | Yes | Only the receivable's seller or buyer, as recorded on the market, can publish or unpublish; anyone else reverts. Because the seller names the buyer address when registering, a seller can name any address as buyer, and that address can then label the receivable too. One listing per receivable: publish reverts while a listing exists, whoever made it, so the other party can't overwrite the labels, but either party can unpublish the other's listing and publish its own. Two parties who disagree can keep replacing each other's labels; nothing on-chain settles that | `test_publish_revertsForStranger`, `test_publish_revertsForFunderAndOwner`, `testFuzz_publish_strangerAlwaysReverts`, `test_unpublish_revertsForStranger`, `test_publish_bothPartiesSameReceivable`, `test_unpublish_byBuyerOfSellersListing`, `test_publish_revertsWhenPublishedTwice` |
+| Unconfirmed and spam listings | Yes (documented) | `register` on the market is open to anyone, so anyone can register a receivable naming any buyer and list it as its seller while it is still Registered. A Registered listing therefore says nothing about the debt: only the buyer's on-chain confirmation does, and only Confirmed receivables can be funded. The web app on main shows Registered listings as waiting for the buyer's confirmation | `test_publish_revertsForStranger` (its second half lists a stranger's own unconfirmed receivable) |
+| Stale listings | Yes (documented) | Only Registered or Confirmed receivables can be listed, but a listing is not removed automatically once the receivable is funded, repaid or defaulted, and the registry never checks due dates: a receivable past its due date (which can then never be confirmed or funded) stays listed and can even be listed. Readers must check the receivable's status and due date on the market (the web app on main, in `web/src/lib/listings.ts`, keeps only Registered or Confirmed receivables that are not past due); either party can still unpublish in any status | `test_publish_revertsAfterFunded`, `test_publish_revertsWhenRepaid`, `test_publish_revertsWhenDefaulted`, `test_listingAfterFunded_staysAndCanBeUnpublished`, `test_publish_bySeller_registered` (past-due Registered), `test_publish_byBuyer_confirmed` (past-due Confirmed) |
+| Admin power | None | No owner, no admin function, no upgrade, no pause: the only state-changing functions are `publish` and `unpublish` (see `abi/ListingRegistry.abi.json`). The market address is immutable, set at deploy | By construction (no such function exists); the market setting: `test_constructor_setsMarket`, `test_constructor_revertsOnZero`, `test_constructor_revertsOnEOA` |
+
+- **Slither 0.11.6** (`slither src/ListingRegistry.sol --filter-paths "lib/"`): no findings in `ListingRegistry.sol`. The only results are the four existing `timestamp` notes on `InvoiceMarket`.
+- **`forge coverage`:** `src/ListingRegistry.sol` 100% of lines (25/25), statements (43/43), branches (10/10) and functions (5/5).
+- **Known imprecision in the deployed NatSpec (can't change; the verified source must stay as deployed):**
+  `src/ListingRegistry.sol` says "any allowlisted funder can fund any confirmed receivable, listed or not". The market
+  also refuses a funder that is the receivable's own seller or buyer, and any funding after the due date. The exact
+  statement is the one in the "Funds at risk" row: the registry adds no condition to funding. The NatSpec's advice to
+  check the status should also include the due date (see "Stale listings").
+
+## For the README session: what changes with the marketplace
+
+- **Third live contract** (after InvoiceMarket and PeshinPool; the superseded first market is not counted): ListingRegistry `0x41A909c5beBbDc20C2FAD44a6E6E5A87E0DAa3cE`, deploy block 62116056
+  (2026-12-05 00:29:13 UTC), verified on Routescan and Builder Hub. It holds and moves no funds; the market and the pool
+  are unchanged. Record: `contracts/DEPLOYMENT.md` → ListingRegistry.
+- **Ninth mock** (README §13, `hackathon.json → mocked`, the site's list and the deck, same wording everywhere; PROJE.md
+  holds the wording): buyer country and sector are declared by the seller or buyer and not verified; the open listings
+  are samples the team registered.
+- **Solution and components sections:** add the marketplace (a page where factoring companies see listed receivables
+  by amount, tenor, rate, buyer country and sector) and the ListingRegistry contract as a third component. Say that a
+  listing is a discovery flag only: it restricts no funding and hides nothing, because the chain is public.
+- **Security and risks:** add the ListingRegistry rows above. **Tests:** 122 → 150 (28 new), all passing.
+- **The six samples (ids 22–27) are open confirmed receivables on the live market.** They appear on the existing
+  Funder page whether or not the marketplace is switched on, so they must be disclosed as team samples in either case.
+
+**Status on main (checked read-only at `fff48ec`, `27749fc`, `81036ab` and `5f4bc28`, 2026-12-05):** the README session has already added
+all of the above (README §3.1 and §3.2, the marketplace in the solution and components sections, the §8.1 row, 150
+tests, mock 9 in §13, and `hackathon.json → deployments` and `mocked`). **Until `marketplace` is merged, main's README
+describes files main does not have** (`contracts/src/ListingRegistry.sol`, its test and ABI, and 150 tests where main
+has 122); the merge resolves that. Three corrections remain:
+- README §3.2 (six sample receivables) says they were sent "between 00:29:21 and 00:30:02 UTC (blocks
+  62116058–62116095)". Block 62116058, the first register, is at **00:29:16** UTC; 00:29:21 is when #22 was listed.
+- The README §8.1 ListingRegistry row could add the two points from the review on 5 Dec: a Registered listing is not
+  confirmed by the buyer (anyone can register a receivable naming any buyer and list it), and the registry never
+  checks due dates (a past-due receivable can stay listed or be listed; the web app hides those). See the
+  "Unconfirmed and spam listings" and "Stale listings" rows above.
+- README "any allowlisted funder can fund any confirmed receivable, listed or not" (§8 architecture, point 5, and
+  the §8.1 row) and "because any allowlisted funder can fund them" (§3.2, the six samples) are a little broad: the market also refuses a funder that is the receivable's own seller or buyer, and funding after the
+  due date. "The registry adds no condition to funding" is exact.
