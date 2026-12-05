@@ -370,11 +370,11 @@ export const en = {
   marketplace: {
     eyebrow: "Marketplace · for funders",
     title: "Receivables waiting for a funder",
-    lead: "An exporter or a buyer can list a receivable here so that licensed factoring companies find it. Every row is read from the chain: the listing from the registry contract, the amounts, dates and status from the market.",
+    lead: "An exporter or a buyer can list a receivable here so that approved funders (licensed factoring companies, in production) find it. Every row is read from the chain: the listing from the registry contract, the amounts, dates and status from the market.",
     /** Word for word, as the team set it. */
     disclaimer:
       "Listings are demo samples. Country and sector are self-reported and unverified. Listing adds the receivable to the marketplace and makes any newly submitted labels public on-chain.",
-    here: "Here: self-reported labels · team samples · test USDC",
+    here: "Here: self-reported labels · hand-filled funder allowlist · test USDC",
     filtersTitle: "Filter and sort",
     country: "Buyer country",
     sector: "Sector",
@@ -401,12 +401,12 @@ export const en = {
       listed: "Listed",
       invoice: "Invoice",
     },
-    days: (d: number) => `${d} days`,
+    days: (d: number) => `${d} day${d === 1 ? "" : "s"}`,
     noAnnual: "no annual rate under 30 days",
     perYear: (r: string) => `${r}/yr`,
     open: (id: string) => `Invoice #${id}`,
     sample: "Team sample",
-    count: (shown: number, total: number) => (shown === total ? `${total} open listings` : `${shown} of ${total} open listings`),
+    count: (shown: number, total: number) => (shown === total ? `${total} open listing${total === 1 ? "" : "s"}` : `${shown} of ${total} open listing${total === 1 ? "" : "s"}`),
     loading: "Reading the registry and the market…",
     stale: "Couldn't refresh from the network just now; showing the last read. It retries every 15 seconds.",
     empty:
@@ -414,7 +414,7 @@ export const en = {
     emptyFiltered: "No open listing matches these filters.",
     pick: "Pick a row to fund it.",
     selectRow: (id: string) => `Select invoice #${id}`,
-    waitingBuyer: "The buyer hasn't confirmed this invoice yet. Only buyer-confirmed invoices can be funded; it stays listed until then.",
+    waitingBuyer: "The buyer hasn't confirmed this invoice yet. Only buyer-confirmed invoices can be funded.",
     notFunder:
       "This wallet is not an approved funder, so it can't fund listed invoices. Funding is open only to allowlisted factoring companies; the contract rejects other wallets. For the demo, the team adds funders by hand.",
     dataTitle: "Data access",
@@ -430,7 +430,7 @@ export const en = {
     title: "Peshin Marketplace",
     notListed: "Not listed on Peshin Marketplace.",
     listed: (country: string, sector: string, role: string, date: string) => `Listed · buyer in ${country} · ${sector} · by the ${role} on ${date}`,
-    closed: "Listed, but no longer open: only invoices waiting for the buyer or a funder show on the marketplace.",
+    closed: "Listed, but not shown on the marketplace: it has been funded, repaid or defaulted, or its due date has passed.",
     country: "Buyer's country",
     sector: "Sector",
     choose: "Choose…",
