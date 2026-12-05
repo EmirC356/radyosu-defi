@@ -51,6 +51,14 @@
       "address": "0x68D92B4E3982F7D50c5DD8Da07669075BcCf6599",
       "deployTx": "0x50b9af216802e0bf8e1e43d09e0948763c2a319eba30115f06a642b8a8151593",
       "verified": true
+    },
+    {
+      "name": "ListingRegistry",
+      "role": "Marketplace listings over InvoiceMarket: the seller or the buyer of a receivable can list it with two self-declared, unverified labels (buyer country, sector code). A discovery flag only: it holds and moves no funds, InvoiceMarket never reads it, so it restricts no funding, and it hides nothing. No owner, no admin function. Source on the marketplace branch (commit c06eacf).",
+      "chainId": 43113,
+      "address": "0x41A909c5beBbDc20C2FAD44a6E6E5A87E0DAa3cE",
+      "deployTx": "0x855377a0b32778374e8cb30ab6bc08cd22ede88ee116772f4704dbec00845d18",
+      "verified": true
     }
   ],
   "demoTransactions": [
@@ -148,6 +156,36 @@
       "what": "Seller repays receivable #6 as recourse: 19.94 USDC to the pool, 0.06 fee to the fee recipient; pool value 481.14 -> 501.08 USDC",
       "chainId": 43113,
       "txHash": "0x42bdbc06aff0e064f697820ba862c97c8185058f31c62c35af53322eaaa01b5a"
+    },
+    {
+      "what": "Seller lists sample receivable #22 in ListingRegistry (buyer country DE, sector 1 textiles and apparel; self-declared team sample, mock 9), sent by contracts/script/DeployRegistry.s.sol after registering and confirming #22 to #27 on InvoiceMarket",
+      "chainId": 43113,
+      "txHash": "0x6bd0bada230f5631b7235f020ff0761ac58feb9665ab1a58a91da04902b5d075"
+    },
+    {
+      "what": "Seller lists sample receivable #23 in ListingRegistry (buyer country IT, sector 2 automotive and parts; self-declared team sample, mock 9)",
+      "chainId": 43113,
+      "txHash": "0x94a1ae6317b482b9b5f5bbf0c5102f833464fc4b7d0d29512811b3849c74400f"
+    },
+    {
+      "what": "Seller lists sample receivable #24 in ListingRegistry (buyer country GB, sector 3 machinery; self-declared team sample, mock 9)",
+      "chainId": 43113,
+      "txHash": "0xa52e2e1ec6726e8fc32cbb550ecaf8c7d3f99aef3f4f26106ddb1795cd64512b"
+    },
+    {
+      "what": "Seller lists sample receivable #25 in ListingRegistry (buyer country US, sector 4 furniture; self-declared team sample, mock 9)",
+      "chainId": 43113,
+      "txHash": "0x83b4b0f7a1f24478ef230849f5afa7596080bf428558df0e14956e2fb07ad271"
+    },
+    {
+      "what": "Seller lists sample receivable #26 in ListingRegistry (buyer country NL, sector 5 food and agriculture; self-declared team sample, mock 9)",
+      "chainId": 43113,
+      "txHash": "0xd78a52f1116a02e2e6f2728b5c1e6504ec34efa7f3597b10a1cce950a125b7d0"
+    },
+    {
+      "what": "Seller lists sample receivable #27 in ListingRegistry (buyer country AE, sector 7 steel and metals; self-declared team sample, mock 9)",
+      "chainId": 43113,
+      "txHash": "0x08a5884c12d01cc6e0a3767fa65fe3d828f85b1c0c06f9d8968adc495c4fbddd"
     }
   ],
   "mocked": [
@@ -158,7 +196,8 @@
     "5. Demo wallet limits: the 20 USDC cap on the team's demo wallets and the request limit are web-server rules, not contract rules.",
     "6. Grace period: the 10-minute (600 s) grace period after the due date is a demo value; in reality it would be days.",
     "7. USDC: the hackathon's Fuji test USDC, not Circle's.",
-    "8. Shared admin key: in the demo one Fuji test key owns the market and the pool, appointed the pool's underwriter, and is the seller in the team's recorded demo transactions; the seller in the site's live run is a separate test wallet (DEMO_SELLER_KEY). In production these would be separate parties behind multisigs."
+    "8. Shared admin key: in the demo one Fuji test key owns the market and the pool, appointed the pool's underwriter, and is the seller in the team's recorded demo transactions; the seller in the site's live run is a separate test wallet (DEMO_SELLER_KEY). In production these would be separate parties behind multisigs.",
+    "9. Marketplace listings: the buyer country and sector on a listing are self-declared by whoever lists it and are not verified by anyone; the open listings, receivables #22 to #27, are samples the team registered, and they also appear on the Funder page."
   ],
-  "aiTools": "Claude Code: wrote the InvoiceMarket and PeshinPool contracts, their Foundry tests and the Next.js web app under Emir Ceylan's direction, and filled in README.md and hackathon.json from the repo's files and on-chain records."
+  "aiTools": "Claude Code: wrote the InvoiceMarket, PeshinPool and ListingRegistry contracts, their Foundry tests and the Next.js web app under Emir Ceylan's direction, and filled in README.md and hackathon.json from the repo's files and on-chain records."
 }
