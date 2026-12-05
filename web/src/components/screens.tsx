@@ -282,7 +282,7 @@ export function InvestorScreen() {
                   type="button"
                   aria-pressed={on}
                   onClick={() => setPicked(r.id)}
-                  className={`flex w-full items-center gap-4 rounded-card border-2 px-5 py-5 text-left transition-colors sm:px-[22px] ${
+                  className={`row-press flex w-full items-center gap-4 rounded-card border-2 px-5 py-5 text-left transition-colors sm:px-[22px] ${
                     on ? "border-primary bg-plum" : "border-line bg-surface hover:border-future"
                   }`}
                 >

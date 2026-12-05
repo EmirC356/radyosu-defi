@@ -58,11 +58,6 @@ details[open] .chev {
 @keyframes lift { 0%, 100% { transform: translateY(0); } 45%, 60% { transform: translateY(46px); } }
 @keyframes floor { to { background-position: 0 64px; } }
 @keyframes glow { 0%, 100% { opacity: 0.75; } 50% { opacity: 1; } }
-@keyframes fill { 0% { width: 0; } 85%, 100% { width: 100%; } }
-@keyframes lit {
-  0%, 100% { background: var(--color-line); color: var(--color-muted); }
-  8%, 30% { background: var(--color-ink); color: var(--color-bg); }
-}
 .hero-sail { animation: sail 46s linear infinite; }
 .hero-lift { animation: lift 7s ease-in-out infinite; }
 .hero-floor { animation: floor 2.4s linear infinite; }
@@ -71,12 +66,26 @@ details[open] .chev {
   -webkit-mask-image: linear-gradient(#000 52%, transparent 52%), repeating-linear-gradient(#000 0 14px, transparent 14px 24px);
   mask-image: linear-gradient(#000 52%, transparent 52%), repeating-linear-gradient(#000 0 14px, transparent 14px 24px);
 }
-.steps-track { animation: fill 10s ease-in-out infinite; }
-.steps-dot { animation: lit 10s ease-in-out infinite; background: var(--color-line); color: var(--color-muted); }
+
+/* Buttons that feel pressed: a 1px lift on hover (a soft coral shadow on the primary), a small squeeze on press. */
+.btn-press,
+.row-press {
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+.btn-press:hover:not(:disabled) { transform: translateY(-1px); }
+.btn-press.btn-primary:hover:not(:disabled) { box-shadow: 0 8px 20px -8px rgba(255, 138, 92, 0.55); }
+.btn-press:active:not(:disabled) { transform: scale(0.98); box-shadow: none; }
+.row-press:active:not(:disabled) { transform: scale(0.99); }
 
 @media (prefers-reduced-motion: reduce) {
-  .rise, .spin, .pulse-ring, .hero-sail, .hero-lift, .hero-floor, .hero-sun, .steps-track, .steps-dot {
+  .rise, .spin, .pulse-ring, .hero-sail, .hero-lift, .hero-floor, .hero-sun {
     animation: none;
   }
-  .steps-track { width: 100%; }
+  .btn-press, .row-press { transition: none; }
+  .btn-press:hover:not(:disabled), .btn-press:active:not(:disabled), .row-press:active:not(:disabled) { transform: none; }
 }

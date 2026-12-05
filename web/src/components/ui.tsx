@@ -164,7 +164,7 @@ export function Button({ variant = "primary", size, className = "", ...rest }: B
   return (
     <button
       className={`inline-flex items-center justify-center gap-2.5 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/20 disabled:cursor-not-allowed ${
-        variant === "primary" ? "disabled:bg-primary disabled:opacity-60" : "disabled:opacity-60"
+        variant === "primary" ? "btn-press btn-primary disabled:bg-primary disabled:opacity-45 disabled:saturate-50" : variant === "ghost" ? "disabled:opacity-50" : "btn-press disabled:opacity-55"
       } ${btnVariant[variant]} ${s ? btnSize[s] : "text-[16px] font-semibold"} ${className}`}
       {...rest}
     />
@@ -176,8 +176,8 @@ export function ButtonLink({ href, children, variant = "primary", className = ""
   return (
     <Link
       href={href}
-      className={`inline-flex items-center justify-center gap-2.5 rounded-control px-7 py-[18px] text-[18px] font-semibold transition-colors ${
-        variant === "primary" ? "bg-primary text-primary-fg hover:bg-primary-hover" : "border border-future bg-[rgba(12,10,18,.55)] text-ink hover:bg-btn-2"
+      className={`btn-press inline-flex items-center justify-center gap-2.5 rounded-control px-7 py-[18px] text-[18px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/20 ${
+        variant === "primary" ? "btn-primary bg-primary text-primary-fg hover:bg-primary-hover" : "border border-future bg-[rgba(12,10,18,.55)] text-ink hover:bg-btn-2"
       } ${className}`}
     >
       {children}
@@ -306,7 +306,7 @@ export function Row({ href, amount, line, pill }: { href: string; amount: ReactN
   return (
     <Link
       href={href}
-      className="flex items-center gap-4 rounded-card border border-line bg-surface px-5 py-5 text-ink transition-colors hover:border-future hover:bg-btn-2 sm:gap-[18px] sm:px-[22px]"
+      className="row-press flex items-center gap-4 rounded-card border border-line bg-surface px-5 py-5 text-ink transition-colors hover:border-future hover:bg-btn-2 sm:gap-[18px] sm:px-[22px]"
     >
       {/* On phones the pill goes under the text, so a long one ("Repaid under recourse") can't squeeze it. */}
       <span className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center sm:gap-[18px]">

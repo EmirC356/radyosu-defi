@@ -92,7 +92,7 @@ export function Hero() {
           </ButtonLink>
           <Link
             href="#try"
-            className="inline-flex items-center justify-center rounded-control border border-future bg-[rgba(12,10,18,.55)] px-7 py-[18px] text-[18px] font-semibold text-ink transition-colors hover:bg-btn-2"
+            className="btn-press inline-flex items-center justify-center rounded-control border border-future bg-[rgba(12,10,18,.55)] px-7 py-[18px] text-[18px] font-semibold text-ink transition-colors hover:bg-btn-2"
           >
             {t.liveRun.start}
           </Link>
