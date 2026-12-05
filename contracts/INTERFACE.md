@@ -327,8 +327,12 @@ is public on-chain whether or not it is listed.
 | `market()` | the InvoiceMarket address |
 | `MIN_SECTOR()`, `MAX_SECTOR()` | 1, 9 |
 
-**A listing is not removed when the receivable is funded, repaid or defaulted.** To show open listings, filter on
-`market.getReceivable(id).status` being Registered (1) or Confirmed (2). Only Confirmed receivables can be funded.
+**A listing is not removed when the receivable is funded, repaid or defaulted, and the registry never looks at due
+dates.** To show open listings, filter on `market.getReceivable(id).status` being Registered (1) or Confirmed (2)
+**and** `dueDate` in the future: a receivable past its due date can never be confirmed or funded, yet it can stay
+listed and can even be listed. Only Confirmed receivables can be funded. **A Registered listing is not confirmed by
+the buyer:** anyone can register a receivable on the market naming any buyer and list it as its seller, so show
+Registered listings as waiting for the buyer's confirmation. (The web app's `src/lib/listings.ts` does both.)
 
 ## Writes
 

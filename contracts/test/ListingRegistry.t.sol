@@ -43,7 +43,7 @@ contract ListingRegistryTest is Test {
 
     function _register() internal returns (uint256 id) {
         vm.prank(seller);
-        id = market.register(keccak256(abi.encode("INV", nonce++)), buyer, FACE, uint64(block.timestamp + 30 days), DISCOUNT);
+        id = market.register(keccak256(abi.encode("INV", nonce++)), buyer, FACE, uint64(vm.getBlockTimestamp() + 30 days), DISCOUNT);
     }
 
     function _confirmed() internal returns (uint256 id) {
@@ -54,6 +54,10 @@ contract ListingRegistryTest is Test {
 
     function _funded() internal returns (uint256 id) {
         id = _confirmed();
+        _fund(id);
+    }
+
+    function _fund(uint256 id) internal {
         (uint256 price,) = market.quote(id);
         vm.startPrank(funder);
         usdc.approve(address(market), price);
@@ -105,15 +109,29 @@ contract ListingRegistryTest is Test {
         emit Published(id, seller, "DE", 1);
         vm.prank(seller);
         registry.publish(id, "DE", 1);
-        _assertListing(id, "DE", 1, seller, uint64(block.timestamp));
+        uint64 publishedAt = uint64(vm.getBlockTimestamp());
+        _assertListing(id, "DE", 1, seller, publishedAt);
+
+        // A Registered receivable past its due date can never be confirmed or funded, but the registry does not
+        // check due dates: the listing stays, and a past-due receivable can still be listed (readers must filter).
+        vm.warp(vm.getBlockTimestamp() + 30 days + 1);
+        vm.prank(buyer);
+        vm.expectRevert(InvoiceMarket.PastDue.selector);
+        market.confirm(id);
+        _assertListing(id, "DE", 1, seller, publishedAt);
+        vm.prank(seller);
+        registry.unpublish(id);
+        vm.prank(seller);
+        registry.publish(id, "DE", 1);
+        _assertListing(id, "DE", 1, seller, uint64(vm.getBlockTimestamp()));
     }
 
     function test_publish_byBuyer_confirmed() public {
         uint256 id = _confirmed();
-        vm.warp(block.timestamp + 1 days);
+        vm.warp(vm.getBlockTimestamp() + 1 days);
         vm.prank(buyer);
         registry.publish(id, "US", 9);
-        _assertListing(id, "US", 9, buyer, uint64(block.timestamp));
+        _assertListing(id, "US", 9, buyer, uint64(vm.getBlockTimestamp()));
     }
 
     function test_publish_doesNotAffectFunding() public {
@@ -142,6 +160,15 @@ contract ListingRegistryTest is Test {
         vm.prank(stranger);
         vm.expectRevert(ListingRegistry.NotSellerOrBuyer.selector);
         registry.publish(id, "DE", 1);
+
+        // The boundary: anyone can register their own receivable on the market naming any buyer, and list it as its
+        // seller while it is still Registered. Only the buyer's confirmation says the debt exists.
+        vm.prank(stranger);
+        uint256 own = market.register(keccak256("STRANGER-INV"), buyer, FACE, uint64(vm.getBlockTimestamp() + 30 days), DISCOUNT);
+        vm.prank(stranger);
+        registry.publish(own, "DE", 1);
+        _assertListing(own, "DE", 1, stranger, uint64(vm.getBlockTimestamp()));
+        assertEq(uint8(market.getReceivable(own).status), uint8(InvoiceMarket.Status.Registered));
     }
 
     function test_publish_revertsForFunderAndOwner() public {
@@ -174,22 +201,42 @@ contract ListingRegistryTest is Test {
     }
 
     function test_publish_revertsWhenRepaid() public {
-        uint256 id = _funded();
+        uint256 id = _confirmed();
+        vm.prank(seller);
+        registry.publish(id, "DE", 1);
+        _fund(id);
         vm.startPrank(buyer);
         usdc.approve(address(market), FACE);
         market.repay(id);
+        // status is checked before "already listed"
         vm.expectRevert(abi.encodeWithSelector(ListingRegistry.NotListable.selector, InvoiceMarket.Status.Repaid));
         registry.publish(id, "DE", 1);
+        // the stale listing can still be removed once repaid
+        registry.unpublish(id);
         vm.stopPrank();
+        _assertEmpty(id);
+        vm.prank(seller);
+        vm.expectRevert(abi.encodeWithSelector(ListingRegistry.NotListable.selector, InvoiceMarket.Status.Repaid));
+        registry.publish(id, "DE", 1);
     }
 
     function test_publish_revertsWhenDefaulted() public {
-        uint256 id = _funded();
-        vm.warp(block.timestamp + 30 days + GRACE + 1);
+        uint256 id = _confirmed();
+        vm.prank(buyer);
+        registry.publish(id, "IT", 2);
+        _fund(id);
+        vm.warp(vm.getBlockTimestamp() + 30 days + GRACE + 1);
         market.markDefaulted(id);
         vm.prank(seller);
         vm.expectRevert(abi.encodeWithSelector(ListingRegistry.NotListable.selector, InvoiceMarket.Status.Defaulted));
         registry.publish(id, "DE", 1);
+        // the stale listing can still be removed once defaulted, by the other party too
+        vm.prank(seller);
+        registry.unpublish(id);
+        _assertEmpty(id);
+        vm.prank(buyer);
+        vm.expectRevert(abi.encodeWithSelector(ListingRegistry.NotListed.selector, id));
+        registry.unpublish(id);
     }
 
     function test_publish_revertsOnBadCountry() public {
@@ -203,7 +250,7 @@ contract ListingRegistryTest is Test {
         // the edges are accepted
         vm.prank(seller);
         registry.publish(id, "AZ", 1);
-        _assertListing(id, "AZ", 1, seller, uint64(block.timestamp));
+        _assertListing(id, "AZ", 1, seller, uint64(vm.getBlockTimestamp()));
     }
 
     function test_publish_revertsOnBadSector() public {
@@ -226,7 +273,7 @@ contract ListingRegistryTest is Test {
         vm.prank(seller);
         vm.expectRevert(abi.encodeWithSelector(ListingRegistry.AlreadyListed.selector, id));
         registry.publish(id, "FR", 2);
-        _assertListing(id, "DE", 1, seller, uint64(block.timestamp));
+        _assertListing(id, "DE", 1, seller, uint64(vm.getBlockTimestamp()));
     }
 
     /// One listing per receivable: once one party lists, the other can't overwrite it.
@@ -237,14 +284,14 @@ contract ListingRegistryTest is Test {
         vm.prank(buyer);
         vm.expectRevert(abi.encodeWithSelector(ListingRegistry.AlreadyListed.selector, id));
         registry.publish(id, "IT", 2);
-        _assertListing(id, "DE", 1, seller, uint64(block.timestamp));
+        _assertListing(id, "DE", 1, seller, uint64(vm.getBlockTimestamp()));
 
         // the buyer can unpublish the seller's listing and list its own labels
         vm.prank(buyer);
         registry.unpublish(id);
         vm.prank(buyer);
         registry.publish(id, "IT", 2);
-        _assertListing(id, "IT", 2, buyer, uint64(block.timestamp));
+        _assertListing(id, "IT", 2, buyer, uint64(vm.getBlockTimestamp()));
 
         vm.prank(seller);
         vm.expectRevert(abi.encodeWithSelector(ListingRegistry.AlreadyListed.selector, id));
@@ -255,12 +302,12 @@ contract ListingRegistryTest is Test {
         uint256 id = _register();
         vm.prank(seller);
         registry.publish(id, "DE", 1);
-        vm.warp(block.timestamp + 1 hours);
+        vm.warp(vm.getBlockTimestamp() + 1 hours);
         vm.startPrank(seller);
         registry.unpublish(id);
         registry.publish(id, "NL", 5);
         vm.stopPrank();
-        _assertListing(id, "NL", 5, seller, uint64(block.timestamp));
+        _assertListing(id, "NL", 5, seller, uint64(vm.getBlockTimestamp()));
     }
 
     // ------------------------------------------------------------------ unpublish
@@ -294,7 +341,7 @@ contract ListingRegistryTest is Test {
         vm.prank(stranger);
         vm.expectRevert(ListingRegistry.NotSellerOrBuyer.selector);
         registry.unpublish(id);
-        _assertListing(id, "DE", 1, seller, uint64(block.timestamp));
+        _assertListing(id, "DE", 1, seller, uint64(vm.getBlockTimestamp()));
     }
 
     function test_unpublish_revertsWhenNotListed() public {
@@ -325,7 +372,7 @@ contract ListingRegistryTest is Test {
         usdc.approve(address(market), price);
         market.fund(id);
         vm.stopPrank();
-        _assertListing(id, "AE", 7, seller, uint64(block.timestamp));
+        _assertListing(id, "AE", 7, seller, uint64(vm.getBlockTimestamp()));
         vm.prank(buyer);
         registry.unpublish(id);
         _assertEmpty(id);
@@ -349,7 +396,7 @@ contract ListingRegistryTest is Test {
         vm.prank(seller);
         if (!ok) vm.expectRevert(abi.encodeWithSelector(ListingRegistry.InvalidCountry.selector, country));
         registry.publish(id, country, 4);
-        if (ok) _assertListing(id, country, 4, seller, uint64(block.timestamp));
+        if (ok) _assertListing(id, country, 4, seller, uint64(vm.getBlockTimestamp()));
         else _assertEmpty(id);
     }
 
@@ -360,7 +407,7 @@ contract ListingRegistryTest is Test {
         uint256 id = _register();
         vm.prank(buyer);
         registry.publish(id, country, 9);
-        _assertListing(id, country, 9, buyer, uint64(block.timestamp));
+        _assertListing(id, country, 9, buyer, uint64(vm.getBlockTimestamp()));
     }
 
     function testFuzz_publish_sector(uint16 sector) public {
@@ -369,7 +416,7 @@ contract ListingRegistryTest is Test {
         vm.prank(seller);
         if (!ok) vm.expectRevert(abi.encodeWithSelector(ListingRegistry.InvalidSector.selector, sector));
         registry.publish(id, "TR", sector);
-        if (ok) _assertListing(id, "TR", sector, seller, uint64(block.timestamp));
+        if (ok) _assertListing(id, "TR", sector, seller, uint64(vm.getBlockTimestamp()));
         else _assertEmpty(id);
     }
 
