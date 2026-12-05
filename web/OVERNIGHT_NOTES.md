@@ -1,3 +1,245 @@
+# Overnight notes, night of 4 → 5 Dec 2026 (web/)
+
+Last night's log (3 → 4 Dec) is kept unchanged further down, below the line.
+
+## 1. Rollback first: how to switch the marketplace off
+
+The whole marketplace depends on one build-time setting, **`NEXT_PUBLIC_LISTINGS_ADDRESS`**.
+
+- **Off (the default).** Leave it unset, or remove it on Vercel and **redeploy**. A `NEXT_PUBLIC_` value is baked
+  in at build time, so the change only takes effect after a redeploy. With the setting unset:
+  - `/marketplace` and `/api/marketplace` return **404** when opened directly;
+  - there is no nav link, no listing controls, no mock 9, no "Team sample" labels and no marketplace link on the
+    Funder page.
+- **How this was checked (twice: review pass 1 and pass 2).**
+  - I built the `pre-marketplace` tag and the current code (setting unset) side by side.
+  - I compared the rendered HTML of 9 pages, with and without a wallet: `/`, `/seller`, `/buyer`, `/funder`,
+    `/pool`, `/invoice?id=6`, `?id=22`, `?id=28` and a 404.
+  - Result: **identical, 0 differences.**
+  - `/marketplace`, `/api/marketplace` and `/api/marketplace?format=json` return 404 on both builds.
+- **Hard rollback (code).** All the marketplace code is in the six web-only commits after the tag (list in §3).
+  - Either `git revert` those six commits;
+  - or run `git checkout pre-marketplace -- web/src` (this leaves the README and these notes alone).
+  - Nothing was pushed or deployed.
+- **Tag.** `pre-marketplace` points at `a3a86b3`: Step 0 plus Naz's v2 list, before any marketplace code
+  (amendment A).
+
+## 2. Settings for Ada on Vercel
+
+Only once Emir says the marketplace goes live:
+
+| Name | Value | Environments |
+|---|---|---|
+| `NEXT_PUBLIC_LISTINGS_ADDRESS` | `0x41A909c5beBbDc20C2FAD44a6E6E5A87E0DAa3cE` | Production (and Preview if wanted) |
+
+Then **redeploy** (without the build cache, to be safe).
+
+- Nothing else changes: no new key and no new server secret.
+- The endpoint reads the chain through the same public RPC list as the demo routes: `FUJI_RPC_URL` /
+  `FUJI_RPC_FALLBACK_URL` if set, otherwise the public Fuji RPC.
+- To switch it off again, remove the variable and redeploy.
+
+## 3. What's built (all commits in web/ only, as Emir, no Claude lines; nothing pushed)
+
+**Step 0** (the work that was uncommitted when tonight started):
+- `d93ec85`: logo and favicon.
+- `ebb89f0`: no annual rate under 30 days.
+- `cef06fe`: "Would this be funded?" on /pool, the recourse pill, the phone layout.
+- `8b17229`: pool section on the home page, the no-wallet live-run link, the wallet warning in one place.
+
+**Naz's v2 list** (`naz/2026-12-04_site_hatalari_v2.md`):
+
+| Commit | What it does | Naz items |
+|---|---|---|
+| `b2a77bf` | Coral logo and tab icon (`icon-mercan.svg`, `logo-mercan.svg`); `favicon.ico` (32×32); sharing title and description (`openGraph`, `twitter`); footer link to github.com/EmirC356/radyosu-defi | Task 1, 16 to 18 |
+| `27f047f` | Share-price history on /pool, read live at each historical block (see §4); pool rules open by default | 2, 9 |
+| `6e46169` | Invoice page: no countdown on repaid or defaulted invoices; after a recourse repayment it says "Repaid by the exporter under recourse, after default." | 12, 13 |
+| `a3a86b3` | Pool wording from PROJE.md everywhere; "on open-account terms"; Naz's intro sentence; pill "Repaid after default (recourse)" | 3, 5, 11, pool wording |
+
+Naz items not on that table:
+- Already done in Step 0: 4, 6, 7, 8.
+- Left as asked: 10 ("Export today. Get paid today." stays) and 14 (no change needed).
+- Skipped as asked: 15 and 19.
+- Not made: the 1200×630 sharing image. Naz prepares it; the sharing title and description are in place.
+
+**Marketplace** (after the tag):
+- `e4f3012`: the switch `NEXT_PUBLIC_LISTINGS_ADDRESS`, the ListingRegistry ABI (copied from
+  `radyosu-defi-marketplace/contracts/abi/ListingRegistry.abi.json`), one chain reader (`lib/listings.ts`), and one
+  set of filters and sorting shared by the page and the endpoint, so the two can't disagree.
+- `f8acfc3`: `GET /api/marketplace`.
+  - JSON only; `?format=csv` gets a 400 "JSON only" (amendment D).
+  - Query parameters: `country`, `sector` (1–9), `minAmount`, `maxAmount`, `minTerm`, `maxTerm`,
+    `status` (registered|confirmed), `sort` (listed|amount|term|rate|discount), `order` (asc|desc).
+  - A malformed parameter gets a 400 that names it.
+  - Read from the chain on request, cached 15 s, with an in-flight dedupe.
+  - Rate-limited like the demo routes: 30 a minute per IP, 600 an hour in total, 429 with `Retry-After`.
+  - No keys; CORS `*`; 404 when the switch is off.
+- `9d33502`: `/marketplace`.
+  - The exact disclaimer (amendment C) and mock 9.
+  - Filters: country, sector, status, amount range, term range, sort, order.
+  - Table columns: face amount (with a "Team sample" tag), term, discount and implied annual rate, buyer country,
+    sector, status, listed date, invoice link.
+  - Two honest empty states: nothing listed, or nothing matching the filters.
+  - The fund panel (see §6) and the "Data access" section with the endpoint address and two example `curl` calls.
+  - Nav link "Marketplace", only when the switch is on.
+- `c3ecb50`: Invoice page, "Peshin Marketplace" card.
+  - Shows the listing state (country, sector, who listed, date).
+  - For the exporter or buyer only: the **"List on Peshin Marketplace"** form (buyer country from a fixed list of
+    real ISO codes, sector 1–9) and **"Remove from Peshin Marketplace"**. Never "publish".
+  - Shows the public-chain note.
+- `259a546`: Funder page, with the switch on only.
+  - A link "Discover listed receivables on the Peshin Marketplace".
+  - A "Team sample" tag on #22–#27 (amendment E), matched by the registry's `publishedBy` = the team key.
+- `5d62e79`: review fixes (chain id from config, a dead null check).
+
+## 4. What was verified, and how
+
+Setup: a production build (`next build` + `next start`) against **live Fuji**, driven by Playwright in headless
+Chrome.
+- A test EIP-6963 wallet in the page hands transactions to a local signer.
+- The signer (my scratchpad, port 8546) holds the demo keys from `.env.local` and three test keys made tonight.
+- No key was printed or written to the repo.
+
+**Setting ON** (address `0x41A9…a3cE`), run in review pass 1 and again in pass 2, same results:
+- **The six seeded listings:**
+  - #22 DE/Textiles, #23 IT/Automotive, #24 GB/Machinery, #25 US/Furniture, #26 NL/Food, #27 AE/Steel;
+  - all Confirmed, all tagged "Team sample";
+  - the endpoint says `teamSample: true`, `chainId: 43113`.
+- **Every filter and sort, page vs endpoint vs chain** (the page is clicked through; the endpoint gets the same
+  query). All match:
+  - `country=DE` → [22]; `sector=3` → [24];
+  - `status=confirmed` → all 6; `status=registered` → none, with "No open listing matches these filters.";
+  - `minAmount=16` → [27,26,24,22]; `maxAmount=15` → [25,23];
+  - `minTerm=60` → [27,26,25]; `maxTerm=45` → [23,22];
+  - `minAmount=15&maxTerm=80&sort=amount&order=asc` → [23,24,22];
+  - `sort=rate`, `sort=term&order=asc` and `sort=discount` → the expected orders.
+- **Endpoint errors and limits:**
+  - `?format=csv` → 400; `?sector=12` → 400;
+  - 34 calls in a row → 429 from the 31st call within the minute, `Retry-After: 47`.
+- **Disclaimer:** the exact amendment C text; mock 9 is on the marketplace page and on the home list (9 mocks).
+- **Invoice #22:** "Listed · buyer in Germany · Textiles and apparel · by the exporter on December 5, 2026", plus
+  the public-chain note.
+- **Funder page:** 6 "Team sample" tags and the marketplace link.
+- **Fund panel on a confirmed sample (#26):**
+  - The approved funder (demo funder) sees "Fund 19.47 USDC". It was **not clicked**, to leave the samples alone.
+  - A non-funder (test wallet) sees no fund button and the notice "This wallet is not an approved funder…".
+  - The sample's own buyer sees no fund button.
+- **List and unlist once, with my own receivable** (amendment budget: own receivable, samples untouched):
+  1. Test wallet sellerB `0x0430…A802` registered **#28** (1 USDC, 2%, 60 days, buyer = demo buyer):
+     `0x629b8f2836dfd4d0cc5884489fd1a4509035647bf36fefa88c03478018518eac`.
+  2. Listed through the UI, Poland / Electronics:
+     `0x4186b2055d2a2b2a7a874602b0d545202849fcba096cd168b556d910eea71062`. The marketplace showed 7 rows, #28 as
+     Registered "by the exporter", not a sample.
+  3. Removed through the UI: `0xabbd3c2214f78e67b1189a72a3e221f884403f174dd6f436131c82fa61582863`. Back to 6 rows.
+  - Total: 3 Fuji transactions from a test wallet, **0 demo runs** (budget was 2).
+- **Hydration:** no console errors on `/`, `/marketplace`, `/funder`, `/invoice?id=22` and `/pool`, with and
+  without a wallet.
+- **Clean builds:** `.next` deleted, then typecheck, lint and production build all pass, with the setting **on and
+  off**, in both review passes.
+- **Naz items:** the share-price history reads `convertToAssets` at blocks 62051262, 62051274, 62051812 and
+  62051817 on the public RPC and returns exactly 1.000000, 1.001079, 0.962280 and 1.002159, each with its
+  transaction link. If the RPC can't serve past state, the four values show labelled "Recorded on 4 Dec 2026 and
+  not live".
+- **Screenshots** (`web/screenshots/`):
+  - `marketplace-desktop.png`, `marketplace-filtered.png`, `marketplace-mobile.png`;
+  - `marketplace-funder-selected.png`, `marketplace-invoice-listed.png`;
+  - `marketplace-own-listed.png`, `marketplace-invoice-own-listed.png`, `marketplace-own-removed.png`.
+
+## 5. What was NOT verified
+
+- **Funding from the marketplace:** not clicked. It is the same `FundCard` and contract call as the Funder page,
+  which was verified on earlier nights, but not from this page.
+- **Real browser wallets:** Core and MetaMask were not driven; every transaction went through the test wallet.
+- **On Vercel:** nothing was deployed. Not tested there:
+  - the rate limit and the 15 s cache are per server instance on Vercel (best effort, like the demo routes);
+  - `x-real-ip` handling; on localhost every caller shares one bucket.
+- **The registered (not yet confirmed) fund-panel state,** "The buyer hasn't confirmed this invoice yet", was seen
+  only while #28 was listed, not after a buyer confirmed it.
+- **A listing by the buyer** (rather than the exporter): the contract allows it; not exercised.
+- **The sharing preview:** not checked in WhatsApp or LinkedIn (needs a deploy and Naz's image).
+
+## 6. Decisions for Emir (all chosen as the option that changes least and is easiest to undo)
+
+1. **What counts as "open".** A row is open when it is listed **and** the receivable is Registered or Confirmed
+   **and** not past due.
+   - The registry does not remove a listing when the receivable is funded, repaid or defaulted (INTERFACE.md), so
+     funded ones are filtered out on read.
+   - Past-due ones can no longer be confirmed or funded, so they are filtered out too.
+2. **Registered (not yet confirmed) listings are shown.** Their panel says the buyer hasn't confirmed yet. Only
+   Confirmed rows get the Fund button.
+3. **The fund action is the existing `FundCard`** (same contract call, same checks) placed under the selected row.
+   - One button for the whole discounted amount.
+   - No offers, no bidding, no splitting anywhere (amendment F).
+   - Non-funders get a red notice saying why. The invoice's own seller or buyer gets the existing "own invoice"
+     notice; the sample's buyer, not being a funder, sees both.
+4. **"Team sample"** means the listing's `publishedBy` equals the market owner (the team's test key, mock 8).
+   - That is the same rule on the marketplace and on the Funder page, and it labels exactly #22–#27.
+   - A listing by anyone else is not labelled.
+5. **The country list in the listing form is fixed:** 34 real ISO codes, common destinations for Turkish exports,
+   sorted by name.
+   - The contract only checks for two capital letters; the page doesn't offer free text.
+   - The marketplace's country filter offers only the countries that are actually listed.
+6. **The implied annual rate is blank under 30 days**, the same rule as the rest of the site.
+7. **Listing controls show only to the receivable's exporter or buyer, on Fuji, and only while listable**
+   (Registered or Confirmed and not past due). Others see "Only this invoice's exporter or buyer can list it or
+   remove it."
+   - The contract allows listing a past-due receivable; the page hides it.
+   - The "remove" button shows to either party while the receivable is listed, whatever its status, so a stale
+     listing can always be cleaned up.
+8. **The endpoint:**
+   - JSON only (amendment D), `Cache-Control: no-store` to callers (the 15 s cache is on the server), CORS open
+     (read-only public data);
+   - unknown parameters ignored, malformed known ones are a 400;
+   - the same IP rule as the demo routes: only Vercel's `x-real-ip` is trusted.
+9. **The 404 when the switch is off.** The page uses `notFound()` at build time; the route returns 404 at request
+   time. Both were tested.
+10. **The marketplace page is wider (1120 px)** than the other pages, so the table fits on a laptop. On a phone the
+    table scrolls sideways.
+11. **The share-price history** reads each value live at its block. If the RPC can't, it falls back to the
+    recorded values with the "recorded, not live" label.
+12. **favicon.ico** is a 32×32 PNG of `icon-mercan.svg` inside an ICO file. `icon.svg` stays the main tab icon.
+13. **Test receivable #28** (1 test USDC, from test wallet sellerB to the **demo buyer**) stays on-chain as
+    Registered and unlisted. There is no cancel.
+    - It will show in the demo buyer's "waiting for you" list until its due date (about 3 Feb 2027).
+    - If that is unwanted on camera, the demo buyer can simply not confirm it; it never reaches the marketplace.
+    - I chose the demo buyer so the listing test touched no sample and needed no extra funding.
+14. **Not touched:** the `pre-marketplace` tag stays where amendment A put it; `README.md`, `hackathon.json` and
+    `contracts/` were not touched by me.
+    - Another session committed README and hackathon.json changes on `main` in between my commits tonight:
+      `9ee6974`, `fff48ec`, `91dec74`, `49e2e7e`, `afc493f`, `9e7259a`, `b2ada6f`, `1424f1b`, `27749fc`.
+    - Its README calls the marketplace "off on the live site", which matches the switch's default.
+
+## 7. Registry: INTERFACE.md vs the interface you specified
+
+The functions match exactly:
+- `publish(uint256,bytes2,uint16)`, `unpublish(uint256)`;
+- `getListing(uint256) → (bool listed, bytes2 buyerCountry, uint16 sector, address publishedBy, uint64 publishedAt)`.
+
+Differences (all additions or behaviour, none breaking):
+- **Events have parameters:** `Published(uint256 indexed id, address indexed publishedBy, bytes2 buyerCountry,
+  uint16 sector)` and `Unpublished(uint256 indexed id, address indexed by)`.
+- **Extra views:** `market()`, `MIN_SECTOR`, `MAX_SECTOR`. There is no owner or admin.
+- **Errors:** `UnknownReceivable`, `NotSellerOrBuyer`, `NotListable(status)`, `InvalidCountry`, `InvalidSector`,
+  `AlreadyListed`, `NotListed`, `NotAContract`, `ZeroAddress`. The page maps the user-facing ones to plain English.
+- **Behaviour:**
+  - `publish` only for Registered or Confirmed;
+  - either the seller or the buyer can list and unlist;
+  - a listing is **not** removed when the receivable is funded, repaid or defaulted (handled in §6.1);
+  - the country check is only "two letters A–Z" (handled in §6.5);
+  - there is no past-due check (handled in §6.7).
+- The registry's source is on the contracts session's `marketplace` branch (`../radyosu-defi-marketplace`) and is
+  **not merged into `main`**. The web app uses only its ABI, copied into `web/src/lib/registryAbi.generated.ts`.
+
+## 8. Needs your approval (not done)
+
+- Push `main` (my web commits plus the other session's README commits) to GitHub.
+- Turn the marketplace on: set the Vercel variable in §2 and redeploy, or leave it off for the submission.
+- Merge the contracts session's `marketplace` branch (ListingRegistry source and tests) into `main`.
+- The MCP branch: see the MCP report below, once written. It is on its own branch in its own worktree, never
+  merged.
+
+---
+
 # Overnight notes (night of 3 → 4 Dec 2026, web/)
 
 Running log. The final report is at the bottom.
