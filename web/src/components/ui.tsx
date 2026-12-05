@@ -118,8 +118,8 @@ export function H1({ children }: { children: ReactNode }) {
   return <h1 className="text-[32px] font-[650] leading-[1.1] tracking-[-0.03em] sm:text-[38px]">{children}</h1>;
 }
 
-export function H2({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <h2 className={`text-[24px] font-semibold tracking-[-0.02em] sm:text-[26px] ${className}`}>{children}</h2>;
+export function H2({ children, className = "", id }: { children: ReactNode; className?: string; id?: string }) {
+  return <h2 id={id} className={`text-[24px] font-semibold tracking-[-0.02em] sm:text-[26px] ${className}`}>{children}</h2>;
 }
 
 /** Mono uppercase label (EXPORTER, NEXT STEP · BUYER…). */
@@ -318,11 +318,14 @@ export function Row({ href, amount, line, pill }: { href: string; amount: ReactN
       href={href}
       className="flex items-center gap-4 rounded-[18px] border border-line bg-surface px-5 py-5 text-ink transition-colors hover:border-future hover:bg-btn-2 sm:gap-[18px] sm:px-[22px]"
     >
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="text-[20px] font-semibold tabular-nums sm:text-[22px]">{amount}</span>
-        <span className="text-[15px] text-muted sm:text-[16px]">{line}</span>
+      {/* On phones the pill goes under the text, so a long one ("Repaid under recourse") can't squeeze it. */}
+      <span className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center sm:gap-[18px]">
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="text-[20px] font-semibold tabular-nums sm:text-[22px]">{amount}</span>
+          <span className="text-[15px] text-muted sm:text-[16px]">{line}</span>
+        </span>
+        {pill && <span className="self-start sm:self-auto">{pill}</span>}
       </span>
-      {pill}
       <Icon name="chevronRight" size={20} className="text-muted" />
     </Link>
   );

@@ -6,12 +6,14 @@ import { useConnection } from "wagmi";
 import { t } from "@/i18n";
 import { addressUrl, POOL_ADDRESS, POOL_SHARE_DECIMALS, USDC_DECIMALS } from "@/lib/config";
 import { bpsToPercent, percent, shortAddr, usdc } from "@/lib/format";
-import { sameAddress } from "@/lib/receivable";
+import { sameAddress, Status, type Receivable } from "@/lib/receivable";
 import { usePoolAccount, usePoolState } from "@/hooks/usePool";
 import { useReceivables } from "@/hooks/useReceivables";
 import { useTx } from "@/hooks/useTx";
 import { SimDetails } from "./Mocks";
+import { PoolCheck } from "./PoolCheck";
 import { StatusPill } from "./Receivable";
+import { useSteps } from "./ReceivableDetail";
 import { TxStatus, txButton } from "./TxStatus";
 import { BigAmount, Button, Card, DetailsBox, ErrorText, H2, Icon, Row } from "./ui";
 import { ConnectButtons, FaucetHint, useMounted, useOnFuji } from "./Wallet";
@@ -49,13 +51,20 @@ function Exposures() {
               href={`/invoice?id=${r.id}`}
               amount={t.receivable.title(r.id.toString())}
               line={`${t.pool.rowLine(usdc(r.fundedAmount), shortAddr(r.buyer))}${value > 0n ? t.pool.rowValue(usdc(value)) : ""}`}
-              pill={<StatusPill r={r} />}
+              pill={<PoolRowPill r={r} />}
             />
           ))}
         </div>
       )}
     </section>
   );
+}
+
+/** A pool row's pill: a repaid invoice says "Repaid under recourse" when the exporter paid (from the event log). */
+function PoolRowPill({ r }: { r: Receivable }) {
+  const logs = useSteps(r);
+  const recourse = r.status === Status.Repaid && sameAddress(logs.data?.Repaid?.actor, r.seller);
+  return <StatusPill r={r} recourse={recourse} />;
 }
 
 /** One amount input (Deposit or Withdraw) with Max, its hint, and the action button. */
@@ -199,7 +208,7 @@ function Position() {
           onSubmit={(v) => wd.run({ call: { to: "pool", functionName: "withdraw", args: [v, address, address] } })}
         />
       )}
-      <dl className="grid grid-cols-3 gap-4 border-t border-line pt-5">
+      <dl className="grid grid-cols-1 gap-4 border-t border-line pt-5 sm:grid-cols-3">
         {[
           [t.pool.shares, shares(a.shares)],
           [t.pool.worth, noUnit(usdc(a.worth))],
@@ -244,7 +253,7 @@ export function PoolScreen() {
             </p>
           </div>
         )}
-        <dl className="grid grid-cols-3 gap-3">
+        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {[
             [t.pool.nav, s ? noUnit(usdc(s.nav)) : "…", t.pool.navSub],
             [t.pool.idle, s ? noUnit(usdc(s.idle)) : "…", t.pool.idleSub],
@@ -258,6 +267,7 @@ export function PoolScreen() {
         </dl>
         {q.isError && <ErrorText>{t.common.error}</ErrorText>}
       </Card>
+      <PoolCheck />
       <Position />
       <Exposures />
       <div className="flex flex-col gap-3">
