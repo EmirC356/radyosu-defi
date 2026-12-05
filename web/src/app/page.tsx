@@ -28,18 +28,10 @@ export default function Home() {
         <section aria-labelledby="how" className="pb-10 pt-16 sm:pt-20">
           <SectionTitle id="how">{t.home.flowTitle}</SectionTitle>
           <p className="mb-12 mt-3.5 max-w-[640px] text-[18px] text-muted sm:text-[19px]">{t.home.flowLead}</p>
-          <div aria-hidden className="mb-9 h-[3px] rounded-[3px] bg-line">
-            <div className="steps-track h-[3px] rounded-[3px] bg-ink" />
-          </div>
           <ol className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {t.home.steps.map((s, i) => (
               <li key={i} className="rounded-card border border-line bg-surface p-7">
-                <span
-                  className="steps-dot inline-grid h-11 w-11 place-items-center rounded-control font-mono text-[18px] font-semibold"
-                  style={{ animationDelay: `${i * 2.2}s` }}
-                >
-                  {i + 1}
-                </span>
+                <span className="inline-grid h-11 w-11 place-items-center rounded-control bg-line font-mono text-[18px] font-semibold text-muted">{i + 1}</span>
                 <p className="mb-1.5 mt-[22px] font-mono text-[14px] font-medium uppercase tracking-[0.06em] text-muted">{s.role}</p>
                 <h3 className="mb-2.5 text-[22px] font-semibold tracking-[-0.02em] sm:text-[24px]">{s.title}</h3>
                 <p className="text-[16px] leading-relaxed text-ink-2 sm:text-[17px]">{s.text}</p>
