@@ -15,7 +15,7 @@ import { loadTx } from "@/lib/txlog";
 import { useIsFunder, useMarketParams, useReceivable } from "@/hooks/useReceivables";
 import { useDemoStatus } from "@/hooks/useDemo";
 import { ActionButton, PartyValue, StatusPill, useEconomics } from "./Receivable";
-import { BigAmount, Card, DetailsBox, Dl, Eyebrow, H2, Icon, Notice } from "./ui";
+import { BigAmount, Card, DetailsBox, Dl, Eyebrow, H2, Icon, Notice, Skel } from "./ui";
 import { ListingControls } from "./ListingControls";
 import { SimLine, SimMark } from "./Mocks";
 import { Cell, Col, Split } from "./Page";
@@ -287,7 +287,7 @@ function DetailBody({ r }: { r: Receivable }) {
             },
             {
               label: t.receivable.profit,
-              value: e.loaded ? `${usdc(e.profit)}${e.annual !== null ? ` · ${t.receivable.aYear(percent(e.annual))}` : ""}` : "…",
+              value: e.loaded ? `${usdc(e.profit)}${e.annual !== null ? ` · ${t.receivable.aYear(percent(e.annual))}` : ""}` : <Skel ch={12} />,
               sub: e.loaded ? t.receivable.feeSub(usdc(e.fee), String(e.feeBps / 100)) : undefined,
             },
           ]}

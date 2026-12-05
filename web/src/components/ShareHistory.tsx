@@ -6,6 +6,7 @@ import { useConfig } from "wagmi";
 import { t } from "@/i18n";
 import { CHAIN, POOL_ADDRESS, txUrl } from "@/lib/config";
 import { poolAbi } from "@/lib/poolAbi.generated";
+import { Skel } from "./ui";
 
 const ONE_SHARE = 10n ** 12n; // pool shares have 12 decimals
 
@@ -114,7 +115,7 @@ export function ShareHistory() {
               key={p.key}
               className={`flex flex-col gap-1.5 rounded-control border px-4 py-3.5 ${drop ? "border-danger-line bg-danger-bg" : "border-line bg-surface-2"}`}
             >
-              <span className={`text-[22px] font-semibold tabular-nums ${drop ? "text-danger" : ""}`}>{v !== null ? price6(v) : "…"}</span>
+              <span className={`text-[22px] font-semibold tabular-nums ${drop ? "text-danger" : ""}`}>{v !== null ? price6(v) : <Skel ch={8} />}</span>
               <span className="text-[14px] leading-snug text-ink-2">
                 <span className="font-mono font-semibold text-muted">{i + 1}</span> {t.pool.history.points[p.key]}
               </span>

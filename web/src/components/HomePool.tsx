@@ -5,6 +5,7 @@ import { t } from "@/i18n";
 import { bpsToPercent } from "@/lib/format";
 import { POOL_ADDRESS } from "@/lib/config";
 import { usePoolState } from "@/hooks/usePool";
+import { Skel } from "./ui";
 
 /** Home: the pool leads the story. The caps are read from the pool contract, not written here. */
 export function HomePool() {
@@ -22,7 +23,7 @@ export function HomePool() {
         {caps.map(([k, v]) => (
           <div key={k} className="rounded-card border border-onchain-line bg-onchain px-6 py-5">
             <dt className="text-[15px] text-muted">{k}</dt>
-            <dd className="mt-1 text-[22px] font-semibold tabular-nums sm:text-[24px]">{v}</dd>
+            <dd className="mt-1 text-[22px] font-semibold tabular-nums sm:text-[24px]">{v === "…" ? <Skel /> : v}</dd>
           </div>
         ))}
       </dl>

@@ -13,7 +13,7 @@ import { poolAbi } from "@/lib/poolAbi.generated";
 import { Status } from "@/lib/receivable";
 import { usePoolState } from "@/hooks/usePool";
 import { useReceivables } from "@/hooks/useReceivables";
-import { Button, Card, H2, Notice, Spinner, inputCls } from "./ui";
+import { Button, Card, H2, Notice, Skel, Spinner, inputCls } from "./ui";
 
 /** Pool errors plus the market's, because fundInvoice calls market.fund and its reverts bubble up unchanged. */
 const checkAbi = [...poolAbi, ...marketAbi.filter((x) => x.type === "error")] as const;
@@ -159,7 +159,7 @@ export function PoolCaps() {
         ].map(([k, v, sub]) => (
           <div key={k} className="rounded-control border border-onchain-line bg-onchain px-4 py-3.5">
             <p className="text-[14px] text-muted sm:text-[15px]">{k}</p>
-            <p className="mt-1 text-[20px] font-semibold tabular-nums">{v}</p>
+            <p className="mt-1 text-[20px] font-semibold tabular-nums">{v === "…" ? <Skel /> : v}</p>
             {sub && <p className="mt-0.5 text-[14px] text-muted">{sub}</p>}
           </div>
         ))}

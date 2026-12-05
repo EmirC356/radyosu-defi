@@ -62,7 +62,14 @@ export function TxResult({ tone, title, children }: { tone: ResultTone; title: s
   const r = resultTone[tone];
   return (
     <div className={`rise flex items-start gap-3.5 rounded-card border p-5 ${r.cls}`}>
-      <Icon name={r.icon} size={24} strokeWidth={2} className={r.title} />
+      {tone === "ok" ? (
+        // Confirmed: a filled green check that pops in once.
+        <span className="pop grid h-8 w-8 shrink-0 place-items-center rounded-full bg-success text-primary-fg">
+          <Icon name="check" size={18} strokeWidth={3} />
+        </span>
+      ) : (
+        <Icon name={r.icon} size={24} strokeWidth={2} className={r.title} />
+      )}
       <div className="flex min-w-0 flex-col gap-1">
         <strong className={`text-[18px] ${r.title}`}>{title}</strong>
         {children && <div className="break-words text-[16px] leading-relaxed text-ink-2">{children}</div>}

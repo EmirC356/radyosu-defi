@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { t } from "@/i18n";
 import type { Receivable } from "@/lib/receivable";
 import { useReceivables } from "@/hooks/useReceivables";
-import { H2, Notice } from "./ui";
+import { H2, Notice, SkelRows } from "./ui";
 
 /** Section with a title and a filtered list of receivables (as rows), with loading / error / empty states. */
 export function ReceivableList({
@@ -36,7 +36,7 @@ export function ReceivableList({
     <section className="space-y-4">
       {title && <H2>{title}</H2>}
       {q.isPending ? (
-        <p className="text-[16px] text-muted">{t.common.loading}</p>
+        <SkelRows n={Math.min(limit ?? 3, 3)} />
       ) : q.isError ? (
         <Notice tone="danger" title={t.tx.errorTitle}>
           {t.common.error} <span className="font-mono text-[13px]">{(q.error as Error).message.split("\n")[0]}</span>

@@ -14,7 +14,7 @@ import { ReceivableList } from "./Lists";
 import { Cell, Col, Split } from "./Page";
 import { ActionButton, InvoiceRow, StatusPill, useEconomics } from "./Receivable";
 import { SellerForm } from "./SellerForm";
-import { BigAmount, Card, Dl, Icon, Notice, Pill } from "./ui";
+import { BigAmount, Card, Dl, Icon, Notice, Pill, Skel } from "./ui";
 import { SimLine, SimMark } from "./Mocks";
 import { ConnectButtons, FaucetHint, Gate, useMounted, useOnFuji } from "./Wallet";
 
@@ -213,7 +213,7 @@ export function FundCard({ r }: { r: Receivable }) {
       <Dl
         items={[
           { label: t.investor.atMaturity, value: usdc(r.faceAmount) },
-          { label: t.investor.feeLabel(String(e.feeBps / 100)), value: e.loaded ? `−${usdc(e.fee)}` : "…" },
+          { label: t.investor.feeLabel(String(e.feeBps / 100)), value: e.loaded ? `−${usdc(e.fee)}` : <Skel /> },
           {
             label: t.investor.net,
             value: e.loaded ? (
@@ -222,7 +222,7 @@ export function FundCard({ r }: { r: Receivable }) {
                 {e.annual !== null ? ` · ${t.investor.perYear(percent(e.annual))}` : ""}
               </span>
             ) : (
-              "…"
+              <Skel ch={12} />
             ),
           },
         ]}

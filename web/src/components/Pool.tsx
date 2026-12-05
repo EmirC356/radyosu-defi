@@ -17,7 +17,7 @@ import { ShareHistory } from "./ShareHistory";
 import { StatusPill } from "./Receivable";
 import { useSteps } from "./ReceivableDetail";
 import { TxStatus, txButton } from "./TxStatus";
-import { BigAmount, Button, Card, DetailsBox, ErrorText, H2, Icon, Row } from "./ui";
+import { BigAmount, Button, Card, DetailsBox, ErrorText, H2, Icon, Row, Skel } from "./ui";
 import { ConnectButtons, FaucetHint, useMounted, useOnFuji } from "./Wallet";
 
 const shares = (v: bigint) =>
@@ -241,7 +241,7 @@ export function PoolScreen() {
       <Card className="flex flex-col gap-5">
         <div>
           <p className="mb-1.5 text-[16px] text-ink-2">{t.pool.sharePrice}</p>
-          <BigAmount value={s ? price6(s.sharePrice) : "…"} />
+          <BigAmount value={s ? price6(s.sharePrice) : <Skel ch={8} />} />
           <p className="mt-1.5 text-[14px] text-muted">{t.pool.sharePriceSub}</p>
         </div>
         {idleShare !== null && (
@@ -267,7 +267,7 @@ export function PoolScreen() {
           ].map(([k, v, sub]) => (
             <div key={k} className="min-w-0 rounded-control border border-line bg-surface-2 px-4 py-3.5" title={sub}>
               <dt className="text-[14px] text-muted sm:text-[15px]">{k}</dt>
-              <dd className="mt-1 truncate text-[18px] font-semibold tabular-nums sm:text-[22px]">{v}</dd>
+              <dd className="mt-1 truncate text-[18px] font-semibold tabular-nums sm:text-[22px]">{v === "…" ? <Skel /> : v}</dd>
             </div>
           ))}
         </dl>

@@ -12,7 +12,7 @@ import { useMarketplace } from "@/hooks/useListings";
 import { SimLine, SimMark } from "./Mocks";
 import { ShowAll } from "./Lists";
 import { FundCard } from "./screens";
-import { Card, DetailsBox, H2, Notice, Pill, inputCls } from "./ui";
+import { Card, DetailsBox, H2, Notice, Pill, SkelRows, inputCls } from "./ui";
 import { FaucetHint, useMounted, useOnFuji } from "./Wallet";
 
 const dateText = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
@@ -147,7 +147,7 @@ export function MarketplaceScreen({ mcp = false }: { mcp?: boolean }) {
         </div>
         {q.isError && q.data && <p className="text-[15px] text-muted">{t.marketplace.stale}</p>}
         {q.isPending ? (
-          <p className="text-[16px] text-muted">{t.marketplace.loading}</p>
+          <SkelRows label={t.marketplace.loading} />
         ) : !q.data ? (
           <Notice tone="danger" title={t.tx.errorTitle}>
             {t.common.error}

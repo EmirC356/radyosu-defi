@@ -99,6 +99,30 @@ export function Spinner({ size = 18, className = "" }: { size?: number; classNam
   );
 }
 
+/** A value that is still loading: a pulsing bar the width of `ch` digits. Screen readers hear "Loading…". */
+export function Skel({ ch = 6 }: { ch?: number }) {
+  return (
+    <span role="status" aria-label={t.common.loading} className="skel" style={{ width: `${ch}ch` }} />
+  );
+}
+
+/** A list that is still loading: `n` row-shaped placeholders. `label` is what a screen reader hears. */
+export function SkelRows({ n = 3, label = t.common.loading }: { n?: number; label?: string }) {
+  return (
+    <div role="status" aria-label={label} className="flex flex-col gap-3">
+      {Array.from({ length: n }, (_, i) => (
+        <div key={i} aria-hidden className="flex items-center gap-4 rounded-card border border-line bg-surface px-5 py-5 text-ink">
+          <span className="flex flex-1 flex-col gap-2.5">
+            <span className="skel" style={{ width: "9ch", height: 16 }} />
+            <span className="skel" style={{ width: "22ch", height: 12, opacity: 0.6 }} />
+          </span>
+          <span className="skel" style={{ width: "11ch", height: 24, borderRadius: 999 }} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /* ---------- Layout ---------- */
 
 type CardTone = "default" | "warning" | "danger" | "success" | "plum";
