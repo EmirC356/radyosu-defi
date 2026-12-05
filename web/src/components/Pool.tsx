@@ -11,7 +11,7 @@ import { usePoolAccount, usePoolState } from "@/hooks/usePool";
 import { useReceivables } from "@/hooks/useReceivables";
 import { useTx } from "@/hooks/useTx";
 import { SimLine } from "./Mocks";
-import { PoolCheck } from "./PoolCheck";
+import { PoolCaps, PoolCheck } from "./PoolCheck";
 import { ShareHistory } from "./ShareHistory";
 import { StatusPill } from "./Receivable";
 import { useSteps } from "./ReceivableDetail";
@@ -269,13 +269,18 @@ export function PoolScreen() {
         </dl>
         {q.isError && <ErrorText>{t.common.error}</ErrorText>}
       </Card>
+      <PoolCaps />
       <ShareHistory />
-      <PoolCheck />
       <Position />
+      <PoolCheck />
       <Exposures />
       <div className="flex flex-col gap-3">
-        <DetailsBox summary={t.pool.rules} open>
+        <DetailsBox summary={t.pool.how}>
           <ul className="list-disc space-y-2.5 pl-6">
+            <li>{t.pool.lead}</li>
+            <li>{t.poolCheck.fixed}</li>
+            <li>{t.pool.history.lead}</li>
+            <li>{t.poolCheck.lead}</li>
             {s && <li>{t.pool.caps(bpsToPercent(s.maxInvoiceBps), bpsToPercent(s.maxBuyerBps), String(Math.round(s.maxTenorDays)))}</li>}
             <li>{t.pool.navSub}.</li>
             <li>{t.pool.limitsNav}</li>

@@ -53,7 +53,6 @@ export function ShareHistory() {
       <h2 id="sharehistory" className="text-[24px] font-semibold tracking-[-0.02em] sm:text-[26px]">
         {t.pool.history.title}
       </h2>
-      <p className="text-[16px] leading-relaxed text-ink-2">{t.pool.history.lead}</p>
       <ol className="grid grid-cols-1 gap-3 sm:grid-cols-4">
         {POINTS.map((p, i) => {
           const v = live ? live[i] : recorded ? p.recorded : null;
