@@ -153,6 +153,48 @@ Naz items not on that table:
     Tested: sort, order and typing keep it; hiding the row drops it; clearing the filters doesn't bring it back;
   - the row button's accessible name now includes the amount and the sample tag;
   - "can't be listed" now names the past-due case; the lead says listing happens from the invoice page.
+- `11d4f6e`: review pass 18 fix, **outside the marketplace too**: the transaction status box's **Try again** and
+  **Dismiss** buttons had no `type`, so inside a form they submitted it. On the List form, Dismiss after a
+  confirmed listing started `publish` again; on the **Seller page register form** (same pattern), Dismiss after a
+  confirmed registration would start a second `register`. Now `type="button"`. One attribute in `TxStatus.tsx`.
+- `505459f`: review passes 17 and 18 fixes:
+  - **the pick rule, third version:** the fund panel shows only while its row is visible. A filter that hides the
+    row keeps the pick, so it comes back with the row (typing "25" in "Amount up to" passes through "2", which hid the
+    row and dropped the pick); a row that leaves the listings (removed, funded, past due) drops it, so a relisted
+    invoice can't reopen its Fund card unasked. Tested: sort, order, typing keep it; max amount 0 hides the panel,
+    widening brings it back; a sector filter hides it, Clear filters brings it back;
+  - the exporter or buyer of a confirmed listing no longer sees the red "not an approved funder" notice next to
+    the fund card's "this is your own receivable" one (tested: the sample's buyer now sees only the latter);
+  - a visitor with no wallet on an unlisted invoice reads "Connect the exporter's or buyer's wallet to list it."
+    instead of "Only this invoice's exporter or buyer can list it";
+  - page title "Receivables open to funders" (was "waiting for a funder", but rows waiting for the buyer show too).
+- `b58c85d`: review pass 20 fixes (accessibility):
+  - the fund panel has its own heading, "Invoice #24 · 18 USDC". Picking a row (click or keyboard) moves focus to
+    it and scrolls it to the top of the screen. Before, a screen-reader user heard only "pressed" and had to tab
+    past every remaining row, and a sighted user could miss the panel opening below the fold. Tested: Enter on the
+    #24 row button puts focus on the heading, which sits at the top of the viewport; heading navigation now lists
+    it;
+  - the listing count is a polite live region, so a filter change is announced;
+  - the order labels read "Newest first / Oldest first" when sorting by listed date.
+- `5d6b653`: review pass 22 fixes, all in the fund panel:
+  - its heading carries the "Team sample" tag for the team's samples (before, only the row above said so);
+  - on another network the panel itself says "Your wallet is on another network" (the card has no button there, and
+    the header's banner had just been scrolled out of view). Tested with the test wallet on chain 1: notice shown,
+    no Fund button; on Fuji: no notice, Fund button;
+  - no smooth scroll when the system asks for reduced motion (CSS can't switch off a scripted smooth scroll).
+- `493d629`: the comment in `listings.ts` now says the ListingRegistry facts live on the contracts session's
+  `marketplace` branch (`contracts/INTERFACE.md` on `main` has no registry section yet).
+- `ba7a817`: review pass 24 fix: on the invoice page, an exporter or buyer whose wallet is on another network now
+  reads "Peshin runs on Avalanche Fuji (chain 43113). Nothing can be sent until you switch." on the listing card,
+  instead of a card with no button and no reason. Tested with the #28 seller's wallet on chain 1.
+- `7f12318`: review passes 25 and 26 fixes:
+  - both wrong-network lines (fund panel, listing card) now use the header banner's own test (connected and on
+    another chain). Before, while a remembered wallet was still reconnecting, someone on Fuji could briefly read
+    "wrong network";
+  - the fund panel heading shows a focus ring when focus lands on it from the keyboard;
+  - the hint reads "Select a row to see whether you can fund it." (keyboard users select with the row's button).
+- Screenshots retaken at `7f12318` (desktop, filtered, mobile, invoice listed, funder selected). The full-page
+  "funder selected" shot is taken after scrolling back to the top, since a pick now scrolls to the panel.
 
 ## 4. What was verified, and how
 
@@ -306,6 +348,29 @@ Chrome.
     shows no button and no reason; that is the same shared fund action as on the Funder page.
 20. **Out of scope, pre-existing:** the invoice page of a receivable with an absurd due date would still fail to
     render (its own page only). That is the old date formatting, not the marketplace, so I left it.
+21. **The endpoint during an RPC outage, left:** for 5 s after a failed chain read, `/api/marketplace` answers 502
+    rather than serving the rows it read up to 15 s earlier. The page keeps its last rows and says they may be out
+    of date; the JSON endpoint doesn't. Serving older rows would need a staleness field in the JSON; I left it.
+22. **The one change that also applies with the switch off:** `11d4f6e` (the status box buttons, above). It is a
+    bug fix in the shared transaction box, not marketplace code. With the switch off, the rendered pages are still
+    identical to the tag (compared, 0 differences); only clicking Try again or Dismiss behaves differently. Neither
+    click path was driven in a browser (it needs a finished or failed transaction); verified by reading the code,
+    typecheck and build. To undo just this: `git revert 11d4f6e`.
+23. **A rare race, left (pass 19, low):** if another funder funds the same invoice while your Fund is still pending
+    (approve or fund in flight), the row leaves the list on the next read and the fund panel closes. If your own
+    transaction then fails, the page doesn't say so: the toast only announces confirmed transactions (the wallet
+    still shows the failed transaction). Likewise, a filter that hides the row mid-fund closes the panel and its
+    status; when the row is visible again the button is armed again (a second click would revert). The Funder
+    page behaves the same way today (`screens.tsx`, the selection falls to the next invoice). Fixing it means a
+    failure variant of the shared toast, i.e. app-wide code; I left it. Needs two funders on one row within ~15 s.
+24. **Left, low (pass 24), all in shared code:** the fund panel's wrong-network notice has no switch button of its
+    own (the one in the header banner holds the add-network fallback; a second copy means refactoring
+    `Wallet.tsx`); the transaction toast has no live role, so a screen reader may miss "confirmed" when the form
+    unmounts on the refresh; the shared fund card shows the price to a wallet that can't fund (the notice above it
+    says why).
+25. **Left, low (pass 26):** the invoice page of a team sample doesn't carry the "Team sample" tag (the marketplace
+    row, the fund panel and the Funder page do). Its "by the exporter" is correct: the samples were registered and
+    listed by the owner key as seller.
 
 ## 7. Registry: INTERFACE.md vs the interface you specified
 
@@ -359,6 +424,24 @@ and lint with the switch **on** and with it **off**; then rerun every browser ch
 | 14 | an eleventh, in parallel with 13 (UI and text) | only the amount text picked a row (medium); a filtered-out selection came back; the stale note's retry claim | `3fab31a` |
 | 15 | a twelfth (logic and API) | **nothing real** | |
 | 16 | a thirteenth, in parallel with 15 (UI and text) | my pass 14 fix closed the fund panel on any filter, sort or keystroke (medium); the screen-reader name, the past-due reason and the lead (low) | `3c54654` |
+| 17 | a fourteenth (logic and API) | a pick could come back when a removed row was relisted; a refetch could drop the pick unasked; two notices for the exporter or buyer (all low) | `505459f` |
+| 18 | a fifteenth, in parallel with 17 (UI and text) | **the status box's Try again / Dismiss submitted the List form (and the Seller register form) again (medium)**; a keystroke dropped the pick; the two notices; the title; no connect prompt for listing (low); the endpoint's 502 during an outage (left, §6.21) | `11d4f6e`, `505459f` |
+| 19 | a sixteenth (logic and API) | one low race (two funders on one row within ~15 s), the same as the Funder page today (left, §6.23); nothing else | |
+| 20 | a seventeenth, in parallel with 19 (UI and text) | **selecting a row was silent and the panel had no heading (medium, accessibility)**; the count not announced; date sort labels; mock 9 (§6.18) and the race (§6.23) again | `b58c85d` |
+| 21 | an eighteenth (logic and API) | **nothing real** (a doc pointer in a comment, fixed) | `493d629` |
+| 22 | a nineteenth, in parallel with 21 (UI and text) | the panel silent on the wrong network (the scroll had moved the banner away); smooth scroll under reduced motion; no sample tag in the panel (all low) | `5d6b653` |
+| 23 | a twentieth (logic and API) | **nothing real** | |
+| 24 | a twenty-first, in parallel with 23 (UI and text) | the listing card silent on the wrong network (low, fixed); three low points in shared code (left, §6.24) | `ba7a817` |
+| 25 | a twenty-second (logic and API) | a false "wrong network" while a wallet reconnects, from my own `ba7a817` and `5d6b653` (low) | `7f12318` |
+| 26 | a twenty-third, in parallel with 25 (UI and text) | no visible focus on the panel heading; "Click a row" hint; no sample tag on the invoice page (left, §6.25) (all low) | `7f12318` |
+| 27 | a twenty-fourth, on the final diff `3c54654..7f12318` only | **nothing real** (one transient, still-true line while a wallet reconnects) | |
+
+**Where the loop stopped.** The rule was "stop after two passes in a row find nothing". That was **not reached**
+before the 07:30 hard finish. The clean passes were 9, 13, 15, 21, 23 and 27, but after pass 15 every UI-and-text
+reviewer still found something low, mostly about states my own fixes had introduced. No high-severity issue was
+found after pass 6, and no medium after pass 20. Pass 27, the last one, reviewed only the final diff and found
+nothing real. Every pass was followed by clean builds with the switch on and off, typecheck, lint and the browser
+checks against live Fuji (the off build is identical to the tag on every page: 0 differences).
 
 ---
 
