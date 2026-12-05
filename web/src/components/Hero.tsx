@@ -85,7 +85,7 @@ export function Hero() {
           <br />
           <span className="text-ink-2">{t.home.title2}</span>
         </h1>
-        <p className="mt-[26px] max-w-[560px] text-[18px] leading-[1.5] text-[#e2dbec] sm:text-[21px]">{t.home.pitch}</p>
+        <p className="mt-[26px] max-w-[560px] text-[18px] leading-[1.5] text-ink-soft sm:text-[21px]">{t.home.pitch}</p>
         <div className="mt-9 flex flex-wrap gap-3.5">
           <ButtonLink href="/seller">
             {t.home.start} <span aria-hidden>→</span>

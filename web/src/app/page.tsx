@@ -1,5 +1,6 @@
 import { TryIt } from "@/components/Demo";
 import { Hero } from "@/components/Hero";
+import { HomePool } from "@/components/HomePool";
 import { HomeStats } from "@/components/HomeStats";
 import { MocksBox } from "@/components/Mocks";
 import { t } from "@/i18n";
@@ -17,7 +18,14 @@ export default function Home() {
     <>
       <Hero />
       <div className="mx-auto w-full max-w-[1240px] px-5 sm:px-8">
-        <section aria-labelledby="how" className="pb-10 pt-20 sm:pt-[110px]">
+        <section aria-labelledby="pool" className="pb-6 pt-20 sm:pt-[110px]">
+          <div className="mb-6">
+            <SectionTitle id="pool">{t.home.poolTitle}</SectionTitle>
+          </div>
+          <HomePool />
+        </section>
+
+        <section aria-labelledby="how" className="pb-10 pt-16 sm:pt-20">
           <SectionTitle id="how">{t.home.flowTitle}</SectionTitle>
           <p className="mb-12 mt-3.5 max-w-[640px] text-[18px] text-muted sm:text-[19px]">{t.home.flowLead}</p>
           <div aria-hidden className="mb-9 h-[3px] rounded-[3px] bg-line">

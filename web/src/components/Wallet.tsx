@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { numberToHex, parseEther, UserRejectedRequestError, type EIP1193Provider } from "viem";
 import { useBalance, useConnect, useConnection, useConnectors, useDisconnect, useReadContract, useSwitchChain } from "wagmi";
@@ -82,6 +83,8 @@ export function ConnectButtons({ block = false }: { block?: boolean }) {
   const hasProvider = typeof window !== "undefined" && (named.length > 0 || "ethereum" in window);
 
   if (!hasProvider) {
+    // The header already says it; a page card doesn't repeat it (it offers the live run instead).
+    if (block) return null;
     return (
       <div className={`text-[15px] ${block ? "" : "text-right"}`}>
         <p className="font-semibold">{t.wallet.noWallet}</p>
@@ -223,6 +226,12 @@ export function ConnectCard({ body = t.wallet.connectBody }: { body?: string }) 
       <h2 className="text-[22px] font-semibold sm:text-[24px]">{t.wallet.connectTitle}</h2>
       <p className="text-[17px] leading-relaxed text-ink-2">{body}</p>
       <ConnectButtons block />
+      <p className="border-t border-line pt-4 text-[16px] leading-relaxed text-ink-2">
+        {t.wallet.noWalletLive}{" "}
+        <Link className="link font-semibold" href="/#try">
+          {t.liveRun.start} →
+        </Link>
+      </p>
     </Card>
   );
 }
