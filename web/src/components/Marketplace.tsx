@@ -150,11 +150,11 @@ export function MarketplaceScreen({ mcp = false }: { mcp?: boolean }) {
           </p>
         ) : (
           <div className="overflow-x-auto rounded-card border border-line">
-            <table className="w-full min-w-[900px] border-collapse text-left text-[15px] [&_td]:whitespace-nowrap">
+            <table className="w-full min-w-[900px] border-collapse text-left text-[15px]">
               <thead className="bg-surface-2 text-[14px] text-muted">
                 <tr>
                   {Object.values(t.marketplace.cols).map((c) => (
-                    <th key={c} scope="col" className="px-4 py-3 font-medium">
+                    <th key={c} scope="col" className="px-3 py-3 font-medium">
                       {c}
                     </th>
                   ))}
@@ -194,7 +194,7 @@ function ListingTr({ r, on, onPick, fade = false }: { r: ListingRow; on: boolean
   return (
     // The whole row picks the invoice (the button in the first cell is there for the keyboard and screen readers).
     <tr onClick={onPick} className={`cursor-pointer border-t border-line transition-colors ${fade ? "fade-last " : ""}${on ? "bg-plum" : "bg-surface hover:bg-surface-2"}`}>
-      <td className="px-4 py-3.5">
+      <td className="px-3 py-3.5">
         <button
           type="button"
           aria-pressed={on}
@@ -211,20 +211,20 @@ function ListingTr({ r, on, onPick, fade = false }: { r: ListingRow; on: boolean
           </span>
         </button>
       </td>
-      <td className="px-4 py-3.5 tabular-nums">{t.marketplace.days(r.termDays)}</td>
-      <td className="px-4 py-3.5 tabular-nums">
+      <td className="whitespace-nowrap px-3 py-3.5 tabular-nums">{t.marketplace.days(r.termDays)}</td>
+      <td className="whitespace-nowrap px-3 py-3.5 tabular-nums">
         {r.discountPct.toFixed(2)}%
         <span className="block text-[13px] text-muted">{r.impliedAnnualPct !== null ? t.marketplace.perYear(`${r.impliedAnnualPct.toFixed(1)}%`) : t.marketplace.noAnnual}</span>
       </td>
-      <td className="px-4 py-3.5">
+      <td className="px-3 py-3.5">
         {r.buyerCountryName} <span className="text-muted">({r.buyerCountry})</span>
       </td>
-      <td className="px-4 py-3.5">{r.sectorName}</td>
-      <td className="px-4 py-3.5">
+      <td className="px-3 py-3.5">{r.sectorName}</td>
+      <td className="px-3 py-3.5">
         <Pill tone={r.status === "confirmed" ? "prog" : "wait"}>{t.marketplace.statusName[r.status]}</Pill>
       </td>
-      <td className="px-4 py-3.5 tabular-nums">{dateText(r.listedAt)}</td>
-      <td className="px-4 py-3.5">
+      <td className="whitespace-nowrap px-3 py-3.5 tabular-nums">{dateText(r.listedAt)}</td>
+      <td className="whitespace-nowrap px-3 py-3.5">
         <Link className="link" href={r.invoicePath} onClick={(e) => e.stopPropagation()}>
           {t.marketplace.open(String(r.id))} →
         </Link>
