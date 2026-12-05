@@ -69,7 +69,7 @@ export function ListingControls({ r }: { r: Receivable }) {
       {canAct && !l && listable && <ListForm id={r.id} />}
       {canAct && l && <RemoveButton id={r.id} />}
 
-      {known && mounted && !party && !l && listable && <p className="text-[15px] text-muted">{t.listing.onlyParties}</p>}
+      {known && mounted && !party && !l && listable && <p className="text-[15px] text-muted">{address ? t.listing.onlyParties : t.listing.connectToList}</p>}
       {known && party && !l && !listable && <p className="text-[15px] text-muted">{t.listing.notListable}</p>}
       <p className="text-[15px] leading-relaxed text-muted">{t.listing.note}</p>
     </Card>

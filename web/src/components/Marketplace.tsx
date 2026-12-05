@@ -6,6 +6,7 @@ import { useConnection } from "wagmi";
 import { t } from "@/i18n";
 import { addressUrl, LISTINGS_ADDRESS } from "@/lib/config";
 import { applyFilters, buildRows, countryName, DEFAULT_FILTERS, SECTORS, SORT_KEYS, type Filters, type ListingRow, type SortKey } from "@/lib/listings";
+import { sameAddress } from "@/lib/receivable";
 import { useIsFunder } from "@/hooks/useReceivables";
 import { useMarketplace } from "@/hooks/useListings";
 import { SimDetails } from "./Mocks";
@@ -36,9 +37,10 @@ export function MarketplaceScreen() {
   const shown = applyFilters(rows, filters);
   const [picked, setPicked] = useState<number | null>(null);
   const selected = shown.find((r) => r.id === picked) ?? null;
-  // A filter that hides the picked row drops the pick (so it can't silently come back later); sorting, typing that
-  // keeps it visible, or a pending transaction leave it alone. (Adjusting state during render: React's own pattern.)
-  if (picked !== null && !selected && rows.some((r) => r.id === picked)) setPicked(null);
+  // The panel shows only while the picked row is visible. A filter that hides it (or a keystroke on the way to a
+  // wider one) keeps the pick, so it comes back with the row; a row that leaves the listings (removed, funded, past
+  // due) drops it, so a relisted invoice can't reopen its Fund card unasked. (Adjusting state during render.)
+  if (picked !== null && !rows.some((r) => r.id === picked)) setPicked(null);
   // The chosen country stays an option even after its last listing leaves, so the select never shows "Any" while filtering.
   const countries = [...new Set([...rows.map((r) => r.buyerCountry), ...(f.country ? [f.country] : [])])].sort((a, b) => countryName(a).localeCompare(countryName(b)));
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }));
@@ -205,7 +207,8 @@ function FundPanel({ row }: { row: ListingRow }) {
   if (row.status !== "confirmed") return <Notice title={t.marketplace.statusName.registered}>{t.marketplace.waitingBuyer}</Notice>;
   return (
     <div className="flex flex-col gap-3">
-      {mounted && address && onFuji && funder.data === false && (
+      {/* The exporter or buyer gets FundAction's "your own receivable" notice instead: their role is the reason. */}
+      {mounted && address && onFuji && funder.data === false && !sameAddress(address, r.seller) && !sameAddress(address, r.buyer) && (
         <Notice tone="danger" title={t.investor.notApprovedTag}>
           {t.marketplace.notFunder}
         </Notice>

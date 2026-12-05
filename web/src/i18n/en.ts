@@ -369,7 +369,7 @@ export const en = {
   /** /marketplace: open listings from the ListingRegistry. Only exists when NEXT_PUBLIC_LISTINGS_ADDRESS is set. */
   marketplace: {
     eyebrow: "Marketplace · for funders",
-    title: "Receivables waiting for a funder",
+    title: "Receivables open to funders",
     lead: "An exporter or a buyer lists a receivable from its invoice page so that approved funders (licensed factoring companies, in production) find it. Every row is read from the chain: the listing from the registry contract, the amounts, dates and status from the market.",
     /** Word for word, as the team set it. */
     disclaimer:
@@ -438,6 +438,7 @@ export const en = {
     remove: "Remove from Peshin Marketplace",
     note: "The chain is public, so listing is opting into this page, not privacy: every receivable can be read on-chain, listed or not. A permissioned Avalanche L1 is where visibility would be controlled.",
     onlyParties: "Only this invoice's exporter or buyer can list it or remove it.",
+    connectToList: "Connect the exporter's or buyer's wallet to list it.",
     notListable: "Only invoices still waiting for the buyer or for a funder, and not yet due, can be listed.",
     view: "See the marketplace",
     roles: { exporter: "exporter", buyer: "buyer" } as Record<string, string>,
