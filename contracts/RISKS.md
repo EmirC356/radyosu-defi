@@ -1,17 +1,16 @@
-# Draft rows for README §8.1 (Security and risks)
+# Risk notes behind README §8.1 (Security and risks)
 
-Draft for whoever edits `README.md`. Paste the table into §8.1, keeping the template's first seven rows
-in place and adding ours below them. Every test named here exists in `contracts/test/InvoiceMarket.t.sol`
-and passes (`forge test -vvv`: 76 passed, 0 failed, on 2026-12-03). Fuzz runs: 1000.
-On the `pool` branch, the PeshinPool section at the end adds 46 tests in `contracts/test/PeshinPool.t.sol`
-(all 122 pass, 2026-12-04).
-On the `marketplace` branch, the ListingRegistry section at the end adds 28 tests in
-`contracts/test/ListingRegistry.t.sol` (all 150 across the three contracts pass, 2026-12-05).
+The detailed risk tables for the three contracts; README §8.1 is the summary. Every test named in the first
+section exists in `contracts/test/InvoiceMarket.t.sol` and passes (`forge test -vvv`: 76 passed, 0 failed, on
+2026-12-03). Fuzz runs: 1000.
+The PeshinPool section adds 46 tests in `contracts/test/PeshinPool.t.sol` (all 122 pass, 2026-12-04).
+The ListingRegistry section adds 28 tests in `contracts/test/ListingRegistry.t.sol` (all 150 across the three
+contracts pass, 2026-12-05).
 
 | Risk | Applies? | How it is handled | Test |
 |---|---|---|---|
 | Reentrancy | Yes | `nonReentrant` on `fund` and `repay`, the only functions that move USDC. State is written before any transfer (checks-effects-interactions). SafeERC20 for every transfer. Tested with a malicious token that calls back into the market during `transferFrom`, including on the seller-recourse repay path | `test_reentrancy_fundReenteringFundIsBlocked`, `test_reentrancy_fundReenteringSameIdIsBlocked`, `test_reentrancy_repayReenteringRepayIsBlocked`, `test_reentrancy_recourseRepayReenteringRepayIsBlocked`, `test_reentrancy_repayReenteringFundIsBlocked` |
-| Oracle manipulation / stale prices | N/A | No price feed: every amount is in USDC and fixed when the receivable is registered. No DEX price is read anywhere | N/A |
+| Oracle manipulation / stale prices | N/A | No price feed: every amount is in USDC; the face and the discount are fixed when the receivable is registered, and the fee rate when it is funded. No DEX price is read anywhere | N/A |
 | Liquidation / insolvency / bad debt | Yes | Buyer default is the core credit risk. InvoiceMarket has no collateral and no liquidation; each receivable has exactly one funder, which can be a single funder's wallet or the optional PeshinPool vault (whose depositors then share the loss; see the PeshinPool rows). After `dueDate + gracePeriod`, anyone can mark the receivable `Defaulted`; that moves no funds and is shown as a status. Two ways the funder can still be paid in full: the buyer repays late, or **the seller repays (recourse)**, which `repay` allows only once the receivable is `Defaulted`. If neither pays, the funder bears the loss; recourse is a right the contract gives the seller, not something it can enforce. The market holds no USDC, so a default can't affect other receivables on the market. Inside PeshinPool it does: a default lowers the share price of every depositor | `test_markDefaulted_byAnyoneAfterGrace`, `test_markDefaulted_revertsBeforeDueDate`, `test_markDefaulted_revertsInsideGrace`, `test_markDefaulted_revertsWhenNotFunded`, `test_markDefaulted_revertsWhenRepaidOrTwice`, `test_repay_afterDefault_stillPaysInvestor`, `test_recourse_sellerRepaysAfterDefault_funderPaidAsNormal`, `test_recourse_sellerCannotRepayBeforeDefault`, `test_recourse_strangerAndFunderStillCannotRepayAfterDefault`, `test_recourse_sellerWithoutAllowanceReverts`, `test_recourse_cannotRepayTwice`, `test_recourse_sellerCannotRepayUnfundedReceivable` |
 | Access control (admin, upgrade, pause) | Yes, limited | No upgrade, no pause, no sweep, and no admin path to receivables or user funds. The owner (Ownable2Step) can do three things: set the fee (capped at 20% of the funder's **yield**, so never of principal), set the fee recipient, and maintain the funder allowlist (next row). The fee rate is fixed into each receivable when it's funded, so a later change doesn't touch existing deals. The rate is the one in force in the funding transaction: `fund` takes no maximum, so the owner can change it (up to the cap) between a funder's quote and their funding. The fee recipient is read at repayment. The owner can also transfer or renounce ownership (OpenZeppelin `Ownable`); renouncing would freeze the fee, the fee recipient and the allowlist for good. Role checks: only the buyer can confirm, only the buyer can repay (plus the seller after a default), only allowlisted funders can fund, and the seller and buyer can never fund their own receivable | `test_admin_setFeeBps_revertsAboveCapOrNonOwner`, `test_admin_setFeeRecipient_revertsOnZeroOrNonOwner`, `test_admin_ownershipIsTwoStep`, `test_feeChangeAfterFunding_doesNotAffectFundedReceivable`, `test_confirm_revertsForSellerAndStranger`, `test_repay_revertsForStrangerSellerInvestor`, `test_fund_revertsWhenSellerFundsOwnReceivable`, `test_fund_revertsWhenBuyerFundsOwnReceivable` |
 | Admin power: funder allowlist | Yes | `fund` reverts unless `isFunderAllowed[msg.sender]`. Only the owner can call `setFunderAllowed(address, bool)`, and every change emits `FunderAllowed`, so the list is auditable on-chain. **What the owner can do:** stop new fundings (by removing funders) or let in a funder that hasn't been vetted. **What the owner can't do:** move anyone's USDC, take a receivable away from its funder, or block repayment. A funder removed after funding is still repaid on what it funded. An allowlisted seller or buyer still can't fund their own receivable. **Demo:** the list is filled by us with no real KYC (mock, disclosed in README §13, `hackathon.json → mocked` and the UI). **Production:** the owner would be a multisig, and only licensed factoring companies would be listed. **Now on the list too:** the PeshinPool vault `0x68D9…6599` (owner transaction 2026-12-04), so pooled depositor money can fund receivables; see the PeshinPool rows | `test_fund_revertsForNonAllowlistedFunder`, `test_fund_succeedsOnceAllowlisted`, `test_fund_revertsAfterFunderRemoved`, `test_fund_allowlistedSellerOrBuyerStillCannotSelfFund`, `test_removedFunder_stillGetsRepaid`, `test_admin_setFunderAllowed_emitsAndToggles`, `test_admin_setFunderAllowed_revertsForNonOwnerOrZero` |
@@ -53,7 +52,7 @@ Both were checked by web search on 2026-12-03, not with a lawyer.
 
 ---
 
-## PeshinPool (optional ERC-4626 vault, `pool` branch only)
+## PeshinPool (optional ERC-4626 vault)
 
 `contracts/src/PeshinPool.sol`. Allowlisted depositors put USDC in; an underwriter uses idle cash to fund
 buyer-confirmed receivables on the live InvoiceMarket, where the pool is one more allowlisted funder. The
@@ -112,7 +111,7 @@ legal opinion, not a conclusion, and not checked with a lawyer): [SPK fund guide
 | share `transfer` | `test_shareTransfer_onlyToAllowlisted` | to a non-allowlisted account |
 | repayment into the pool (buyer or seller → pool, via the market) | `test_repayment_raisesSharePrice`, `test_lateBuyerRepayment_restoresSharePrice`, `test_recourse_restoresSharePrice` | N/A (no pool code runs) |
 
-## ListingRegistry (marketplace listings, `marketplace` branch)
+## ListingRegistry (marketplace listings)
 
 `contracts/src/ListingRegistry.sol`, deployed at `0x41A909c5beBbDc20C2FAD44a6E6E5A87E0DAa3cE`. Every test named here
 exists in `contracts/test/ListingRegistry.t.sol` and passes (28 tests, fuzz runs 1000, 2026-12-05).
@@ -134,33 +133,3 @@ exists in `contracts/test/ListingRegistry.t.sol` and passes (28 tests, fuzz runs
   also refuses a funder that is the receivable's own seller or buyer, and any funding after the due date. The exact
   statement is the one in the "Funds at risk" row: the registry adds no condition to funding. The NatSpec's advice to
   check the status should also include the due date (see "Stale listings").
-
-## For the README session: what changes with the marketplace
-
-- **Third live contract** (after InvoiceMarket and PeshinPool; the superseded first market is not counted): ListingRegistry `0x41A909c5beBbDc20C2FAD44a6E6E5A87E0DAa3cE`, deploy block 62116056
-  (2026-12-05 00:29:13 UTC), verified on Routescan and Builder Hub. It holds and moves no funds; the market and the pool
-  are unchanged. Record: `contracts/DEPLOYMENT.md` → ListingRegistry.
-- **Ninth mock** (README §13, `hackathon.json → mocked`, the site's list and the deck, same wording everywhere; PROJE.md
-  holds the wording): buyer country and sector are declared by the seller or buyer and not verified; the open listings
-  are samples the team registered.
-- **Solution and components sections:** add the marketplace (a page where factoring companies see listed receivables
-  by amount, tenor, rate, buyer country and sector) and the ListingRegistry contract as a third component. Say that a
-  listing is a discovery flag only: it restricts no funding and hides nothing, because the chain is public.
-- **Security and risks:** add the ListingRegistry rows above. **Tests:** 122 → 150 (28 new), all passing.
-- **The six samples (ids 22–27) are open confirmed receivables on the live market.** They appear on the existing
-  Funder page whether or not the marketplace is switched on, so they must be disclosed as team samples in either case.
-
-**Status on main (checked read-only at `fff48ec`, `27749fc`, `81036ab` and `5f4bc28`, 2026-12-05):** the README session has already added
-all of the above (README §3.1 and §3.2, the marketplace in the solution and components sections, the §8.1 row, 150
-tests, mock 9 in §13, and `hackathon.json → deployments` and `mocked`). **Until `marketplace` is merged, main's README
-describes files main does not have** (`contracts/src/ListingRegistry.sol`, its test and ABI, and 150 tests where main
-has 122); the merge resolves that. Three corrections remain:
-- README §3.2 (six sample receivables) says they were sent "between 00:29:21 and 00:30:02 UTC (blocks
-  62116058–62116095)". Block 62116058, the first register, is at **00:29:16** UTC; 00:29:21 is when #22 was listed.
-- The README §8.1 ListingRegistry row could add the two points from the review on 5 Dec: a Registered listing is not
-  confirmed by the buyer (anyone can register a receivable naming any buyer and list it), and the registry never
-  checks due dates (a past-due receivable can stay listed or be listed; the web app hides those). See the
-  "Unconfirmed and spam listings" and "Stale listings" rows above.
-- README "any allowlisted funder can fund any confirmed receivable, listed or not" (§8 architecture, point 5, and
-  the §8.1 row) and "because any allowlisted funder can fund them" (§3.2, the six samples) are a little broad: the market also refuses a funder that is the receivable's own seller or buyer, and funding after the
-  due date. "The registry adds no condition to funding" is exact.

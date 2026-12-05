@@ -1,7 +1,7 @@
 # InvoiceMarket on Fuji: deployment record
 
 (The optional PeshinPool vault, deployed 2026-12-04 on the `pool` branch, and the ListingRegistry marketplace
-contract, deployed 2026-12-05 on the `marketplace` branch, are recorded at the end of this file.)
+contract, deployed 2026-12-05 on the `marketplace` branch, are recorded at the end of this file; both branches have since been merged into main.)
 
 ## Current deployment
 
@@ -161,7 +161,7 @@ blocks 62041931–62041943, all status 1:
 
 ---
 
-## PeshinPool (optional ERC-4626 vault, `pool` branch)
+## PeshinPool (optional ERC-4626 vault)
 
 | | |
 |---|---|
@@ -355,82 +355,7 @@ that, cost the owner 0.000000000379 AVAX and moved no USDC.
 
 Raw run log (every field above, one JSON line per event, no keys): `script/timing/fuji-2026-12-04.jsonl`.
 
-## ListingRegistry (marketplace listings, `marketplace` branch)
-
-> **Review report, 2026-12-05 (off-chain only; nothing was sent).** Read this first.
->
-> **What changed since the deploy report.** Five commits on `marketplace` (`9f58a8a`, `7cf1608`, `ab7049f`,
-> `f055c3d`, `4577458`) touching only `test/ListingRegistry.t.sol`, `DEPLOYMENT.md`, `INTERFACE.md` and `RISKS.md`.
-> `src/`, `script/`, `abi/` and `broadcast/` are unchanged since `c06eacf`, so the deployed, verified contract is still
-> exactly the branch source. The test count is still 150 (28 for the registry): gaps were closed by adding assertions to
-> existing tests, so the counts and test names the README already cites stay valid. No transaction was sent; the
-> deployer's and the demo buyer's nonces are 36 and 50, unchanged since the seeding.
->
-> **What the passes checked.** Six passes. Each one checked against the chain with read-only calls (archive reads at
-> the stated blocks):
-> - all 52 transaction hashes in the three docs (status, block, sender);
-> - every address;
-> - the market, superseded-market and pool sections (settings, demo balances, NAV and share-price tables, fees, timings
->   against the run log);
-> - every number, hash, date and id in the registry section (calldata decoded, invoice hashes recomputed, prices from
->   `quote`, balances, nonces, live revert data, verified source on both explorers equal to `src/`).
->
-> Each pass also did a clean build, all 150 tests, `forge coverage`, Slither and `forge lint`, and a test merge of
-> `marketplace` into the current main in a throwaway clone outside the repo. Passes 2–6 added an independent
-> reviewer, started fresh each time, that reasoned through mutations of the contract.
->
-> | pass | result | fixed |
-> |---|---|---|
-> | 1 | findings | Tests read the warped time via `vm.getBlockTimestamp` (the `forge lint` warnings). Assertions added for unpublish after repay/default, past-due listings and listings of unconfirmed receivables. Docs now say the registry never checks due dates, that a Registered listing is not buyer-confirmed, and that the parties can replace each other's labels |
-> | 2 | findings | Assertions pin the documented check order; the buyer's `Published` event is checked; funding after unlisting is checked; fuzz oracles no longer copy the contract's logic. Doc fixes: "any allowlisted funder can fund any confirmed receivable" was too broad (the market also refuses self-funding and funding past due); web filter location; rerun behaviour; `nextId` dated; main's README describes registry files main lacks until the merge |
-> | 3 | findings | Assertions: the investor, the owner and fuzzed strangers can't unpublish; `ZA` is accepted; a past-due Confirmed receivable stays listable. Doc fixes: fees in exact wei; the broadcast record names commit `7f268ca` (the run came just before `c06eacf`); the tenor shortfall below; the NatSpec imprecision; README locations |
-> | 4 | 1 finding | Under the documented check order, a mutant that treats the investor as a party survived. Fixed by asserting that the funder of a funded receivable gets `NotSellerOrBuyer` |
-> | 5 | **no findings** | Two wording nits applied |
-> | 6 | **no findings** | Nits left as they are (below) |
->
-> Not re-checked by the independent reviewers, but checked by me in each pass: Slither (no findings in
-> `ListingRegistry.sol`), "Pass - Verified" on Routescan and Builder Hub (re-read through their APIs), and coverage.
-> The dry-run estimate of 0.00104 AVAX was reproduced as (sum of gas limits) × 0.333 gwei.
->
-> **Decisions for Emir** (each time I took the option that sends nothing and changes least):
-> 1. **No new tests, no source change.** The test count stays 150/28, matching the README. `src/ListingRegistry.sol` is
->    unchanged, so its imprecise NatSpec sentence stays and is disclosed in RISKS.md.
-> 2. **#22 is due 11 s short of 30 days.** Due dates were computed from the script's simulation time, so measured from
->    the register blocks they are 11–53 s short of the nominal tenor. That puts #22 at 29 d 23:59:49 after registering,
->    11 s under the approved 30-day minimum. It is disclosed in the table notes below; fixing it would take
->    transactions, so I did not.
-> 3. **Feature freeze.** The hackathon's freeze target was Fri 4 Dec evening ("fill in README §8.1 before feature
->    freeze", `information/raw/2026-12-02_HACKATHON.md:159`). The registry was added and deployed after it. §8.1 on
->    main now covers it. How to present that is yours to decide.
-> 4. **Outside `contracts/` (not touched).** Three README corrections for the README session are listed at the end of
->    RISKS.md. Until the merge, main's README cites registry files and 150 tests that main does not have.
-> 5. **Receivable #28** was registered after the seeding by `0x04301416800602033608878D29c9B41D80cDA802` (not a team
->    key I know), naming the demo buyer. It is status Registered and not listed. Nothing to do; noted because it shows
->    on the market.
-> 6. **Pass-6 nits not applied**, to keep the twice-reviewed state:
->    - "a seller can name any address as buyer": the market requires a non-zero address that isn't the seller;
->    - five tests are not cited in any RISKS row;
->    - "run once" means one broadcast (a dry run also exists);
->    - the script header shows `--rpc-url fuji`, but publicnode was used;
->    - RISKS line 8 says the registry section is "at the end".
->
-> **Morning checklist**
-> 1. **Merge** (approval needed). In `C:\dev\hackathons\4vision\radyosu-defi`, on `main`:
->    - `git status --short -- contracts` should print nothing. Other sessions' uncommitted `web/` changes don't block
->      the merge; it only touches `contracts/`.
->    - Run `git merge --no-ff marketplace -m "Merge branch 'marketplace': ListingRegistry, six sample listings, review"`.
->    - Expected: `Merge made by the 'ort' strategy.` and 8 files changed, 2,359 insertions and 1 deletion (checked
->      against main `1e2c66b`). The 8 files: `contracts/DEPLOYMENT.md`, `INTERFACE.md` and `RISKS.md` (modified), plus
->      new `abi/ListingRegistry.abi.json`, `broadcast/DeployRegistry.s.sol/43113/run-latest.json`,
->      `script/DeployRegistry.s.sol`, `src/ListingRegistry.sol` and `test/ListingRegistry.t.sol`.
->    - If main has meanwhile changed anything under `contracts/`, expect a conflict only in those three docs.
-> 2. **Test:** `cd contracts`, then `forge test`. Expected: `150 tests passed, 0 failed`.
-> 3. **Remove the worktree:** `git worktree remove ..\radyosu-defi-marketplace`. It holds only git-ignored build
->    output and forge's dry-run and cache files; if git refuses, check
->    `git -C ..\radyosu-defi-marketplace status --short` is empty, then add `--force`. Then
->    `git branch -d marketplace`.
-> 4. **Push** when you decide (approval needed); nothing has been pushed.
-> 5. Tell the README session about the three corrections at the end of `contracts/RISKS.md`.
+## ListingRegistry (marketplace listings)
 
 A separate contract next to the market. It holds and moves no funds; InvoiceMarket and PeshinPool were not changed
 and not redeployed. The seller or buyer of a receivable can list it with two self-declared labels (buyer country,
@@ -465,8 +390,8 @@ Invoice hash = `keccak256(abi.encodePacked(seller, invoiceNo))`. Discount `d` wa
 yield `d / (1 − d) × 365 / days` is 8–12%. Blocks 62116058–62116095, 2026-12-05 00:29:16–00:30:02 UTC (block times). Due dates are
 00:29:05 UTC on the date shown: the script's simulation time plus the tenor. **Measured from each receivable's register
 block, every due date is a few seconds short of its nominal tenor** (#22 11 s, #23 18 s, #24 27 s, #25 38 s, #26 44 s,
-#27 53 s), so #22 is due 29 days 23:59:49 after it was registered, 11 seconds under the 30-day lower bound of the
-approval; the others are inside 30–120 days either way.
+#27 53 s), so #22 is due 29 days 23:59:49 after it was registered, 11 seconds under the planned 30-day lower bound;
+the others are inside 30–120 days either way.
 
 | id | invoice no | face (USDC) | price (USDC) | tenor (due) | discount bps | yield/yr | country | sector | register | confirm | publish |
 |---|---|---|---|---|---|---|---|---|---|---|---|

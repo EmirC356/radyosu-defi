@@ -7,7 +7,6 @@ Source: `contracts/src/InvoiceMarket.sol` · full ABI: [`contracts/abi/InvoiceMa
 (use that as the log-scan start block), verified on Routescan and Builder Hub. Fee recipient: `0x11fA9dAA5832ac80Ac2c32cd403968f533a054A4`.
 **⚠ This replaces the first deployment `0x5D67…1284` (block 62041813). Update `MARKET_ADDRESS` and `MARKET_DEPLOY_BLOCK`.**
 The ABI is unchanged. Full record: [`DEPLOYMENT.md`](DEPLOYMENT.md).
-README §3.1 and `hackathon.json` still need the address (not edited from this folder).
 **Token:** the hackathon DEX USDC `0x4B0a3494DfE605bEDD545c5c16e6282Ad79e562a` ("Test USD Coin", symbol USDC,
 **6 decimals**, read on-chain 2026-12-03). All amounts are in base units: 1 USDC = `1_000_000`.
 
@@ -181,7 +180,7 @@ forge script script/Deploy.s.sol --rpc-url fuji
 
 ---
 
-# PeshinPool: interface for the frontend (`pool` branch only)
+# PeshinPool: interface for the frontend
 
 **Deployed on Fuji:** `POOL_ADDRESS = 0x68D92B4E3982F7D50c5DD8Da07669075BcCf6599`, deploy block
 **`POOL_DEPLOY_BLOCK = 62051100`** (2026-12-04 00:08:11 UTC; use it as the log-scan start block). Verified on
@@ -189,7 +188,6 @@ Routescan and Builder Hub; settings below read back on-chain. Underwriter `0x774
 (since 2026-12-04 07:44 UTC; it replaced `0x1b22…D5aE`, so expect one `UnderwriterUpdated` event after the deploy one);
 allowlisted depositor: the demo funder `0x96657F3f194fA62894744cE9eAE166bDC0E8777a`. It is allowlisted as a funder on
 the live market `0x2526…D8c4`. Full record: [`DEPLOYMENT.md`](DEPLOYMENT.md) → PeshinPool.
-**The `pool` branch is not merged into main yet**; build against it only once it is.
 
 Source: `contracts/src/PeshinPool.sol` · full ABI: [`contracts/abi/PeshinPool.abi.json`](abi/PeshinPool.abi.json)
 (regenerate with `forge inspect PeshinPool abi --json > abi/PeshinPool.abi.json`). It is a standard
@@ -294,14 +292,13 @@ the cost). See RISKS.md → PeshinPool for the two limitations to state in the U
   buyer confirms, the underwriter funds it from the pool, buyer repays. Logs NAV and the share price before and
   after. The live runs on Fuji (demo and default-then-recourse) are recorded in DEPLOYMENT.md.
 
-# ListingRegistry: interface for the frontend (`marketplace` branch)
+# ListingRegistry: interface for the frontend
 
 **Deployed on Fuji:** `REGISTRY_ADDRESS = 0x41A909c5beBbDc20C2FAD44a6E6E5A87E0DAa3cE`, deploy block
 **`REGISTRY_DEPLOY_BLOCK = 62116056`** (2026-12-05 00:29:13 UTC; log-scan start). Verified on Routescan and Builder Hub.
 Constructor argument (named `market_` in the ABI): the live market `0x2526ce29A3f98373b2ee121aE1A899c9F140D8c4`. No owner,
 no admin functions.
 Full record and the six sample listings (ids 22–27): [`DEPLOYMENT.md`](DEPLOYMENT.md) → ListingRegistry.
-**The `marketplace` branch is not merged into main yet.**
 
 Source: `contracts/src/ListingRegistry.sol` · full ABI: [`contracts/abi/ListingRegistry.abi.json`](abi/ListingRegistry.abi.json)
 (regenerate with `forge inspect ListingRegistry abi --json > abi/ListingRegistry.abi.json`).
@@ -334,7 +331,7 @@ dates.** To show open listings, filter on `market.getReceivable(id).status` bein
 **and** `dueDate` in the future: a receivable past its due date can never be confirmed or funded, yet it can stay
 listed and can even be listed. Only Confirmed receivables can be funded. **A Registered listing is not confirmed by
 the buyer:** anyone can register a receivable on the market naming any buyer and list it as its seller, so show
-Registered listings as waiting for the buyer's confirmation. (The web app on main does both, in `web/src/lib/listings.ts`; that file is not on this branch.)
+Registered listings as waiting for the buyer's confirmation. (The web app does both, in `web/src/lib/listings.ts`.)
 
 ## Writes
 
