@@ -36,7 +36,8 @@ export function ListingControls({ r }: { r: Receivable }) {
   const l = listing.data;
   const party = mounted && (sameAddress(address, r.seller) || sameAddress(address, r.buyer));
   const listable = (r.status === Status.Registered || r.status === Status.Confirmed) && !isPastDue(r);
-  const canAct = party && onFuji;
+  // Only once the listing state is known: a failed read must not offer "List" for an invoice that is already listed.
+  const canAct = party && onFuji && listing.isSuccess;
   const listLabel = t.listing.list;
   const removeLabel = t.listing.remove;
 
@@ -45,6 +46,8 @@ export function ListingControls({ r }: { r: Receivable }) {
       <h2 className="text-[20px] font-semibold sm:text-[22px]">{t.listing.title}</h2>
       {listing.isPending ? (
         <p className="text-[16px] text-muted">{t.common.loading}</p>
+      ) : listing.isError ? (
+        <p className="text-[16px] text-muted">{t.common.error}</p>
       ) : l ? (
         <p className="text-[16px] text-ink-2">
           {t.listing.listed(
@@ -131,7 +134,7 @@ export function ListingControls({ r }: { r: Receivable }) {
         </div>
       )}
 
-      {mounted && !party && !l && listable && <p className="text-[15px] text-muted">{t.listing.onlyParties}</p>}
+      {listing.isSuccess && mounted && !party && !l && listable && <p className="text-[15px] text-muted">{t.listing.onlyParties}</p>}
       {party && !l && !listable && <p className="text-[15px] text-muted">{t.listing.notListable}</p>}
       <p className="text-[15px] leading-relaxed text-muted">{t.listing.note}</p>
     </Card>

@@ -23,10 +23,13 @@ export async function marketplaceRows(): Promise<{ rows: ListingRow[]; readAt: n
   return { rows, readAt: cache.at };
 }
 
-/* ---------- read limits (best effort, in memory, per server instance; the demo routes' pattern) ---------- */
+/*
+ * ---------- read limits (best effort, in memory, per server instance; the demo routes' per-IP pattern) ----------
+ * No global cap: the 15 s cache already bounds chain reads to about four a minute, and a global cap would let one
+ * caller lock everyone else out for the rest of the hour.
+ */
 
 const PER_IP = { max: 30, windowMs: 60_000 };
-const GLOBAL = { max: 600, windowMs: 60 * 60_000 };
 const hits = new Map<string, number[]>();
 
 function allow(key: string, { max, windowMs }: { max: number; windowMs: number }, now: number) {
@@ -44,5 +47,5 @@ function allow(key: string, { max, windowMs }: { max: number; windowMs: number }
 export function marketplaceRateLimit(ip: string): number {
   const now = Date.now();
   if (hits.size > 5_000) hits.clear();
-  return allow(`ip:${ip}`, PER_IP, now) || allow("global", GLOBAL, now);
+  return allow(`ip:${ip}`, PER_IP, now);
 }

@@ -45,3 +45,14 @@ export async function GET(req: NextRequest) {
     return json({ error: "rpc" }, 502);
   }
 }
+
+/**
+ * Every other method: without the setting the route doesn't exist at all (404, as before the marketplace), instead
+ * of Next's automatic OPTIONS 204 or a 405 that would give it away. With the setting: GET only.
+ */
+function other(req: NextRequest) {
+  if (!LISTINGS_ADDRESS || !MARKET_ADDRESS) return new Response("Not found", { status: 404 });
+  const allow = { Allow: "GET, HEAD, OPTIONS", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS" };
+  return req.method === "OPTIONS" ? new Response(null, { status: 204, headers: allow }) : new Response("Method not allowed", { status: 405, headers: allow });
+}
+export { other as OPTIONS, other as POST, other as PUT, other as PATCH, other as DELETE };
