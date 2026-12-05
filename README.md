@@ -190,6 +190,8 @@ On-chain sharing of losses is the pool's job: a receivable the pool funded that 
 
 In the demo, steps 3 and 4 move test USDC directly to the exporter and from the buyer, and the team plays the buyer. Those are mocks 2, 3 and 7 in section 13. How the factoring company's bank payout and the off-chain collection would be reflected on-chain is not built yet (section 13, known limitations).
 
+**Marketplace (built; switched off on the live site):** a `/marketplace` page where licensed factoring companies find receivables that the exporter or the buyer chose to list in `ListingRegistry` (section 3.1). It shows the open listings (waiting for the buyer's confirmation, or confirmed and not yet funded) with face amount, term, discount and implied annual rate, buyer country, sector and status, with filters and sorting, and a fund panel for wallets on the funder allowlist. The exporter or the buyer lists or removes a receivable from its invoice page. The same rows are available as read-only JSON at `GET /api/marketplace` on the web app (no key; query parameters `country`, `sector`, `minAmount`, `maxAmount`, `minTerm`, `maxTerm`, `status`, `sort`, `order`; read from the chain on request, cached for 15 seconds, rate-limited). A listing is a discovery flag only: it restricts no funding and hides nothing, because the chain is public. Country and sector are self-declared and unverified, and the listings on Fuji are team samples (mock 9). Everything marketplace-related in the web app sits behind one setting, `NEXT_PUBLIC_LISTINGS_ADDRESS`: unset, the page and the endpoint answer 404 and the site has no marketplace link, listing controls, mock 9 or sample labels. On https://peshin-xi.vercel.app both answered 404 when checked at 00:46 UTC on 5 Dec 2026.
+
 **What makes it different:**
 
 - **More funders who can price the buyer's risk directly.** The receivable is really a claim on the foreign buyer; allowlisted dollar funders can fund it as such, instead of the exporter carrying it on its own balance sheet at home.
@@ -264,6 +266,11 @@ flowchart LR
     Api -->|team demo seller, buyer and funder wallets| Market
     Market -->|transferFrom between the parties| USDC[("Test USDC, hackathon DEX token")]
     Web -->|event logs for the timeline| Routescan["Routescan log API"]
+    Wallet -->|publish, unpublish| Registry[("ListingRegistry on Fuji")]
+    Web -->|reads listings over the Fuji RPC| Registry
+    Web -->|JSON for funders| MarketApi["/api/marketplace route handler (server, read-only)"]
+    MarketApi -->|reads| Registry
+    MarketApi -->|reads| Market
 ```
 
 There is no oracle and no indexer of our own.
@@ -275,8 +282,9 @@ There is no oracle and no indexer of our own.
 | `InvoiceMarket` (`contracts/src/InvoiceMarket.sol`) | Receivable state machine; moves USDC directly between the parties on `fund` and `repay` and never holds it; funder allowlist; fee | Solidity 0.8.28, Foundry, OpenZeppelin Contracts 5.7.0 |
 | `PeshinPool` (`contracts/src/PeshinPool.sol`) | ERC-4626 vault: allowlisted participating institutions deposit and withdraw USDC for shares; the underwriter funds buyer-confirmed receivables on `InvoiceMarket` from idle cash, within the caps; the pool's value (NAV) is its USDC plus the cost of the receivables it funded that are still `Funded` and not past due date plus grace. Withdrawals are capped at idle cash. To the market it is one more allowlisted funder | Solidity 0.8.28, OpenZeppelin `ERC4626` |
 | `ListingRegistry` (`contracts/src/ListingRegistry.sol`) | Marketplace listings: the seller or the buyer of a `Registered` or `Confirmed` receivable can list it with two self-declared labels (buyer country as two uppercase letters, a sector code from 1 to 9) and either can remove the listing. Holds and moves no funds; `InvoiceMarket` never reads it, so listing restricts no funding, and not listing hides nothing. No owner, no admin function | Solidity 0.8.28 |
-| Web app (`web/`) | English UI: home with the one-wallet path, a "Watch a live run" button and all eight mocks (section 13), exporter (seller) page (`/seller`), buyer page (`/buyer`), funder page (`/funder`), invoice page (`/invoice`), and a pool page (`/pool`: NAV, share price, receivables funded, deposit and withdraw) that exists only when `NEXT_PUBLIC_POOL_ADDRESS` is set. Reads over the Fuji RPC; sends transactions from the user's wallet (exact USDC approval, then simulate, then send) | Next.js 16, React 19, wagmi 3, viem 2, TanStack Query 5, Tailwind CSS 4 |
+| Web app (`web/`) | English UI: home with the one-wallet path, a "Watch a live run" button and all eight mocks (section 13), exporter (seller) page (`/seller`), buyer page (`/buyer`), funder page (`/funder`), invoice page (`/invoice`), a pool page (`/pool`: NAV, share price, receivables funded, deposit and withdraw) that exists only when `NEXT_PUBLIC_POOL_ADDRESS` is set, and a marketplace page (`/marketplace`: open listings, filters, sorting, a fund panel) with list and remove controls on the invoice page, which exist only when `NEXT_PUBLIC_LISTINGS_ADDRESS` is set. Reads over the Fuji RPC; sends transactions from the user's wallet (exact USDC approval, then simulate, then send) | Next.js 16, React 19, wagmi 3, viem 2, TanStack Query 5, Tailwind CSS 4 |
 | Demo route handlers (`web/src/app/api/demo`) | Server-side stand-ins for the foreign buyer and the funder in the one-wallet path: sign `confirm`, `fund` or `repay` with the team's demo wallets. For "Watch a live run", a demo seller wallet also signs `register`, so a visitor with no wallet can watch all the steps | Next.js route handlers, viem |
+| Marketplace data route (`web/src/app/api/marketplace`) | `GET /api/marketplace`: the open listings as JSON, with the page's filters and sorting as query parameters. Read-only and keyless: reads the registry and the market on request, caches for 15 seconds, rate-limits per IP. Answers 404 when `NEXT_PUBLIC_LISTINGS_ADDRESS` is unset | Next.js route handler, viem |
 | Timeline | Finds the transaction of each step of a receivable from its event logs | Routescan's Etherscan-compatible log API |
 | Test USDC | The token the contract moves between the parties (not ours; mock 7 in section 13) | ERC-20 on Fuji, 6 decimals |
 
@@ -404,6 +412,7 @@ Nothing reads a `.env` in the repo root. The root `.env.example` lists every var
 | `DEMO_FACE`, `DEMO_DISCOUNT_BPS` | No | `contracts/.env`. Face amount (base units) and discount (default 300 bps) for `DemoFlow.s.sol` (default face 100 USDC) and `PoolDemoFlow.s.sol` (default face 20 USDC) |
 | `NEXT_PUBLIC_MARKET_ADDRESS` | Yes, for the web app | `web/.env.local`. Market address (section 3.1); empty makes the UI say the contract is not deployed |
 | `NEXT_PUBLIC_POOL_ADDRESS` | No | `web/.env.local`. `PeshinPool` address (section 3.1); unset, the `/pool` page and its link don't exist |
+| `NEXT_PUBLIC_LISTINGS_ADDRESS` | No | `web/.env.local`. `ListingRegistry` address (section 3.1), the one switch for the marketplace; unset, `/marketplace` and `/api/marketplace` answer 404 and the site has no marketplace link, listing controls, mock 9 or sample labels |
 | `NEXT_PUBLIC_MARKET_DEPLOY_BLOCK` | No | `web/.env.local`. Block the market was deployed in (section 3.1); the timeline's log query starts there |
 | `NEXT_PUBLIC_FUJI_RPC_URL` | No | `web/.env.local`. RPC for browser reads; defaults to the public Fuji endpoint |
 | `NEXT_PUBLIC_FUJI_RPC_FALLBACK_URL` | No | `web/.env.local`. Second RPC, used when the first fails; defaults to a second public Fuji endpoint, `none` turns it off |
@@ -431,7 +440,7 @@ Nothing reads a `.env` in the repo root. The root `.env.example` lists every var
 │   ├── INTERFACE.md           contract interface for the frontend
 │   └── RISKS.md               risk notes behind section 8.1
 ├── web/                       Next.js app
-│   ├── src/app/               pages (/, /seller, /buyer, /funder, /invoice, /pool) and api/demo
+│   ├── src/app/               pages (/, /seller, /buyer, /funder, /invoice, /pool, /marketplace), api/demo and api/marketplace
 │   ├── src/components/        UI components
 │   ├── src/hooks/             transaction, receivable, pool and demo hooks
 │   ├── src/lib/               chain config, ABI, receivable math, server-side demo logic
@@ -459,7 +468,7 @@ Nothing reads a `.env` in the repo root. The root `.env.example` lists every var
 | 8. Shared admin key | 🧪 Mocked | In the demo one Fuji test key owns the market and the pool, appointed the pool's underwriter, and is the seller in the team's recorded demo transactions (section 3.2). The seller in the site's "Watch a live run" is a separate test wallet (`DEMO_SELLER_KEY`). So the split between owner and underwriter is a split of roles, not of control. In production these would be separate parties, each behind a multisig |
 | 9. Marketplace listings | 🧪 Mocked | The buyer country and sector on a listing are self-declared by whoever lists it and are not verified by anyone. The open listings, receivables #22 to #27, are samples the team registered (section 3.2); they also appear on the Funder page |
 
-The web app lists mocks 1 to 8 on its home page and repeats each one on the screens where it applies (`web/src/components/Mocks.tsx`); mock 8 is shown on the home page only, and the deployment behind it is recorded in [contracts/DEPLOYMENT.md](contracts/DEPLOYMENT.md). Mock 9 is declared here and in `hackathon.json` whether or not the marketplace page is on, because the sample receivables also appear on the Funder page.
+The web app lists mocks 1 to 8 on its home page and repeats each one on the screens where it applies (`web/src/components/Mocks.tsx`); mock 8 is shown on the home page only, and the deployment behind it is recorded in [contracts/DEPLOYMENT.md](contracts/DEPLOYMENT.md). Mock 9 is declared here and in `hackathon.json` whether or not the marketplace page is on, because the sample receivables also appear on the Funder page; on the site it is shown only when the marketplace is switched on.
 
 **Known limitations:**
 
