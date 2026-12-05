@@ -3,7 +3,7 @@
 ## Report (5 Dec 2026, 07:35 Istanbul)
 
 **Finished and verified locally against live Fuji, with the gaps listed below.** Branch `mcp`, worktree
-`../radyosu-defi-mcp`, three commits on top of `main` at `a3ac535`. Not merged, not pushed, not deployed.
+`../radyosu-defi-mcp`, its commits sit on top of `main` at `a3ac535` (`git log main..mcp`). Not merged, not pushed, not deployed.
 
 **What works:** `/api/mcp` (Streamable HTTP, stateless) with four read-only tools: `list_receivables`,
 `get_receivable`, `pool_summary`, `portfolio_stats`. Every result is `{ data, provenance, caveats }`. The
@@ -197,7 +197,7 @@ The single-country case, `buyer_country: "DE"`: #22 only, 20 USDC, 29 days, 66 b
 
 ## 8. To merge it (Emir's call)
 
-1. Review the three commits on `mcp`: `git log main..mcp`, then merge into `main` (or cherry-pick).
+1. Review the commits on `mcp` (`git log main..mcp`), then merge into `main` (or cherry-pick).
 2. Set `MCP_ENABLED=1` on Vercel (server variable) **and** keep the marketplace switch on; redeploy.
 3. Point a client at `https://<deployment>/api/mcp` (§2).
 
