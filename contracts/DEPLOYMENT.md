@@ -409,7 +409,8 @@ Full hashes:
 
 ### Checked on-chain afterwards (read directly, not from the script log)
 
-- `market()` on the registry returns `0x2526ce29A3f98373b2ee121aE1A899c9F140D8c4`; the market's `nextId` is 28.
+- `market()` on the registry returns `0x2526ce29A3f98373b2ee121aE1A899c9F140D8c4`; the market's `nextId` was 28 at block 62116095, right after
+  seeding (later receivables have been registered on the market since, starting with #28).
 - `getReceivable(22…27)`: each has seller `0x13C9…C629`, buyer `0xa2A3…b2fE`, investor zero, `fundedAmount` 0,
   status 2 (Confirmed), and the face, discount and due date in the table.
 - `getListing(22…27)`: each returns `listed = true`, the country and sector in the table, `publishedBy` the seller, and

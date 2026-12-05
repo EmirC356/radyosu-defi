@@ -298,7 +298,8 @@ the cost). See RISKS.md → PeshinPool for the two limitations to state in the U
 
 **Deployed on Fuji:** `REGISTRY_ADDRESS = 0x41A909c5beBbDc20C2FAD44a6E6E5A87E0DAa3cE`, deploy block
 **`REGISTRY_DEPLOY_BLOCK = 62116056`** (2026-12-05 00:29:13 UTC; log-scan start). Verified on Routescan and Builder Hub.
-Constructor argument: the live market `0x2526ce29A3f98373b2ee121aE1A899c9F140D8c4`. No owner, no admin functions.
+Constructor argument (named `market_` in the ABI): the live market `0x2526ce29A3f98373b2ee121aE1A899c9F140D8c4`. No owner,
+no admin functions.
 Full record and the six sample listings (ids 22–27): [`DEPLOYMENT.md`](DEPLOYMENT.md) → ListingRegistry.
 **The `marketplace` branch is not merged into main yet.**
 
@@ -307,7 +308,8 @@ Source: `contracts/src/ListingRegistry.sol` · full ABI: [`contracts/abi/Listing
 
 **What it is:** a discovery flag. The seller or the buyer of a receivable can list it with two self-declared,
 unverified labels. It holds and moves no funds, the market never reads it, it does not restrict who can fund
-(any allowlisted funder can fund any confirmed receivable, listed or not), and it hides nothing: every receivable
+(it adds no condition to funding: whether a confirmed receivable can be funded, and by whom, is decided by
+InvoiceMarket alone, listed or not), and it hides nothing: every receivable
 is public on-chain whether or not it is listed.
 
 ## Labels
@@ -332,7 +334,7 @@ dates.** To show open listings, filter on `market.getReceivable(id).status` bein
 **and** `dueDate` in the future: a receivable past its due date can never be confirmed or funded, yet it can stay
 listed and can even be listed. Only Confirmed receivables can be funded. **A Registered listing is not confirmed by
 the buyer:** anyone can register a receivable on the market naming any buyer and list it as its seller, so show
-Registered listings as waiting for the buyer's confirmation. (The web app's `src/lib/listings.ts` does both.)
+Registered listings as waiting for the buyer's confirmation. (The web app on main does both, in `web/src/lib/listings.ts`; that file is not on this branch.)
 
 ## Writes
 
@@ -370,4 +372,6 @@ for ids `1 … market.nextId() − 1`), then filter on status as above.
 ## Deploy script
 
 `script/DeployRegistry.s.sol`: deploys the registry and seeds the six sample listings (register, confirm, publish).
-It was run once; running it again would deploy a second registry and fail on duplicate invoice hashes.
+It was run once. Running it again with the same `PRIVATE_KEY` stops in forge's simulation (the first `register` reverts
+with `DuplicateHash`, because the invoice numbers are fixed), so nothing is sent; with a different key it would deploy
+a second registry and register six more samples.

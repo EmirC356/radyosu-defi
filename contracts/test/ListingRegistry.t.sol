@@ -129,6 +129,8 @@ contract ListingRegistryTest is Test {
     function test_publish_byBuyer_confirmed() public {
         uint256 id = _confirmed();
         vm.warp(vm.getBlockTimestamp() + 1 days);
+        vm.expectEmit(true, true, false, true, address(registry));
+        emit Published(id, buyer, "US", 9);
         vm.prank(buyer);
         registry.publish(id, "US", 9);
         _assertListing(id, "US", 9, buyer, uint64(vm.getBlockTimestamp()));
@@ -144,12 +146,30 @@ contract ListingRegistryTest is Test {
         usdc.approve(address(market), price);
         market.fund(id);
         vm.stopPrank();
-        assertEq(uint8(market.getReceivable(id).status), uint8(InvoiceMarket.Status.Funded));
+        InvoiceMarket.Receivable memory r = market.getReceivable(id);
+        assertEq(uint8(r.status), uint8(InvoiceMarket.Status.Funded));
+        assertEq(r.investor, funder);
         assertEq(usdc.balanceOf(address(registry)), 0);
+        // funding did not touch the listing either
+        _assertListing(id, "GB", 3, seller, uint64(vm.getBlockTimestamp()));
     }
 
     function test_unlistedReceivable_canBeFunded() public {
-        uint256 id = _funded();
+        // listed, then unlisted: the receivable is funded exactly as one that was never listed
+        uint256 id = _confirmed();
+        vm.prank(buyer);
+        registry.publish(id, "FR", 6);
+        vm.prank(seller);
+        registry.unpublish(id);
+        _assertEmpty(id);
+        uint256 before = usdc.balanceOf(seller);
+        (uint256 price,) = market.quote(id);
+        _fund(id);
+        InvoiceMarket.Receivable memory r = market.getReceivable(id);
+        assertEq(uint8(r.status), uint8(InvoiceMarket.Status.Funded));
+        assertEq(r.investor, funder);
+        assertEq(usdc.balanceOf(seller), before + price);
+        assertEq(usdc.balanceOf(address(registry)), 0);
         _assertEmpty(id);
     }
 
@@ -198,6 +218,13 @@ contract ListingRegistryTest is Test {
         vm.prank(buyer);
         vm.expectRevert(abi.encodeWithSelector(ListingRegistry.NotListable.selector, InvoiceMarket.Status.Funded));
         registry.publish(id, "DE", 1);
+        // check order: party before status, status before labels
+        vm.prank(stranger);
+        vm.expectRevert(ListingRegistry.NotSellerOrBuyer.selector);
+        registry.publish(id, "DE", 1);
+        vm.prank(seller);
+        vm.expectRevert(abi.encodeWithSelector(ListingRegistry.NotListable.selector, InvoiceMarket.Status.Funded));
+        registry.publish(id, "de", 0);
     }
 
     function test_publish_revertsWhenRepaid() public {
@@ -264,6 +291,13 @@ contract ListingRegistryTest is Test {
         vm.prank(seller);
         vm.expectRevert(abi.encodeWithSelector(ListingRegistry.InvalidSector.selector, type(uint16).max));
         registry.publish(id, "DE", type(uint16).max);
+        // check order: party before labels, country before sector
+        vm.prank(stranger);
+        vm.expectRevert(ListingRegistry.NotSellerOrBuyer.selector);
+        registry.publish(id, "de", 0);
+        vm.prank(seller);
+        vm.expectRevert(abi.encodeWithSelector(ListingRegistry.InvalidCountry.selector, bytes2("de")));
+        registry.publish(id, "de", 0);
     }
 
     function test_publish_revertsWhenPublishedTwice() public {
@@ -273,6 +307,13 @@ contract ListingRegistryTest is Test {
         vm.prank(seller);
         vm.expectRevert(abi.encodeWithSelector(ListingRegistry.AlreadyListed.selector, id));
         registry.publish(id, "FR", 2);
+        // check order: labels are validated before "already listed"
+        vm.prank(seller);
+        vm.expectRevert(abi.encodeWithSelector(ListingRegistry.InvalidSector.selector, 0));
+        registry.publish(id, "FR", 0);
+        vm.prank(seller);
+        vm.expectRevert(abi.encodeWithSelector(ListingRegistry.InvalidCountry.selector, bytes2("fr")));
+        registry.publish(id, "fr", 2);
         _assertListing(id, "DE", 1, seller, uint64(vm.getBlockTimestamp()));
     }
 
@@ -391,8 +432,15 @@ contract ListingRegistryTest is Test {
 
     function testFuzz_publish_country(bytes2 country) public {
         uint256 id = _register();
-        bool ok = uint8(country[0]) >= 0x41 && uint8(country[0]) <= 0x5A && uint8(country[1]) >= 0x41
-            && uint8(country[1]) <= 0x5A;
+        // oracle written independently of the contract's range check: membership in the alphabet string
+        bytes memory az = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        bool ok0;
+        bool ok1;
+        for (uint256 i; i < 26; ++i) {
+            if (country[0] == az[i]) ok0 = true;
+            if (country[1] == az[i]) ok1 = true;
+        }
+        bool ok = ok0 && ok1;
         vm.prank(seller);
         if (!ok) vm.expectRevert(abi.encodeWithSelector(ListingRegistry.InvalidCountry.selector, country));
         registry.publish(id, country, 4);
@@ -412,7 +460,12 @@ contract ListingRegistryTest is Test {
 
     function testFuzz_publish_sector(uint16 sector) public {
         uint256 id = _register();
-        bool ok = sector >= 1 && sector <= 9;
+        // oracle: the nine sector codes of the spec, listed one by one
+        uint16[9] memory codes = [uint16(1), 2, 3, 4, 5, 6, 7, 8, 9];
+        bool ok;
+        for (uint256 i; i < codes.length; ++i) {
+            if (sector == codes[i]) ok = true;
+        }
         vm.prank(seller);
         if (!ok) vm.expectRevert(abi.encodeWithSelector(ListingRegistry.InvalidSector.selector, sector));
         registry.publish(id, "TR", sector);
