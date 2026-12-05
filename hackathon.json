@@ -34,7 +34,14 @@
   },
   "network": "fuji",
   "l1Bonus": false,
-  "l1": null,
+  "l1": {
+    "name": "Peshin L1",
+    "chainId": 77551,
+    "rpcUrl": "https://location-ranges-mortgages-larry.trycloudflare.com/ext/bc/27K8ZQTcaqdbYUUCA2aAWehm1hB9tBwq3MSUKUhfZWqoZrLChM/rpc",
+    "explorer": "https://peshin-l1.tryethernal.com",
+    "gasToken": "PSH",
+    "whyNotCChain": "Permission at the network level: on Peshin L1 only allowlisted addresses can send transactions (transaction allowlist) and only the admin can deploy contracts (contract-deployer allowlist), so the chain itself decides who may transact; on C-Chain that rule can only live inside our contracts. The gas token is our own (PSH), not AVAX. In the demo the team fills the allowlists by hand, with no KYC (mocks 4 and 10)."
+  },
   "deployments": [
     {
       "name": "InvoiceMarket",
@@ -59,6 +66,30 @@
       "address": "0x41A909c5beBbDc20C2FAD44a6E6E5A87E0DAa3cE",
       "deployTx": "0x855377a0b32778374e8cb30ab6bc08cd22ede88ee116772f4704dbec00845d18",
       "verified": true
+    },
+    {
+      "name": "TestUSDC (Peshin L1)",
+      "role": "Test dollar for the L1 (6 decimals, symbol tUSDC, only the owner mints; mock 10). Peshin L1, block 20; source not in this repository.",
+      "chainId": 77551,
+      "address": "0x2bF18220f7f449684dcC276b436bEd903056Bb14",
+      "deployTx": "0xb91816c5cf8a37c9ecee8644f50c238385c611e5dbbd4134c97fb0c412226f9d",
+      "verified": false
+    },
+    {
+      "name": "InvoiceMarket (Peshin L1)",
+      "role": "The receivable market, on tUSDC. Peshin L1, block 21; same source as on Fuji at commit 2826d19.",
+      "chainId": 77551,
+      "address": "0x57934D1B7901d74710FE1bE6c88d811e54B09CB1",
+      "deployTx": "0x37973bdc1decc0ac2911b3cf6a60c96af85495fef3898d15803b55eb02fd9d79",
+      "verified": false
+    },
+    {
+      "name": "PeshinPool (Peshin L1)",
+      "role": "The pool vault over that market. Peshin L1, block 22; same source as on Fuji at commit 2826d19.",
+      "chainId": 77551,
+      "address": "0x0684774a0230C5f0846Ab1D1C1268c744C50faF3",
+      "deployTx": "0x9547359c8183fede8f373cbf9b9be6d6fe6ebe2c1a57de4db1b35a524e61403d",
+      "verified": false
     }
   ],
   "demoTransactions": [
@@ -246,6 +277,61 @@
       "what": "Seller lists sample receivable #27 in ListingRegistry (buyer country AE, sector 7 steel and metals; self-declared team sample, mock 9)",
       "chainId": 43113,
       "txHash": "0x08a5884c12d01cc6e0a3767fa65fe3d828f85b1c0c06f9d8968adc495c4fbddd"
+    },
+    {
+      "what": "Peshin L1, block 23: Owner allowlists the pool as a funder on the market (setFunderAllowed)",
+      "chainId": 77551,
+      "txHash": "0x691852cef0cdae56489c82877482aec83fcbfc8aa89ed47891ebec6ec2570d3c"
+    },
+    {
+      "what": "Peshin L1, block 24: Owner allowlists the participating institution on the pool (setDepositorAllowed)",
+      "chainId": 77551,
+      "txHash": "0xd933022fd14f9e8640cc131a95f57f24bed3e0a70bbd58033b3d445496ce4c46"
+    },
+    {
+      "what": "Peshin L1, block 25: Owner mints 1,000 tUSDC to the participating institution",
+      "chainId": 77551,
+      "txHash": "0xe9208f834536c8acbf2800b239fe92903ec89d1a21770a7caa9e09e939e0d3a6"
+    },
+    {
+      "what": "Peshin L1, block 26: Owner mints 1,000 tUSDC to the buyer",
+      "chainId": 77551,
+      "txHash": "0x1d729c2f9a9bd1cc2ff0b7e80318167a26c54df404c5b61ad323257b3b8c4cbc"
+    },
+    {
+      "what": "Peshin L1, block 27: Participating institution approves 500 tUSDC to the pool",
+      "chainId": 77551,
+      "txHash": "0x411cc8cb73ab5bc39f21b3ee5f655ffcfb526bf960b754a15aa19c64306be3af"
+    },
+    {
+      "what": "Peshin L1, block 28: Participating institution deposits 500 tUSDC into the pool",
+      "chainId": 77551,
+      "txHash": "0xba197f9b2fe518a5de5b952542ba160fc37cf665addd85ee802cc1cdd05f5d58"
+    },
+    {
+      "what": "Peshin L1, block 29: Seller registers receivable #1 (face 20 tUSDC, 300 bps discount, due in one day)",
+      "chainId": 77551,
+      "txHash": "0xd93b657e685acaaa1334ea715dc8c462e903192a8e6fb8cfe91a7e764c6f3b9b"
+    },
+    {
+      "what": "Peshin L1, block 30: Buyer confirms receivable #1",
+      "chainId": 77551,
+      "txHash": "0xcebe5755d23cfbd74a2fba7056b83d103400382fd8250a668ed3e1cb564c39ff"
+    },
+    {
+      "what": "Peshin L1, block 31: Underwriter funds receivable #1 from the pool (fundInvoice): 19.40 tUSDC to the seller",
+      "chainId": 77551,
+      "txHash": "0xc93a266e183abfdfac61e839b42b7b75f6c6ac1395f8df63398d7273fe016805"
+    },
+    {
+      "what": "Peshin L1, block 32: Buyer approves 20 tUSDC to the market",
+      "chainId": 77551,
+      "txHash": "0xae36a0f1e9a3ae557b9ddf538940c9950356404c7dc74c48a33f8188ddd3ab80"
+    },
+    {
+      "what": "Peshin L1, block 33: Buyer repays receivable #1: 19.94 tUSDC to the pool, 0.06 tUSDC fee",
+      "chainId": 77551,
+      "txHash": "0x3f318ea9002ad70b4119b5343a615b547bfb81044e4841925530f13ea354bdba"
     }
   ],
   "mocked": [
@@ -257,7 +343,8 @@
     "6. Grace period: the 10-minute (600 s) grace period after the due date is a demo value; in reality it would be days.",
     "7. USDC: the hackathon's Fuji test USDC, not Circle's.",
     "8. Shared admin key: in the demo one Fuji test key owns the market and the pool, appointed the pool's underwriter, and is the seller in the team's recorded demo transactions; the seller in the site's live run is a separate test wallet (DEMO_SELLER_KEY). In production these would be separate parties behind multisigs.",
-    "9. Marketplace listings: country and sector are self-declared by whoever lists and are not verified; listings #22 to #27 are team samples. They also appear on the Funder page."
+    "9. Marketplace listings: country and sector are self-declared by whoever lists and are not verified; listings #22 to #27 are team samples. They also appear on the Funder page.",
+    "10. Peshin L1: the dollar on Peshin L1 is a 6-decimal test token we deployed (tUSDC), not Circle's USDC; team test keys play every role there; its only validator is a team laptop behind a temporary Cloudflare tunnel; and the site runs on Fuji C-Chain, not on the L1."
   ],
   "aiTools": "Claude Code: wrote the InvoiceMarket, PeshinPool and ListingRegistry contracts, their Foundry tests and the Next.js web app under Emir Ceylan's direction, and filled in README.md and hackathon.json from the repo's files and on-chain records."
 }

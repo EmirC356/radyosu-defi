@@ -20,7 +20,7 @@
 | **Live demo** | [peshin-xi.vercel.app](https://peshin-xi.vercel.app) |
 | **Demo video** | PENDING-HUMAN: demo video link |
 | **Pitch deck** | PENDING-HUMAN: pitch deck link |
-| **Network** | Avalanche Fuji (43113) |
+| **Network** | Avalanche Fuji (43113); the same market and pool also run on Peshin L1, chain ID 77551 (section 3.3) |
 | **L1 bonus claimed** | No |
 | **Tech stack** | Solidity 0.8.28, Foundry, OpenZeppelin Contracts 5.7.0, Next.js 16, React 19, wagmi 3, viem 2, TanStack Query 5, Tailwind CSS 4 |
 | **Team** | Emir Ceylan, Ada Sarabil, Naz Zağlı ([Team](#14-team)) |
@@ -42,16 +42,17 @@ list them if you used them.
 
 **What Avalanche does in this product:** We use no price oracle, because no price is involved: every amount is fixed in USDC when the receivable is registered. The `InvoiceMarket` and `PeshinPool` contracts run on Avalanche's C-Chain (the Fuji testnet today): every register, confirm, fund and repay, and every pool deposit and withdrawal, is a C-Chain transaction, and the contracts enforce the funding rules, repayment, default and the pool's caps there. The code is portable; the deployment target is not. The contracts would run on any EVM chain, and we say so; we chose Avalanche for where they are meant to run:
 
-- **The main goal: a permissioned Avalanche L1 for the licensed parties** (factoring companies and allowlisted funders). We have not built it and we don't claim the L1 bonus.
+- **The main goal: a permissioned Avalanche L1 for the licensed parties** (factoring companies and allowlisted funders). Two layers of permission: the chain decides who may send transactions and deploy contracts, and the contract decides who may fund. We run one: Peshin L1, an Avalanche L1 on Fuji with the same `InvoiceMarket` and `PeshinPool`, where the node refused an address that is not on the allowlist (section 3.3). It has a single validator on a team laptop, and the product judges try runs on Fuji C-Chain. We have not claimed the L1 bonus.
 - **Stablecoin liquidity on C-Chain**, where the dollar capital for funding would come from.
 
 **Measured on Fuji, as evidence rather than as the reason:** speed is not why we chose Avalanche, since a 90-day receivable is no better off funded in 2 seconds than in 20 minutes. During the pool demo on Fuji (testnet, section 3.2), 13 transactions took a median of 2.10 s from sending to receipt (1.63 s at the fastest, 2.63 s at the slowest), sent through a free public RPC, so the time includes the round trips to that RPC. The two pool fundings reached the exporter's wallet 2.55 s and 2.10 s after the underwriter sent them. Testnet fees say nothing about mainnet cost: Fuji's base fee was 10 wei per gas during all our runs, and our transactions paid between 160 wei and 0.17 gwei per gas depending on the tip the sending tool offered. Our timings are to the receipt; we did not measure finality separately. The Avalanche docs give Snowman consensus, which the C-Chain uses, about 1 second of acceptance latency, after which a decision is final and irreversible ([Snowman Consensus](https://build.avax.network/docs/primary-network/avalanche-consensus), read on 4 Dec 2026).
 
-**What you would lose on another EVM chain:** The contract code would move unchanged; the deployment target would not. We would lose the path to a permissioned Avalanche L1 for licensed parties, which is the main reason we chose Avalanche but is not built yet, and C-Chain's stablecoin liquidity.
+**What you would lose on another EVM chain:** Not the code: the same contract source runs on Fuji C-Chain and on Peshin L1, and it would run on any EVM chain. We would lose permission at the chain level: on a shared chain we can only put the gate inside our contracts, and cannot decide who may transact on the network at all. We would also lose our own gas token (on Peshin L1 it is PSH, so the parties don't need AVAX) and C-Chain's stablecoin liquidity.
 
 | Partner | Product | What it does in your project | How central is it? |
 |---|---|---|---|
 | Avalanche | Fuji C-Chain (testnet) | Runs the `InvoiceMarket`, `PeshinPool` and `ListingRegistry` contracts. Every register, confirm, fund and repay, and every pool deposit, funding and withdrawal, is a Fuji transaction, and the web app reads receivable and pool state from Fuji | Core (the project does not work without it) |
+| Avalanche | Avalanche L1 (Subnet-EVM on Fuji, transaction and contract-deployer allowlist precompiles) | Peshin L1 runs the same `InvoiceMarket` and `PeshinPool` with a test dollar: only allowlisted addresses can send transactions and only the admin can deploy contracts. One full funding cycle ran on it (section 3.3) | Supporting (the product judges try runs on Fuji C-Chain) |
 | Avalanche | Builder Hub contract verifier | The source of all three contracts is verified through it (and on Routescan) | Minor |
 
 **Bonus tasks attempted:** None.
@@ -125,15 +126,51 @@ The last six transactions are one full lifecycle of receivable #1 with a single 
 
 <!-- Only if you claim the L1 bonus. Otherwise write "N/A: we run on C-Chain." -->
 
-N/A: we run on C-Chain (the Fuji testnet).
+**Peshin L1 runs, but we have not claimed the L1 bonus** (section 1). The product judges try (the site, and the contracts and transactions in sections 3.1 and 3.2) runs on Fuji C-Chain; the site does not use the L1.
+
+Our Fuji subnet `25MmNYuRrajgj7W6azUnNVwRugwiZXu3Gijkj57YzCogVjLong` was converted to an Avalanche L1 on 5 Dec 2026; its validator became active at 09:22 UTC (12:22 Istanbul), per the P-Chain. It runs Subnet-EVM with chain ID 77551 and its own gas token, PSH. The transaction allowlist and the contract-deployer allowlist are on from genesis: only allowlisted addresses can send a transaction, and only the admin can deploy a contract. We deployed `InvoiceMarket` and `PeshinPool` (same source at commit `2826d19`) and a 6-decimal test dollar, `TestUSDC` (mock 10), and ran one full funding cycle. A new address that is not on the allowlist was refused by the node ("cannot issue transaction from non-allow listed address"). A refused transaction never reaches a block, so there is nothing to link; the transaction allowlist still gives that address no role (`readAllowList` returns 0).
 
 | | |
 |---|---|
-| **Name / chain ID** | N/A |
-| **RPC URL** | N/A |
-| **Explorer** | N/A |
-| **Gas token, validators, allowlists** | N/A |
-| **Why not C-Chain** | N/A |
+| **Name / chain ID** | Peshin L1, chain ID 77551. Subnet `25MmNYuRrajgj7W6azUnNVwRugwiZXu3Gijkj57YzCogVjLong`, blockchain `27K8ZQTcaqdbYUUCA2aAWehm1hB9tBwq3MSUKUhfZWqoZrLChM` (P-Chain label "Slim Path ChainPeshin"), L1 conversion tx `28j7VKQzZaatdkmnGKciXbey2Eci6LcytjgJT5WLmEFLmSTEQY` |
+| **RPC URL** | https://location-ranges-mortgages-larry.trycloudflare.com/ext/bc/27K8ZQTcaqdbYUUCA2aAWehm1hB9tBwq3MSUKUhfZWqoZrLChM/rpc (a temporary Cloudflare tunnel to the validator; the address changes if the tunnel restarts) |
+| **Explorer** | [peshin-l1.tryethernal.com](https://peshin-l1.tryethernal.com) (Ethernal; indexes from block 19) |
+| **Gas token, validators, allowlists** | Gas token PSH. One validator, `NodeID-74WZz6TYnrg5wZzQLRKd5S7UJBRCDwY5D` (AvalancheGo 1.15.3 with Subnet-EVM, in WSL on a team laptop). Transaction allowlist and contract-deployer allowlist on from genesis; the admin is the team's L1 owner key, and the demo buyer, participating institution and underwriter are enabled to send transactions |
+| **Why not C-Chain** | Permission at the network level: on Peshin L1 only allowlisted addresses can send transactions and only the admin can deploy contracts, so the chain itself decides who may transact; on C-Chain that rule can only live inside our contracts. The gas token is our own (PSH), not AVAX. In the demo the team fills the allowlists by hand, with no KYC (mocks 4 and 10) |
+
+**Contracts on Peshin L1** (deployed 5 Dec 2026, 09:44 UTC, blocks 20–22, by the team's L1 owner key). Same settings as on Fuji, read back on-chain: fee 1000 bps of the funder's yield, grace period 600 s.
+
+| Contract | Purpose | Address | Deploy tx | Verified |
+|---|---|---|---|---|
+| `TestUSDC` | Test dollar for the L1 (6 decimals, symbol tUSDC, only the owner mints; mock 10) | [`0x2bF18220f7f449684dcC276b436bEd903056Bb14`](https://peshin-l1.tryethernal.com/address/0x2bF18220f7f449684dcC276b436bEd903056Bb14) | [`0xb91816c5…`](https://peshin-l1.tryethernal.com/tx/0xb91816c5cf8a37c9ecee8644f50c238385c611e5dbbd4134c97fb0c412226f9d) (block 20) | No |
+| `InvoiceMarket` | The receivable market, on tUSDC | [`0x57934D1B7901d74710FE1bE6c88d811e54B09CB1`](https://peshin-l1.tryethernal.com/address/0x57934D1B7901d74710FE1bE6c88d811e54B09CB1) | [`0x37973bdc…`](https://peshin-l1.tryethernal.com/tx/0x37973bdc1decc0ac2911b3cf6a60c96af85495fef3898d15803b55eb02fd9d79) (block 21) | No |
+| `PeshinPool` | The pool vault over that market | [`0x0684774a0230C5f0846Ab1D1C1268c744C50faF3`](https://peshin-l1.tryethernal.com/address/0x0684774a0230C5f0846Ab1D1C1268c744C50faF3) | [`0x9547359c…`](https://peshin-l1.tryethernal.com/tx/0x9547359c8183fede8f373cbf9b9be6d6fe6ebe2c1a57de4db1b35a524e61403d) (block 22) | No |
+
+None of the three is source-verified on the explorer. We checked `InvoiceMarket` and `PeshinPool` another way: their deployed bytecode is identical to the verified Fuji contracts (section 3.1) once the token and market addresses set in the constructor are masked, and their source files are unchanged from the pool's commit `676547b` through `2826d19`. `TestUSDC` is a plain OpenZeppelin ERC-20 with an owner-only `mint`.
+
+**The demo run on Peshin L1** (blocks 20–33, 5 Dec 2026, 09:44:42–09:45:08 UTC; every transaction succeeded). The pool's value went from 500 to 500.54 tUSDC (read on-chain at blocks 28 and 33): the pool paid 19.40 for a 20 tUSDC receivable and got back 20 minus the 0.06 fee.
+
+| Block | Step | Transaction |
+|---|---|---|
+| 23 | Owner allowlists the pool as a funder on the market (`setFunderAllowed`) | [`0x691852ce…`](https://peshin-l1.tryethernal.com/tx/0x691852cef0cdae56489c82877482aec83fcbfc8aa89ed47891ebec6ec2570d3c) |
+| 24 | Owner allowlists the participating institution on the pool (`setDepositorAllowed`) | [`0xd933022f…`](https://peshin-l1.tryethernal.com/tx/0xd933022fd14f9e8640cc131a95f57f24bed3e0a70bbd58033b3d445496ce4c46) |
+| 25 | Owner mints 1,000 tUSDC to the participating institution | [`0xe9208f83…`](https://peshin-l1.tryethernal.com/tx/0xe9208f834536c8acbf2800b239fe92903ec89d1a21770a7caa9e09e939e0d3a6) |
+| 26 | Owner mints 1,000 tUSDC to the buyer | [`0x1d729c2f…`](https://peshin-l1.tryethernal.com/tx/0x1d729c2f9a9bd1cc2ff0b7e80318167a26c54df404c5b61ad323257b3b8c4cbc) |
+| 27 | Participating institution approves 500 tUSDC to the pool | [`0x411cc8cb…`](https://peshin-l1.tryethernal.com/tx/0x411cc8cb73ab5bc39f21b3ee5f655ffcfb526bf960b754a15aa19c64306be3af) |
+| 28 | Participating institution deposits 500 tUSDC into the pool | [`0xba197f9b…`](https://peshin-l1.tryethernal.com/tx/0xba197f9b2fe518a5de5b952542ba160fc37cf665addd85ee802cc1cdd05f5d58) |
+| 29 | Seller registers receivable #1 (face 20 tUSDC, 300 bps discount, due in one day) | [`0xd93b657e…`](https://peshin-l1.tryethernal.com/tx/0xd93b657e685acaaa1334ea715dc8c462e903192a8e6fb8cfe91a7e764c6f3b9b) |
+| 30 | Buyer confirms receivable #1 | [`0xcebe5755…`](https://peshin-l1.tryethernal.com/tx/0xcebe5755d23cfbd74a2fba7056b83d103400382fd8250a668ed3e1cb564c39ff) |
+| 31 | Underwriter funds receivable #1 from the pool (`fundInvoice`): 19.40 tUSDC to the seller | [`0xc93a266e…`](https://peshin-l1.tryethernal.com/tx/0xc93a266e183abfdfac61e839b42b7b75f6c6ac1395f8df63398d7273fe016805) |
+| 32 | Buyer approves 20 tUSDC to the market | [`0xae36a0f1…`](https://peshin-l1.tryethernal.com/tx/0xae36a0f1e9a3ae557b9ddf538940c9950356404c7dc74c48a33f8188ddd3ab80) |
+| 33 | Buyer repays receivable #1: 19.94 tUSDC to the pool, 0.06 tUSDC fee | [`0x3f318ea9…`](https://peshin-l1.tryethernal.com/tx/0x3f318ea9002ad70b4119b5343a615b547bfb81044e4841925530f13ea354bdba) |
+
+**Limits:**
+
+- **One validator, on a team laptop.** If the laptop sleeps, shuts down or loses its connection, the L1 stops and its RPC stops answering; it has to stay on through judging. In production the licensed parties would run the validators. The validator set is not managed through the validator manager contract (`initializeValidatorSet` was not run).
+- **The RPC is a temporary Cloudflare tunnel** to that laptop. If the tunnel restarts, the address changes, and this section and `hackathon.json` must be updated.
+- **Not verified on the explorer** (above), and the explorer starts at block 19, so an earlier test run (blocks 1–14) and the PSH transfer to the refused address (block 15) are visible over RPC only.
+- **Not all of it is in this repository.** The L1's genesis file, the `TestUSDC` source and the deploy-and-demo script are in the team's working files, not here; `InvoiceMarket` and `PeshinPool` are this repository's source.
+- **The dollar is a test token, and team keys play every role** (owner, seller, buyer, participating institution, underwriter; mock 10). No bridge: moving USDC from C-Chain to the L1 with Avalanche's Interchain Token Transfer (ICTT) is a next step, not built.
 
 ## 4. Built at the event
 
@@ -299,7 +336,7 @@ There is no oracle and no indexer of our own.
 | `InvoiceMarket` (`contracts/src/InvoiceMarket.sol`) | Receivable state machine; moves USDC directly between the parties on `fund` and `repay` and never holds it; funder allowlist; fee | Solidity 0.8.28, Foundry, OpenZeppelin Contracts 5.7.0 |
 | `PeshinPool` (`contracts/src/PeshinPool.sol`) | ERC-4626 vault: allowlisted participating institutions deposit and withdraw USDC for shares; the underwriter funds buyer-confirmed receivables on `InvoiceMarket` from idle cash, within the caps; the pool's value (NAV) is its USDC plus the cost of the receivables it funded that are still `Funded` and not past due date plus grace. Withdrawals are capped at idle cash. To the market it is one more allowlisted funder | Solidity 0.8.28, OpenZeppelin `ERC4626` |
 | `ListingRegistry` (`contracts/src/ListingRegistry.sol`) | Marketplace listings: the seller or the buyer of a `Registered` or `Confirmed` receivable can list it with two self-declared labels (buyer country as two uppercase letters, a sector code from 1 to 9) and either can remove the listing. Holds and moves no funds; `InvoiceMarket` never reads it, so listing restricts no funding, and not listing hides nothing. No owner, no admin function | Solidity 0.8.28 |
-| Web app (`web/`) | English UI: home with the one-wallet path, a "Watch a live run" button and all nine mocks (section 13), exporter (seller) page (`/seller`), buyer page (`/buyer`), funder page (`/funder`), invoice page (`/invoice`), a pool page (`/pool`: NAV, share price, receivables funded, deposit and withdraw) that exists only when `NEXT_PUBLIC_POOL_ADDRESS` is set, and a marketplace page (`/marketplace`: open listings, filters, sorting, a fund panel) with list and remove controls on the invoice page, which exist only when `NEXT_PUBLIC_LISTINGS_ADDRESS` is set. Reads over the Fuji RPC; sends transactions from the user's wallet (exact USDC approval, then simulate, then send) | Next.js 16, React 19, wagmi 3, viem 2, TanStack Query 5, Tailwind CSS 4 |
+| Web app (`web/`) | English UI: home with the one-wallet path, a "Watch a live run" button and mocks 1 to 9 (section 13), exporter (seller) page (`/seller`), buyer page (`/buyer`), funder page (`/funder`), invoice page (`/invoice`), a pool page (`/pool`: NAV, share price, receivables funded, deposit and withdraw) that exists only when `NEXT_PUBLIC_POOL_ADDRESS` is set, and a marketplace page (`/marketplace`: open listings, filters, sorting, a fund panel) with list and remove controls on the invoice page, which exist only when `NEXT_PUBLIC_LISTINGS_ADDRESS` is set. Reads over the Fuji RPC; sends transactions from the user's wallet (exact USDC approval, then simulate, then send) | Next.js 16, React 19, wagmi 3, viem 2, TanStack Query 5, Tailwind CSS 4 |
 | Demo route handlers (`web/src/app/api/demo`) | Server-side stand-ins for the foreign buyer and the funder in the one-wallet path: sign `confirm`, `fund` or `repay` with the team's demo wallets. For "Watch a live run", a demo seller wallet also signs `register`, so a visitor with no wallet can watch all the steps | Next.js route handlers, viem |
 | Marketplace data route (`web/src/app/api/marketplace`) | `GET /api/marketplace`: the open listings as JSON, with the page's filters and sorting as query parameters. Read-only and keyless: reads the registry and the market on request, caches for 15 seconds, rate-limits per IP. Answers 404 when `NEXT_PUBLIC_LISTINGS_ADDRESS` is unset | Next.js route handler, viem |
 | MCP data route (`web/src/app/api/mcp`) | `/api/mcp`: a read-only Model Context Protocol endpoint (Streamable HTTP, stateless) with four tools, `list_receivables`, `get_receivable`, `pool_summary` and `portfolio_stats`, over the same public data as `/api/marketplace` and `/pool`. Uses the marketplace's reader and its 15-second cache, pinned to one block per answer; every result carries provenance (block, contracts, receivable ids, transaction hashes) and caveats. No transactions, no wallet, no keys, no model calls; no login and no per-institution access. Rate-limited to 60 requests a minute per IP. Answers 404 unless `NEXT_PUBLIC_LISTINGS_ADDRESS` is set and `MCP_ENABLED=1` ([web/MCP.md](web/MCP.md)) | Next.js route handler, mcp-handler 2, `@modelcontextprotocol/server` 2, zod 4, viem |
@@ -374,7 +411,7 @@ No other function moves funds: `register`, `confirm` and `markDefaulted` move no
 | Backend / indexing | No backend of our own beyond Next.js route handlers (`/api/demo`, `/api/marketplace`, `/api/mcp`); Routescan's Etherscan-compatible log API for event history | The route handlers keep the demo wallets' keys on the server. The log API finds each step's transaction for the timeline, because the public Fuji RPC limits `eth_getLogs` to 100 blocks (`web/src/lib/config.ts`) |
 | Oracles / data | None | No price is involved: every amount is fixed in USDC when the receivable is registered, so there is nothing to price and no oracle to manipulate or go stale (`contracts/RISKS.md`) |
 | AI / ML | None in the product. A read-only MCP endpoint lets a funder's own tool query the same public data. | The product makes no model calls. The MCP endpoint (section 6) only serves public data: it sends no transactions, has no private data and no per-institution access. AI was used to build it (section 4) |
-| Blockchain | Avalanche C-Chain, Fuji testnet (chain 43113); the hackathon's Fuji test USDC; all three contracts' source verified on Routescan and Avalanche Builder Hub | C-Chain is EVM-compatible, so standard Solidity tooling and wallets work unchanged. Why Avalanche rather than another EVM chain: section 2 |
+| Blockchain | Avalanche C-Chain, Fuji testnet (chain 43113); the hackathon's Fuji test USDC; all three contracts' source verified on Routescan and Avalanche Builder Hub. Also Peshin L1 (Subnet-EVM, chain 77551), running the same market and pool (section 3.3) | C-Chain is EVM-compatible, so standard Solidity tooling and wallets work unchanged. Why Avalanche rather than another EVM chain: section 2 |
 
 ## 10. AI and agents
 
@@ -486,8 +523,9 @@ Nothing reads a `.env` in the repo root. The root `.env.example` lists every var
 | 7. USDC | 🧪 Mocked | The USDC is the hackathon's Fuji test USDC (`0x4B0a…562a`), not Circle's |
 | 8. Shared admin key | 🧪 Mocked | In the demo one Fuji test key owns the market and the pool, appointed the pool's underwriter, and is the seller in the team's recorded demo transactions (section 3.2). The seller in the site's "Watch a live run" is a separate test wallet (`DEMO_SELLER_KEY`). So the split between owner and underwriter is a split of roles, not of control. In production these would be separate parties, each behind a multisig |
 | 9. Marketplace listings | 🧪 Mocked | Country and sector are self-declared by whoever lists and are not verified; listings #22 to #27 are team samples (section 3.2). They also appear on the Funder page |
+| 10. Peshin L1 | 🧪 Mocked | The dollar on Peshin L1 is a 6-decimal test token we deployed (tUSDC), not Circle's USDC; team test keys play every role there; its only validator is a team laptop behind a temporary Cloudflare tunnel; and the site runs on Fuji C-Chain, not on the L1 (section 3.3) |
 
-The web app lists all nine mocks on its home page and repeats each one on the screens where it applies (`web/src/components/Mocks.tsx`); mock 8 is shown on the home page only, and the deployment behind it is recorded in [contracts/DEPLOYMENT.md](contracts/DEPLOYMENT.md). Mock 9 follows the marketplace setting (`NEXT_PUBLIC_LISTINGS_ADDRESS`) on the site; it stays declared here and in `hackathon.json` either way, because the sample receivables also appear on the Funder page.
+Mock 10 is about Peshin L1, which the site does not use, so it is declared here and in `hackathon.json`. The web app lists mocks 1 to 9 on its home page and repeats each one on the screens where it applies (`web/src/components/Mocks.tsx`); mock 8 is shown on the home page only, and the deployment behind it is recorded in [contracts/DEPLOYMENT.md](contracts/DEPLOYMENT.md). Mock 9 follows the marketplace setting (`NEXT_PUBLIC_LISTINGS_ADDRESS`) on the site; it stays declared here and in `hackathon.json` either way, because the sample receivables also appear on the Funder page.
 
 **Known limitations:**
 
