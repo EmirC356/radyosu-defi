@@ -12,7 +12,9 @@ const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono"
 
 export const metadata: Metadata = {
   title: t.app.name,
-  description: t.app.tagline,
+  description: t.app.shareDescription,
+  openGraph: { title: t.app.shareTitle, description: t.app.shareDescription, siteName: t.app.name, type: "website" },
+  twitter: { card: "summary", title: t.app.shareTitle, description: t.app.shareDescription },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -26,6 +28,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <footer className="border-t border-line">
             <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-6 px-5 py-8 text-[15px] text-muted sm:px-8">
               <span>{t.app.testnet}</span>
+              <a className="link" href={t.app.repoUrl} target="_blank" rel="noreferrer">
+                {t.app.repo} ↗
+              </a>
             </div>
           </footer>
           <TxToast />
