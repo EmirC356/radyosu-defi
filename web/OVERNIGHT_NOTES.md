@@ -147,6 +147,12 @@ Naz items not on that table:
   - changing or clearing a filter drops the selection, so a hidden row doesn't come back selected;
   - plainer notes: "Click a row to see whether you can fund it."; the stale note no longer promises a 15 s retry
     (browsers pause it in background tabs).
+- `3c54654`: review pass 16 fixes:
+  - pass 14's "a filter change drops the selection" also fired on Sort, Order and every keystroke, which could
+    close the fund panel during a pending Fund. Now the pick is dropped **only when its row is filtered out**.
+    Tested: sort, order and typing keep it; hiding the row drops it; clearing the filters doesn't bring it back;
+  - the row button's accessible name now includes the amount and the sample tag;
+  - "can't be listed" now names the past-due case; the lead says listing happens from the invoice page.
 
 ## 4. What was verified, and how
 
@@ -351,6 +357,8 @@ and lint with the switch **on** and with it **off**; then rerun every browser ch
 | 12 | a ninth, in parallel with 11 on the same code (UI and text) | the table rate vs the fund card's net rate unexplained; a status line before the listing loaded (both low) | `832dd3b` |
 | 13 | a tenth (logic and API) | **nothing real** (one cosmetic point: a blank-space amount is read as 0, a blank sector is a 400; no wrong rows) | |
 | 14 | an eleventh, in parallel with 13 (UI and text) | only the amount text picked a row (medium); a filtered-out selection came back; the stale note's retry claim | `3fab31a` |
+| 15 | a twelfth (logic and API) | **nothing real** | |
+| 16 | a thirteenth, in parallel with 15 (UI and text) | my pass 14 fix closed the fund panel on any filter, sort or keystroke (medium); the screen-reader name, the past-due reason and the lead (low) | `3c54654` |
 
 ---
 
