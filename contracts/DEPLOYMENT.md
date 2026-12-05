@@ -215,7 +215,7 @@ Verification commands: as for the market above, with `src/PeshinPool.sol:PeshinP
 **Underwriter key exposure.** `POOL_UNDERWRITER_KEY` in `contracts/.env` had a space after `=`. When the file was
 loaded with the shell's `source`, the shell tried to run the value as a command and printed it in its error message,
 in a local working session on 2026-12-04 (about 00:06 UTC). It was not committed. It is a Fuji-only key holding about
-0.05 test AVAX, and its only power was `fundInvoice` within the caps. **It was retired the same morning** with one
+0.05 test AVAX, and its only power was `fundInvoice`, which the caps do not bound (RISKS.md, Concentration row). **It was retired the same morning** with one
 owner transaction (below); since then it has no role in the pool, and its line in `contracts/.env` is deleted.
 
 ### Underwriter rotation (2026-12-04)
