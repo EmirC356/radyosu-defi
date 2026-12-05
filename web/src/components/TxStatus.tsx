@@ -134,7 +134,8 @@ export function TxStatus({ state, onReset, label }: { state: TxState; onReset?: 
       )}
 
       {onReset && ["rejected", "reverted", "would-revert", "insufficient", "error", "confirmed"].includes(phase) && (
-        <Button variant="secondary" size="sm" onClick={onReset}>
+        // type="button": inside a form (register, list) a default button would submit it and start the transaction again.
+        <Button type="button" variant="secondary" size="sm" onClick={onReset}>
           {phase === "confirmed" ? t.tx.dismiss : t.tx.retry}
         </Button>
       )}
