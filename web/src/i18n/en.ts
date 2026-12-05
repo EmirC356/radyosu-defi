@@ -181,6 +181,9 @@ export const en = {
       "low-usdc": "The demo wallet is out of test USDC. Tell the team; you can also do this step with your own accounts.",
       "would-revert": "The contract would reject this step, so nothing was sent.",
       "approve-failed": "The demo wallet's USDC approval failed.",
+      "pool-not-depositor": "The demo participating institution is not on the pool's allowlist. The team has to add it.",
+      "pool-demo-full": "The demo deposits have reached their limit (a web-server rule). Withdraw first, then deposit again.",
+      "pool-nothing-to-withdraw": "There is no demo deposit to withdraw. Deposit first; the recorded 500 USDC position is never withdrawn.",
       busy: "The demo wallet is busy with another visitor's transaction. Try again in a few seconds.",
       rpc: "Could not reach the network or send the demo transaction. Try again.",
     } as Record<string, string>,
@@ -582,6 +585,19 @@ export const en = {
     limits:
       "Two limits of this pool contract: NAV does not accrue yield over time (it moves at repayment, and drops by the cost at due date plus grace if unpaid), and withdrawals are capped at idle cash.",
     connect: "Connect a wallet to deposit or withdraw.",
+    /** Try the pool without being on its allowlist: a team wallet acts, as real transactions. */
+    demo: {
+      title: "Try it as the demo participating institution",
+      lead: (step: string) =>
+        `No allowlisted wallet needed. A team test wallet that is on the pool's allowlist deposits ${step} into the pool, or takes its demo deposits back out. Each click is a real transaction on Fuji; watch the pool value, idle cash and shares above change.`,
+      deposit: (step: string) => `Deposit ${step} as the demo institution`,
+      withdraw: (step: string) => `Withdraw ${step} of the demo deposits`,
+      outstanding: (v: string) => `Demo deposits in the pool now: ${v}.`,
+      limits: (step: string) =>
+        `Web-server limits, not contract rules: ${step} per click, at most 50 USDC of demo deposits at a time, and only the demo deposits can be withdrawn (the recorded 500 USDC position stays). Funding invoices from the pool stays with the underwriter.`,
+      wallet: "Demo participating institution",
+      unavailable: "The pool demo is not available on this server right now.",
+    },
   },
 
   receivable: {

@@ -1,5 +1,15 @@
 import type { NextRequest } from "next/server";
-import { DEMO_STEPS, DemoError, rateLimit, runDemoStep, runLiveRegister, type DemoStep } from "@/lib/server/demo";
+import {
+  DEMO_STEPS,
+  DemoError,
+  POOL_DEMO_STEPS,
+  rateLimit,
+  runDemoStep,
+  runLiveRegister,
+  runPoolDemoStep,
+  type DemoStep,
+  type PoolDemoStep,
+} from "@/lib/server/demo";
 
 export const maxDuration = 60;
 
@@ -32,6 +42,8 @@ function sameOrigin(req: NextRequest) {
  * POST /api/demo/{confirm|fund|repay} with body {"id": "<receivable id>"}: one simulated step,
  * signed by the team's demo buyer or funder wallet. Responds with the real transaction hash.
  * POST /api/demo/register (no body): the live run's first step, signed by the demo seller wallet.
+ * POST /api/demo/pool-deposit or /api/demo/pool-withdraw (no body): the demo participating institution puts a
+ * small fixed amount into PeshinPool or takes its demo deposits back out (see runPoolDemoStep).
  */
 export async function POST(req: NextRequest, ctx: RouteContext<"/api/demo/[step]">) {
   const { step } = await ctx.params;
@@ -42,6 +54,11 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/demo/[step]
     if (step === "register") {
       rateLimit(clientIp(req));
       return json({ ok: true, step, ...(await runLiveRegister()) });
+    }
+    // Pool: the demo participating institution deposits or withdraws a small fixed amount (no body needed).
+    if (POOL_DEMO_STEPS.includes(step as PoolDemoStep)) {
+      rateLimit(clientIp(req));
+      return json({ ok: true, step, ...(await runPoolDemoStep(step as PoolDemoStep)) });
     }
     if (!DEMO_STEPS.includes(step as DemoStep)) throw new DemoError("bad-request", 404);
 

@@ -7,6 +7,7 @@ import { t } from "@/i18n";
 import { addressUrl, POOL_ADDRESS, POOL_SHARE_DECIMALS, USDC_DECIMALS } from "@/lib/config";
 import { bpsToPercent, percent, shortAddr, usdc } from "@/lib/format";
 import { sameAddress, Status, type Receivable } from "@/lib/receivable";
+import { useDemoStatus, usePoolDemoStep } from "@/hooks/useDemo";
 import { usePoolAccount, usePoolState } from "@/hooks/usePool";
 import { useReceivables } from "@/hooks/useReceivables";
 import { useTx } from "@/hooks/useTx";
@@ -227,6 +228,59 @@ function Position() {
   );
 }
 
+/**
+ * Try the pool with no allowlisted wallet: the team's demo participating institution (an allowlisted test wallet
+ * on the server) deposits a small fixed amount or withdraws its demo deposits, as real transactions.
+ * The server enforces the limits (see runPoolDemoStep); this card only shows them.
+ */
+function PoolDemo() {
+  const status = useDemoStatus();
+  const dep = usePoolDemoStep();
+  const wd = usePoolDemoStep();
+  const p = status.data?.pool;
+  if (!status.data) return null; // the rest of the page doesn't wait for this card
+  if (!p || !p.isDepositor)
+    return (
+      <Card className="flex flex-col gap-2">
+        <H2>{t.pool.demo.title}</H2>
+        <p className="text-[16px] text-muted">{t.pool.demo.unavailable}</p>
+      </Card>
+    );
+  const step = usdc(BigInt(p.stepUsdc));
+  const extra = BigInt(p.extraUsdc);
+  const busy = dep.busy || wd.busy;
+  const b1 = txButton(dep.state, t.pool.demo.deposit(step));
+  const b2 = txButton(wd.state, t.pool.demo.withdraw(step));
+  return (
+    <Card className="flex flex-col gap-5">
+      <div className="flex items-center justify-between gap-3">
+        <H2>{t.pool.demo.title}</H2>
+        <span className="text-[14px] font-medium uppercase tracking-[0.08em] text-muted">{t.demo.tag}</span>
+      </div>
+      <p className="text-[17px] leading-relaxed text-ink-2">{t.pool.demo.lead(step)}</p>
+      <p className="text-[16px] text-ink-2">
+        {t.pool.demo.wallet}:{" "}
+        <a className="link font-mono" href={addressUrl(p.address)} target="_blank" rel="noreferrer">
+          {shortAddr(p.address)} ↗
+        </a>
+        {" · "}
+        {t.pool.demo.outstanding(usdc(extra))}
+      </p>
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <Button type="button" variant={dep.busy ? b1.variant : "primary"} disabled={busy} onClick={() => dep.run("pool-deposit")}>
+          {b1.content}
+        </Button>
+        <Button type="button" variant={wd.busy ? b2.variant : "secondary"} disabled={busy || extra === 0n} onClick={() => wd.run("pool-withdraw")}>
+          {b2.content}
+        </Button>
+      </div>
+      <TxStatus state={dep.state} onReset={dep.reset} label={t.pool.demo.deposit(step)} />
+      <TxStatus state={wd.state} onReset={wd.reset} label={t.pool.demo.withdraw(step)} />
+      <p className="text-[14px] text-muted">{t.pool.demo.limits(step)}</p>
+    </Card>
+  );
+}
+
 export function PoolScreen() {
   const q = usePoolState();
   const s = q.data;
@@ -278,6 +332,7 @@ export function PoolScreen() {
             <PoolCaps />
           </Cell>
           <Cell order={4}>
+            <PoolDemo />
             <Position />
           </Cell>
         </Col>
