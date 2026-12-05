@@ -10,7 +10,7 @@ import type { EventName } from "@/lib/abi";
 import { addressUrl, MARKET_ADDRESS, txUrl } from "@/lib/config";
 import { fetchSteps } from "@/lib/events";
 import { bpsToPercent, dateFromSec, duration, percent, ratePct, shortAddr, timeUntil, usdc } from "@/lib/format";
-import { canMarkDefaulted, discountTerms, isPastDue, sameAddress, Status, type Receivable } from "@/lib/receivable";
+import { canMarkDefaulted, discountTerms, isPastDue, sameAddress, showAnnual, Status, type Receivable } from "@/lib/receivable";
 import { loadTx } from "@/lib/txlog";
 import { useIsFunder, useMarketParams, useReceivable } from "@/hooks/useReceivables";
 import { useDemoStatus } from "@/hooks/useDemo";
@@ -27,8 +27,8 @@ function parseId(raw: string | null): bigint | null {
 
 const fmtDateTime = (sec: number) => new Date(sec * 1000).toLocaleString(t.locale, { dateStyle: "medium", timeStyle: "short" });
 
-/** The receivable's event logs (one query, shared by the timeline and the summary pill). */
-function useSteps(r: Receivable) {
+/** The receivable's event logs (one query, shared by the timeline, the summary pill and the pool's rows). */
+export function useSteps(r: Receivable) {
   return useQuery({
     queryKey: ["steps", MARKET_ADDRESS, r.id.toString(), r.status],
     queryFn: () => fetchSteps(r.id),
@@ -269,8 +269,8 @@ function DetailBody({ r }: { r: Receivable }) {
             { label: t.receivable.due, value: dateFromSec(r.dueDate), sub: t.receivable.timeLeft(timeUntil(r.dueDate)) },
             {
               label: t.receivable.costToExporter,
-              value: t.receivable.aYear(`${ratePct(terms.annual)}%`),
-              sub: t.receivable.term(terms.days),
+              value: showAnnual(terms.days) ? t.receivable.aYear(`${ratePct(terms.annual)}%`) : t.receivable.flat(bpsToPercent(r.discountBps)),
+              sub: showAnnual(terms.days) ? t.receivable.term(terms.days) : t.receivable.termNoAnnual(terms.days),
             },
             {
               label: t.receivable.profit,

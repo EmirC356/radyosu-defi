@@ -87,6 +87,13 @@ export const wholeDays = (endSec: number, startSec: number) => Math.floor((endSe
  * compounded). This is the cost to the exporter, before the platform fee. The term runs from funding
  * (or from now, if not funded yet) to the due date.
  */
+/**
+ * Under this many days an annualised rate is not shown: on a demo invoice due in a day, "3% for one day" reads as
+ * "1,128% a year", which is arithmetic, not a price anyone pays. The discount and the term are still shown.
+ */
+export const MIN_ANNUAL_DAYS = 30;
+export const showAnnual = (days: number) => days >= MIN_ANNUAL_DAYS;
+
 export function discountTerms(
   r: Pick<Receivable, "faceAmount" | "discountBps" | "dueDate"> & { fundedAt?: bigint },
   nowSec = Math.floor(Date.now() / 1000),

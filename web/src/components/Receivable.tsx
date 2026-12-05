@@ -6,7 +6,7 @@ import { POOL_ADDRESS } from "@/lib/config";
 import { t } from "@/i18n";
 import type { EventName } from "@/lib/abi";
 import { dateFromSec, daysUntil, ratePct, shortAddr, usdc } from "@/lib/format";
-import { annualised, canMarkDefaulted, discountTerms, economics, effectiveFeeBps, isPastDue, returnRate, sameAddress, Status, type Receivable } from "@/lib/receivable";
+import { annualised, canMarkDefaulted, discountTerms, economics, effectiveFeeBps, isPastDue, returnRate, sameAddress, showAnnual, Status, type Receivable } from "@/lib/receivable";
 import { saveTx } from "@/lib/txlog";
 import { useMarketParams } from "@/hooks/useReceivables";
 import { useTx } from "@/hooks/useTx";
@@ -41,7 +41,7 @@ export function Party({ label, address }: { label: string; address: string }) {
 /** "90-day term · implied 10.26% a year": shown next to every discount. */
 export function termsText(r: Parameters<typeof discountTerms>[0]) {
   const { days, annual } = discountTerms(r);
-  return t.receivable.terms(days, ratePct(annual));
+  return showAnnual(days) ? t.receivable.terms(days, ratePct(annual)) : t.receivable.term(days);
 }
 
 /** Price, fee and investor profit for a receivable, using the fee fixed at funding or the current one. */
@@ -50,7 +50,8 @@ export function useEconomics(r: Receivable) {
   const feeBps = effectiveFeeBps(r, params.data?.feeBps ?? 0);
   const e = economics(r, feeBps);
   const rate = returnRate(e.price, e.profit);
-  return { ...e, feeBps, rate, annual: annualised(rate, r.dueDate, r.fundedAt), loaded: params.isSuccess };
+  const days = discountTerms(r).days;
+  return { ...e, feeBps, rate, annual: showAnnual(days) ? annualised(rate, r.dueDate, r.fundedAt) : null, loaded: params.isSuccess };
 }
 
 /** Days before the due date from which a funded invoice shows "Due soon". */

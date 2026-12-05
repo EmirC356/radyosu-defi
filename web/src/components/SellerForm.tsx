@@ -8,7 +8,7 @@ import { t } from "@/i18n";
 import { marketAbi } from "@/lib/abi";
 import { CHAIN, DEMO_BUYER, MARKET_ADDRESS, USDC_DECIMALS } from "@/lib/config";
 import { addDaysIso, ratePct, shortHash, todayIstanbul, usdc } from "@/lib/format";
-import { discountTerms, economics, sameAddress } from "@/lib/receivable";
+import { discountTerms, economics, sameAddress, showAnnual } from "@/lib/receivable";
 import { saveTx } from "@/lib/txlog";
 import { useTx } from "@/hooks/useTx";
 import { capText, useDemoStatus } from "@/hooks/useDemo";
@@ -197,7 +197,7 @@ export function SellerForm({ children }: { children?: ReactNode }) {
                   >
                     <span className="text-[18px] font-semibold sm:text-[19px]">{p}%</span>
                     <span className="mt-1 text-[13px] font-medium">{tm ? t.seller.days(tm.days) : "–"}</span>
-                    <span className="text-[13px] font-medium">{tm ? t.seller.perYear(ratePct(tm.annual)) : "–"}</span>
+                    {tm && showAnnual(tm.days) && <span className="text-[13px] font-medium">{t.seller.perYear(ratePct(tm.annual))}</span>}
                   </button>
                 );
               })}
@@ -231,7 +231,11 @@ export function SellerForm({ children }: { children?: ReactNode }) {
                 "–"
               )}
             </p>
-            {now && <p className="text-[16px] text-plum-muted">{t.seller.receiveTerms(now.days, ratePct(now.annual))}</p>}
+            {now && (
+              <p className="text-[16px] text-plum-muted">
+                {showAnnual(now.days) ? t.seller.receiveTerms(now.days, ratePct(now.annual)) : t.receivable.termNoAnnual(now.days)}
+              </p>
+            )}
           </div>
 
           <div className="grid gap-3.5 sm:grid-cols-2">
