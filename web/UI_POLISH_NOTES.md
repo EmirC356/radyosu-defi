@@ -1,8 +1,9 @@
 # UI polish notes (branch `ui-polish`, 5 Dec 2026)
 
 Worktree `../radyosu-defi-ui`, branch `ui-polish`, on top of `main` at `ab79bfd` (`git log main..ui-polish`). Not
-pushed, not merged, not deployed. Tier 1 and Tier 2 are done, Tier 3 is not started. Finished at about 13:55
-Istanbul (this machine's clock read 13:43, and it runs at least 10 minutes behind the time written in the prompt).
+pushed, not merged, not deployed. Tier 1 and Tier 2 are done; of Tier 3, items 15, 16 and 17 are done and item 14 is not
+started. Tier 3 finished at about 14:10 Istanbul (this machine's clock read 13:57, and it runs at least 10 minutes
+behind the time written in the prompt).
 
 **Read this first: the public Fuji RPC is rate-limiting this machine's IP.** At the end of the work
 `https://api.avax-test.network/ext/bc/C/rpc` answered HTTP 429 (Cloudflare error 1015) to a plain `eth_blockNumber`.
@@ -34,9 +35,23 @@ web/package.json web/package-lock.json` is empty. No new dependency.
 Commits are not strictly one per item: `en.ts` and `globals.css` are shared, and hunks could not be staged
 separately. The strings for items 7, 9 and 11 landed in the commits for 5 and 12.
 
+### Tier 3 (after Emir's "Start Tier 3")
+
+| Item | Commit | What changed |
+|---|---|---|
+| 16 Share price chart | `a030f2e` | /pool, "Share price history": a small line chart above the four cards, drawn from the same four values the cards show (live at each block, or the recorded values if the RPC cannot serve past state). Each point links to its transaction; cards and points are numbered 1 to 4. The x axis is the order of the moments, not time |
+| 17 Skeletons, success | `2f59026` | Pulsing bars instead of "…" for single values (pool numbers, caps, share history, fee and net profit) and row placeholders instead of "Loading…" for the invoice lists and the marketplace. A confirmed transaction (inline and toast) shows a filled green check that pops in once |
+| 15 Hero ship | `496d52e` | The box ship is a container ship: bridge with lit windows, funnel, mast, nine bays of stacked containers, raked bow, wake, slight bob. Naz's v2 item 19: on desktop the skyline and the ship fade out behind the text column, so nothing sits under the pitch. Below 1024px, where the text runs the full width, the silhouettes are dimmed to 45% |
+
 ## Not reached, and where I deviated
 
-- **Tier 3 (items 14 to 17): not started.**
+- **Item 14 ("Watch a live run" drives the diagram): not started.** It can only be checked with a live run, which
+  sends real transactions and needs your OK.
+- **Item 15:** I drew a new silhouette in the hero's sunset palette. I did not use Naz's `gemi.html` ship (the logo
+  mark with the four-step chain above it): its "tx ✓" labels are decoration, not real transactions, and its ice-blue
+  palette does not match the hero. The hero's sunset colours are unchanged (Naz's note: team decision).
+- **Item 17, strings kept:** "…" stays where it is part of a sentence (mock texts 5 and 6 in the panel, the invoice
+  page's simulated line, the tenor message). `common.loading` is now the screen-reader label of the placeholders.
 - **Item 6, "open by default when the URL already carries a filter": not built.** The page keeps filters in
   component state only; there are no URL filters today. Adding them is a new feature, not polish.
 - **Item 6, "show 5, fade the last": coded, not seen.** Fuji has 6 open listings and the rule is "if N ≤ 6 show all".
@@ -124,6 +139,8 @@ Not touched: `notManager`, the on-chain / off-chain lists, every number, every m
 2. §13, last paragraph: `mock 8 is shown on the home page only` → `every page ends with a line naming its own mocks,
    and that line opens a panel listing all nine`.
 3. §7, exporter caption and §9 web app row: still true.
+4. Anything that describes the pool's share price history as four cards: it is now a chart with the four cards
+   under it. `r-pool.png` and `r-home.png` (hero ship) need retaking for Tier 3 as well.
 
 Screenshots in §7 to retake (all show the old radii, boxes and pills): `r-home.png`, `r-home-mobile.png`,
 `r-pool.png`, `r-seller.png`, `r-invoice10.png`, `r-funder.png`, `marketplace-desktop.png`,
@@ -151,6 +168,11 @@ pages are two columns on desktop now, so their framing changes too.
   `2a6330d` removed it, and the next home loads logged none.
 
 ## Not verified
+
+- **Tier 3:** the chart, the skeletons and the ship were looked at in the dev build at 1440px and 375px, no wallet.
+  The ship's sailing and bob were not seen moving (the preview pane does not animate; I placed the ship by hand to
+  look at it). The green check after a confirmed transaction was not seen at all: it needs a transaction. The
+  clean build and the four checks were rerun after the last Tier 3 commit: all exit 0.
 
 - **Anything with a wallet connected.** The preview browser has no wallet: the exporter form in two columns, the
   pool's deposit / withdraw card, "Invoices I funded" with more than six rows, the not-approved cards. The handlers
