@@ -165,11 +165,13 @@ function NextStep({ r }: { r: Receivable }) {
   const isDemo = useIsDemoReceivable(r);
   const grace = params.data?.gracePeriod ?? null;
   const next = nextOf(r, grace);
+  const logs = useSteps(r);
+  const recourse = r.status === Status.Repaid && sameAddress(logs.data?.Repaid?.actor, r.seller);
 
   if (r.status === Status.Repaid)
     return (
       <Notice tone="success" title={t.pill.byStatus[Status.Repaid]}>
-        {t.liveRun.done(r.id.toString())}
+        {recourse ? t.liveRun.doneRecourse : t.liveRun.done(r.id.toString())}
       </Notice>
     );
 
@@ -266,7 +268,12 @@ function DetailBody({ r }: { r: Receivable }) {
               value: usdc(funded ? r.fundedAmount : e.price),
               sub: t.receivable.off(bpsToPercent(r.discountBps)),
             },
-            { label: t.receivable.due, value: dateFromSec(r.dueDate), sub: t.receivable.timeLeft(timeUntil(r.dueDate)) },
+            {
+              label: t.receivable.due,
+              value: dateFromSec(r.dueDate),
+              // A closed invoice gets no countdown (Naz v2 #12).
+              sub: r.status === Status.Repaid || r.status === Status.Defaulted ? undefined : t.receivable.timeLeft(timeUntil(r.dueDate)),
+            },
             {
               label: t.receivable.costToExporter,
               value: showAnnual(terms.days) ? t.receivable.aYear(`${ratePct(terms.annual)}%`) : t.receivable.flat(bpsToPercent(r.discountBps)),
