@@ -38,7 +38,11 @@ export function MarketplaceScreen() {
   const selected = shown.find((r) => r.id === picked) ?? null;
   // The chosen country stays an option even after its last listing leaves, so the select never shows "Any" while filtering.
   const countries = [...new Set([...rows.map((r) => r.buyerCountry), ...(f.country ? [f.country] : [])])].sort((a, b) => countryName(a).localeCompare(countryName(b)));
-  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }));
+  // Changing a filter drops the selection, so a row hidden by a filter can't silently come back selected later.
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => {
+    setF((s) => ({ ...s, [k]: e.target.value }));
+    setPicked(null);
+  };
   const filtered = shown.length !== rows.length;
 
   return (
@@ -91,7 +95,10 @@ export function MarketplaceScreen() {
             <button
               type="button"
               className="link h-[58px] text-[16px]"
-              onClick={() => setF({ country: "", sector: "", status: "", minAmount: "", maxAmount: "", minTerm: "", maxTerm: "", sort: "listed", order: "desc" })}
+              onClick={() => {
+                setF({ country: "", sector: "", status: "", minAmount: "", maxAmount: "", minTerm: "", maxTerm: "", sort: "listed", order: "desc" });
+                setPicked(null);
+              }}
             >
               {t.marketplace.reset}
             </button>
@@ -149,9 +156,19 @@ export function MarketplaceScreen() {
 
 function ListingTr({ r, on, onPick }: { r: ListingRow; on: boolean; onPick: () => void }) {
   return (
-    <tr className={`border-t border-line ${on ? "bg-plum" : "bg-surface"}`}>
+    // The whole row picks the invoice (the button in the first cell is there for the keyboard and screen readers).
+    <tr onClick={onPick} className={`cursor-pointer border-t border-line transition-colors ${on ? "bg-plum" : "bg-surface hover:bg-surface-2"}`}>
       <td className="px-4 py-3.5">
-        <button type="button" aria-pressed={on} aria-label={t.marketplace.selectRow(String(r.id))} onClick={onPick} className="text-left">
+        <button
+          type="button"
+          aria-pressed={on}
+          aria-label={t.marketplace.selectRow(String(r.id))}
+          onClick={(e) => {
+            e.stopPropagation();
+            onPick();
+          }}
+          className="text-left"
+        >
           <span className="block text-[17px] font-semibold tabular-nums">{r.faceAmount} USDC</span>
           {r.teamSample && <span className="mt-1 inline-block whitespace-nowrap rounded-full border border-dashed border-sim/60 px-2 py-0.5 font-mono text-[12px] text-sim">{t.marketplace.sample}</span>}
         </button>
@@ -170,7 +187,7 @@ function ListingTr({ r, on, onPick }: { r: ListingRow; on: boolean; onPick: () =
       </td>
       <td className="px-4 py-3.5 tabular-nums">{dateText(r.listedAt)}</td>
       <td className="px-4 py-3.5">
-        <Link className="link" href={r.invoicePath}>
+        <Link className="link" href={r.invoicePath} onClick={(e) => e.stopPropagation()}>
           {t.marketplace.open(String(r.id))} →
         </Link>
       </td>

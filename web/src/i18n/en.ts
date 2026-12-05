@@ -408,11 +408,11 @@ export const en = {
     sample: "Team sample",
     count: (shown: number, total: number) => (shown === total ? `${total} open listing${total === 1 ? "" : "s"}` : `${shown} of ${total} open listing${total === 1 ? "" : "s"}`),
     loading: "Reading the registry and the market…",
-    stale: "Couldn't refresh from the network just now; showing the last read. It retries every 15 seconds.",
+    stale: "Couldn't refresh from the network just now; showing the last read. It tries again shortly.",
     empty:
       "Nothing is listed and waiting for a funder right now. Listing is opt-in: the exporter or the buyer lists a receivable from its invoice page, and only invoices still waiting for the buyer or a funder appear here.",
     emptyFiltered: "No open listing matches these filters.",
-    pick: "Pick a row to fund it.",
+    pick: "Click a row to see whether you can fund it.",
     selectRow: (id: string) => `Select invoice #${id}`,
     waitingBuyer: "The buyer hasn't confirmed this invoice yet. Only buyer-confirmed invoices can be funded.",
     notFunder:
