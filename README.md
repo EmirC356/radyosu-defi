@@ -18,8 +18,8 @@
 | **Short description** | A Turkish SME exporter that sells abroad on open account carries what is really the foreign buyer's risk, but borrows against it at home. PeshinPool is funded risk participation behind one licensed factoring company: the factoring company, as underwriter, takes on buyer-confirmed dollar receivables and collects them, and the institutions it names (participating institutions) put USDC into the pool and share collections and losses by their shares, within caps fixed in the contract. In the demo the team's test keys play these roles (section 13). On Fuji, a receivable left unpaid past its due date and grace period lowered the share price for every participating institution from 1.001079 to 0.962280 USDC, and the exporter's recourse payment brought it back to 1.002159. Nothing is funded before the buyer confirms the debt, the money goes straight to the exporter, and when the buyer repays, the funder gets the face amount minus our fee, which comes out of the funder's yield (10% of it) at repayment; a single allowlisted funder can also fund a receivable directly. Funding rules, repayment and default are enforced by the contracts on Avalanche; document checks, the bank payout and collection stay off-chain. |
 | **Repository** | https://github.com/EmirC356/radyosu-defi |
 | **Live demo** | [peshin-xi.vercel.app](https://peshin-xi.vercel.app) |
-| **Demo video** | PENDING-HUMAN: demo video link |
-| **Pitch deck** | PENDING-HUMAN: pitch deck link |
+| **Demo video** | [https://drive.google.com/file/d/1qinkXfNhG6VeV6NgsDM86BG3qN3oZ_W8/view?usp=sharing](https://drive.google.com/file/d/1qinkXfNhG6VeV6NgsDM86BG3qN3oZ_W8/view?usp=sharing) |
+| **Pitch deck** | N/A (shown to the jury in person) |
 | **Network** | Avalanche Fuji (43113); the same market and pool also run on Peshin L1, chain ID 77551 (section 3.3) |
 | **L1 bonus claimed** | No |
 | **Tech stack** | Solidity 0.8.28, Foundry, OpenZeppelin Contracts 5.7.0, Next.js 16, React 19, wagmi 3, viem 2, TanStack Query 5, Tailwind CSS 4 |
@@ -551,13 +551,13 @@ Mock 10 is about Peshin L1, which the site does not use, so it is declared here 
 
 ## 14. Team
 
-| Name | Role in this project | GitHub | Contact (X / LinkedIn) |
+| Name | Role in this project | GitHub | Contact |
 |---|---|---|---|
-| Emir Ceylan | Team lead, smart contracts and web app | [EmirC356](https://github.com/EmirC356) | PENDING-HUMAN: contact link |
-| Ada Sarabil | Market research, business model, testing, deployment | [adasarabil](https://github.com/adasarabil) | PENDING-HUMAN: contact link |
-| Naz Zağlı | Brand and UI design, pitch deck, demo video | [nazzagli](https://github.com/nazzagli) | PENDING-HUMAN: contact link |
+| Emir Ceylan | Team lead, smart contracts and web app | [EmirC356](https://github.com/EmirC356) | [lordark3567@gmail.com](mailto:lordark3567@gmail.com) |
+| Ada Sarabil | Market research, business model, testing, deployment | [adasarabil](https://github.com/adasarabil) | [ada.sarabil@sabanciuniv.edu](mailto:ada.sarabil@sabanciuniv.edu) |
+| Naz Zağlı | Brand and UI design, pitch deck, demo video | [nazzagli](https://github.com/nazzagli) | [naz.zagli@sabanciuniv.edu](mailto:naz.zagli@sabanciuniv.edu) |
 
-**After the hackathon:** PENDING-HUMAN: team commitment
+**After the hackathon:** We are continuing: about 18 hours a week as a team, around our course schedules. First job: conversations for a pilot with one licensed factoring company.
 
 ## 15. Anything else
 
@@ -580,7 +580,7 @@ It cannot detect it: the buyer's confirmation looks real and the funder loses wh
 In the demo everyone does, and we declare it as a mock; in our production design the factoring company pays the exporter by bank transfer and collection happens off-chain, so the stablecoins stay on the funding side. The pool adds a further question: which rules apply when one licensed factoring company runs a pool for the institutions it names, and whether a Turkish factoring company may take part as a participating institution, is to be confirmed with a factoring company and in a legal opinion. Whether the structure is allowed under Turkish law, including the rules on crypto assets in payments and factoring licensing, needs legal review, which we have not had.
 
 **4. Figopara already does this.**
-Figopara turns Turkish businesses' e-invoices and cheques into cash and runs supplier-finance programmes through large buyers ([figopara.com](https://figopara.com/en), [supply chain finance](https://figopara.com/en/tedarikci-finansmani)); we found no public product of theirs for receivables owed by foreign buyers. Figopara is also a competitor: PENDING-HUMAN: Ada, a sourced sentence on Figopara gathering offers from several financiers on one platform (her task G2). We also see a company like Figopara as our customer profile, a finance company that could fund export receivables with outside dollar capital, and an introduction we would ask ScaleX for.
+Figopara turns Turkish businesses' e-invoices and cheques into cash and runs supplier-finance programmes through large buyers ([figopara.com](https://figopara.com/en), [supply chain finance](https://figopara.com/en/tedarikci-finansmani)); we found no public product of theirs for receivables owed by foreign buyers. We also see a company like Figopara as our customer profile, a finance company that could fund export receivables with outside dollar capital, and an introduction we would ask ScaleX for.
 
 **5. Where does cheaper money come from? Eximbank already lends to exporters.**
 We don't claim cheaper money or a lower rate: what we add is more funders who can price the foreign buyer's risk directly, with the funding rules enforced on-chain. Türk Eximbank is a large lender with close to 20,000 customers, 83% of them SMEs ([Bloomberg HT](https://www.bloomberght.com/turk-eximbank-tan-ihracatcilara-59-milyar-dolarlik-destek-hedefi-3786205), Aug 2026), while Turkey had 180,396 exporting firms in 2024 ([Ministry of Trade](https://ticaret.gov.tr/haberler/cumhuriyetin-102-yilinda-ihracatin-yuzyilina-ulastik)); we are not a replacement for it, but another route for exporters and funders who want to price a foreign buyer's risk directly.
