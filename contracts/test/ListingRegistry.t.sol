@@ -233,8 +233,11 @@ contract ListingRegistryTest is Test {
         vm.prank(buyer);
         vm.expectRevert(abi.encodeWithSelector(ListingRegistry.NotListable.selector, InvoiceMarket.Status.Funded));
         registry.publish(id, "DE", 1);
-        // check order: party before status, status before labels
+        // check order: party before status, status before labels; the funder is now the investor but not a party
         vm.prank(stranger);
+        vm.expectRevert(ListingRegistry.NotSellerOrBuyer.selector);
+        registry.publish(id, "DE", 1);
+        vm.prank(funder);
         vm.expectRevert(ListingRegistry.NotSellerOrBuyer.selector);
         registry.publish(id, "DE", 1);
         vm.prank(seller);
