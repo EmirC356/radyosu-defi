@@ -126,6 +126,13 @@ Naz items not on that table:
     JavaScript's date limit. Unit-tested: a 2301 due date is kept, the limit itself is kept, one second past it is
     left out;
   - the CORS preflight now also allows request headers.
+- `2e51e18`: review pass 10 wording fixes:
+  - "approved funders (licensed factoring companies, in production)" instead of stating licensed companies use it
+    today;
+  - "1 open listing" and "1 day" in the singular;
+  - the waiting-for-buyer note no longer says the listing ends at confirmation;
+  - the "listed but not shown" note gives the real reasons (funded, repaid, defaulted or past due);
+  - the box summary names the hand-filled funder allowlist mock it actually shows.
 
 ## 4. What was verified, and how
 
@@ -271,7 +278,10 @@ Chrome.
 17. **A rare wording leak, left:** if a List or Remove transaction reverts with no reason the app can decode (a
     wallet or RPC stripping it), the generic error text comes from viem and names the contract function, e.g.
     `The contract function "publish" reverted.` All the registry's own errors have plain-English messages.
-18. **Out of scope, pre-existing:** the invoice page of a receivable with an absurd due date would still fail to
+18. **Mock 9 is your wording and I kept it:** "the open listings are samples registered by the team". It stops
+    being literally true as soon as a juror lists their own invoice. That row then shows without the "Team sample"
+    tag, so the page stays honest row by row. If you want, change it to "the team's sample listings are tagged".
+19. **Out of scope, pre-existing:** the invoice page of a receivable with an absurd due date would still fail to
     render (its own page only). That is the old date formatting, not the marketplace, so I left it.
 
 ## 7. Registry: INTERFACE.md vs the interface you specified
@@ -318,6 +328,8 @@ and lint with the switch **on** and with it **off**; then rerun every browser ch
 | 6 | a third fresh reviewer | **one listing with an absurd due date (anyone can register one) crashed the marketplace page and made the endpoint answer 502 for everyone**; a failed refresh hid the List or Remove control | `4b3ee69` |
 | 7 | a fourth fresh reviewer | a failed refresh hid the table but kept the count and the fund panel (low) | `cd6806e` |
 | 8 | a fifth fresh reviewer | my pass 6 due-date cap was 1000× too low; no CORS allow-headers; exotic methods with the switch off (left, §6.9); the viem "publish" fallback text (left, §6.17) | `6eb5550` |
+| 9 | a sixth fresh reviewer | **nothing** (one optional point: 405 bodies are plain text, not JSON; left) | |
+| 10 | a seventh fresh reviewer, told to look hardest at the Funder page, useTx, gating and every string | wording only: "licensed factoring companies find it" stated as fact; "1 days" / "1 open listings"; two notes slightly inaccurate; mock 9 (kept, §6.18) | `2e51e18` |
 
 ---
 
