@@ -83,14 +83,14 @@ export function ConnectButtons({ block = false }: { block?: boolean }) {
   const hasProvider = typeof window !== "undefined" && (named.length > 0 || "ethereum" in window);
 
   if (!hasProvider) {
-    // The header already says it; a page card doesn't repeat it (it offers the live run instead).
-    if (block) return null;
-    return (
-      <div className={`text-[15px] ${block ? "" : "text-right"}`}>
-        <p className="font-semibold">{t.wallet.noWallet}</p>
-        <p className="text-muted">{t.wallet.noWalletHelp}</p>
-      </div>
-    );
+    // No wallet in this browser. A card says so; the header keeps a quiet button and says it on click.
+    if (block)
+      return (
+        <p className="text-[16px] leading-relaxed">
+          <span className="font-semibold">{t.wallet.noWallet}</span> <span className="text-muted">{t.wallet.noWalletHelp}</span>
+        </p>
+      );
+    return <NoWalletButton />;
   }
   return (
     <div className={`flex flex-wrap items-center gap-2 ${block ? "flex-col items-stretch" : "justify-end"}`}>
@@ -116,6 +116,26 @@ export function ConnectButtons({ block = false }: { block?: boolean }) {
           {error.message.split("\n")[0]}
         </span>
       )}
+    </div>
+  );
+}
+
+/** Header, no browser wallet: a quiet "Connect wallet" button; the "no wallet found" message appears on click. */
+function NoWalletButton() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="relative">
+      <Button variant="secondary" size="custom" className="h-11 rounded-control px-5 text-[15px] font-semibold" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        {t.wallet.connect}
+      </Button>
+      <div role="status" className="absolute right-0 top-full z-50 mt-2 w-[min(300px,calc(100vw-40px))]">
+        {open && (
+          <div className="rise rounded-control border border-line bg-surface p-4 text-[15px] leading-relaxed shadow-[0_12px_32px_-8px_rgba(0,0,0,.7)]">
+            <p className="font-semibold">{t.wallet.noWallet}</p>
+            <p className="text-muted">{t.wallet.noWalletHelp}</p>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
