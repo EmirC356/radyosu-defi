@@ -135,7 +135,7 @@ export function buildRows(data: MarketplaceData): ListingRow[] {
       termDays: terms.days,
       dueDate: new Date(Number(r.dueDate) * 1000).toISOString(),
       discountPct: r.discountBps / 100,
-      impliedAnnualPct: showAnnual(terms.days) && terms.annual !== null ? Math.round(terms.annual * 10_000) / 100 : null,
+      impliedAnnualPct: showAnnual(terms.days) ? Math.round(terms.annual * 10_000) / 100 : null,
       buyerCountry: l.buyerCountry,
       buyerCountryName: countryName(l.buyerCountry),
       sector: l.sector,

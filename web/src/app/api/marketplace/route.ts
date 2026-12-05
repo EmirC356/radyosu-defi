@@ -1,5 +1,5 @@
 import { connection, type NextRequest } from "next/server";
-import { LISTINGS_ADDRESS, MARKET_ADDRESS } from "@/lib/config";
+import { CHAIN, LISTINGS_ADDRESS, MARKET_ADDRESS } from "@/lib/config";
 import { applyFilters, parseFilters } from "@/lib/listings";
 import { marketplaceRateLimit, marketplaceRows } from "@/lib/server/marketplace";
 
@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
     const { rows, readAt } = await marketplaceRows();
     const out = applyFilters(rows, filters);
     return json({
-      chainId: 43113,
+      chainId: CHAIN.id,
       market: MARKET_ADDRESS,
       registry: LISTINGS_ADDRESS,
       readAt: new Date(readAt).toISOString(),
