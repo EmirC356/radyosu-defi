@@ -119,38 +119,52 @@ export type MarketplaceData = Awaited<ReturnType<typeof readMarketplace>>;
 
 const nowSec = () => Math.floor(Date.now() / 1000);
 
-/** The open listings: listed, Registered or Confirmed, not past due. */
+/** Latest due date a row can show: JavaScript dates end in the year 275760, and anyone can register any due date. */
+const MAX_DUE_SEC = 8_640_000_000_000 / 1000;
+
+/**
+ * The open listings: listed, Registered or Confirmed, not past due. A row that can't be built (an absurd due date
+ * registered by anyone, say) is left out, so one listing can never break the page or the endpoint for everyone.
+ */
 export function buildRows(data: MarketplaceData): ListingRow[] {
   const rows: ListingRow[] = [];
   for (const [key, l] of data.listings) {
     const r = data.receivables.get(key);
     if (!r || (r.status !== Status.Registered && r.status !== Status.Confirmed)) continue;
-    if (Number(r.dueDate) <= nowSec()) continue;
-    const terms = discountTerms(r);
-    const price = r.faceAmount - (r.faceAmount * BigInt(r.discountBps)) / 10_000n;
-    rows.push({
-      id: Number(r.id),
-      faceAmount: usdcText(r.faceAmount),
-      fundingAmount: usdcText(price),
-      termDays: terms.days,
-      dueDate: new Date(Number(r.dueDate) * 1000).toISOString(),
-      discountPct: r.discountBps / 100,
-      impliedAnnualPct: showAnnual(terms.days) ? Math.round(terms.annual * 10_000) / 100 : null,
-      buyerCountry: l.buyerCountry,
-      buyerCountryName: countryName(l.buyerCountry),
-      sector: l.sector,
-      sectorName: SECTORS[l.sector] ?? String(l.sector),
-      status: r.status === Status.Confirmed ? "confirmed" : "registered",
-      listedAt: new Date(Number(l.publishedAt) * 1000).toISOString(),
-      listedBy: l.publishedBy,
-      listedByRole: sameAddress(l.publishedBy, r.buyer) ? "buyer" : "exporter",
-      teamSample: sameAddress(l.publishedBy, data.owner),
-      seller: r.seller,
-      buyer: r.buyer,
-      invoicePath: `/invoice?id=${r.id}`,
-    });
+    if (Number(r.dueDate) <= nowSec() || Number(r.dueDate) > MAX_DUE_SEC) continue;
+    try {
+      rows.push(toRow(r, l, data.owner));
+    } catch {
+      // left out: see above
+    }
   }
   return rows;
+}
+
+function toRow(r: Receivable, l: Listing, owner: Address): ListingRow {
+  const terms = discountTerms(r);
+  const price = r.faceAmount - (r.faceAmount * BigInt(r.discountBps)) / 10_000n;
+  return {
+    id: Number(r.id),
+    faceAmount: usdcText(r.faceAmount),
+    fundingAmount: usdcText(price),
+    termDays: terms.days,
+    dueDate: new Date(Number(r.dueDate) * 1000).toISOString(),
+    discountPct: r.discountBps / 100,
+    impliedAnnualPct: showAnnual(terms.days) ? Math.round(terms.annual * 10_000) / 100 : null,
+    buyerCountry: l.buyerCountry,
+    buyerCountryName: countryName(l.buyerCountry),
+    sector: l.sector,
+    sectorName: SECTORS[l.sector] ?? String(l.sector),
+    status: r.status === Status.Confirmed ? "confirmed" : "registered",
+    listedAt: new Date(Number(l.publishedAt) * 1000).toISOString(),
+    listedBy: l.publishedBy,
+    listedByRole: sameAddress(l.publishedBy, r.buyer) ? "buyer" : "exporter",
+    teamSample: sameAddress(l.publishedBy, owner),
+    seller: r.seller,
+    buyer: r.buyer,
+    invoicePath: `/invoice?id=${r.id}`,
+  };
 }
 
 /* ---------- filters and sorting (the page's controls and the endpoint's query parameters) ---------- */

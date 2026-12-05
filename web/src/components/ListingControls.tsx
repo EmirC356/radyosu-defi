@@ -32,15 +32,17 @@ export function ListingControls({ r }: { r: Receivable }) {
   const l = listing.data;
   const party = mounted && (sameAddress(address, r.seller) || sameAddress(address, r.buyer));
   const listable = (r.status === Status.Registered || r.status === Status.Confirmed) && !isPastDue(r);
-  // Only once the listing state is known: a failed read must not offer "List" for an invoice that is already listed.
-  const canAct = party && onFuji && listing.isSuccess;
+  // Only once the listing state is known: a failed first read must not offer "List" for an invoice that is already
+  // listed. A failed refresh keeps the last known state (and the controls), as React Query keeps the data.
+  const known = listing.data !== undefined;
+  const canAct = party && onFuji && known;
 
   return (
     <Card className="flex flex-col gap-4">
       <h2 className="text-[20px] font-semibold sm:text-[22px]">{t.listing.title}</h2>
       {listing.isPending ? (
         <p className="text-[16px] text-muted">{t.common.loading}</p>
-      ) : listing.isError ? (
+      ) : !known ? (
         <p className="text-[16px] text-muted">{t.common.error}</p>
       ) : l ? (
         <p className="text-[16px] text-ink-2">
@@ -67,7 +69,7 @@ export function ListingControls({ r }: { r: Receivable }) {
       {canAct && !l && listable && <ListForm id={r.id} />}
       {canAct && l && <RemoveButton id={r.id} />}
 
-      {listing.isSuccess && mounted && !party && !l && listable && <p className="text-[15px] text-muted">{t.listing.onlyParties}</p>}
+      {known && mounted && !party && !l && listable && <p className="text-[15px] text-muted">{t.listing.onlyParties}</p>}
       {party && !l && !listable && <p className="text-[15px] text-muted">{t.listing.notListable}</p>}
       <p className="text-[15px] leading-relaxed text-muted">{t.listing.note}</p>
     </Card>
