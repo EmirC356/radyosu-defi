@@ -1,6 +1,7 @@
 # InvoiceMarket on Fuji: deployment record
 
-(The optional PeshinPool vault, deployed 2026-12-04 on the `pool` branch, is recorded at the end of this file.)
+(The optional PeshinPool vault, deployed 2026-12-04 on the `pool` branch, and the ListingRegistry marketplace
+contract, deployed 2026-12-05 on the `marketplace` branch, are recorded at the end of this file.)
 
 ## Current deployment
 
@@ -353,3 +354,73 @@ that, cost the owner 0.000000000379 AVAX and moved no USDC.
 | Underwriter at the time `0x1b22…D5aE` (since retired) | 0 | 0 | 0 | 0.05 | 0.049999999934 |
 
 Raw run log (every field above, one JSON line per event, no keys): `script/timing/fuji-2026-12-04.jsonl`.
+
+## ListingRegistry (marketplace listings, `marketplace` branch)
+
+A separate contract next to the market. It holds and moves no funds; InvoiceMarket and PeshinPool were not changed
+and not redeployed. The seller or buyer of a receivable can list it with two self-declared labels (buyer country,
+sector code). A listing is a discovery flag only: it restricts no funding and hides nothing.
+
+| | |
+|---|---|
+| **ListingRegistry** | `0x41A909c5beBbDc20C2FAD44a6E6E5A87E0DAa3cE` |
+| **Deploy tx** | `0x855377a0b32778374e8cb30ab6bc08cd22ede88ee116772f4704dbec00845d18`, block **62116056** (2026-12-05 00:29:13 UTC); use this block as the log-scan start |
+| **Constructor argument** | `market = 0x2526ce29A3f98373b2ee121aE1A899c9F140D8c4` (the live InvoiceMarket); ABI-encoded `0x0000000000000000000000002526ce29a3f98373b2ee121ae1a899c9f140d8c4`. `market()` read back on-chain returns it |
+| **Deployer** | `0x13C9c7C401B226b02b47357eA9c8cE0b75AEC629` (the team test key that owns the market and the pool). The registry has no owner and no admin function |
+| **Source commit** | `c06eacf` on the `marketplace` branch (`src/ListingRegistry.sol`) |
+| **Compiler** | solc 0.8.28, optimizer on (200 runs), EVM version `cancun` |
+| **Verified** | Builder Hub verifier: "Pass - Verified". Routescan: "Pass - Verified" (`getsourcecode` returns `ListingRegistry`, v0.8.28+commit.7893614a, optimizer 1, 200 runs, the constructor argument above). Both at 00:30 UTC on 2026-12-05 |
+| **Sent with** | `forge script script/DeployRegistry.s.sol --rpc-url <publicnode Fuji RPC> --broadcast --slow`, after a dry run that showed exactly these 19 transactions (estimated maximum cost 0.00104 AVAX); record in `broadcast/DeployRegistry.s.sol/43113/run-latest.json` |
+| **Cost** | 2,268,074 gas over 19 transactions at 160 wei: 0.000000000363 AVAX in total (0.000000000334 from the deployer, 0.000000000029 from the demo buyer) |
+
+**Explorer links**
+- Registry (Snowtrace testnet): https://testnet.snowtrace.io/address/0x41A909c5beBbDc20C2FAD44a6E6E5A87E0DAa3cE
+- Registry (Builder Hub explorer): https://build.avax.network/explorer/fuji/c-chain/address/0x41A909c5beBbDc20C2FAD44a6E6E5A87E0DAa3cE
+- Deploy tx: https://testnet.snowtrace.io/tx/0x855377a0b32778374e8cb30ab6bc08cd22ede88ee116772f4704dbec00845d18
+
+### Six sample receivables (team samples, open on the live market)
+
+Registered on the live InvoiceMarket by the deployer as seller, with the demo buyer `0xa2A3bB4fbD9B36C984b6EEB10D4ee0706A9Ab2fE`
+as buyer; confirmed by the demo buyer; published in the registry by the seller. **Left unfunded** (status Confirmed).
+These are team samples, not real invoices: the invoice numbers, countries and sectors are made up. Because they are
+open confirmed receivables on the live market, they also appear on the existing Funder page whether or not the
+marketplace page is switched on.
+
+Invoice hash = `keccak256(abi.encodePacked(seller, invoiceNo))`. Discount `d` was chosen so the funder's annualised
+yield `d / (1 − d) × 365 / days` is 8–12%. Blocks 62116058–62116095, 2026-12-05 00:29:21–00:30:02 UTC. Due dates are
+00:29:05 UTC on the date shown.
+
+| id | invoice no | face (USDC) | price (USDC) | tenor (due) | discount bps | yield/yr | country | sector | register | confirm | publish |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 22 | `PESHIN-SAMPLE-20261205-1` | 20 | 19.868 | 30 d (2027-01-04) | 66 | ~8.1% | `DE` | 1 textiles and apparel | [`0x8e64238e…`](https://testnet.snowtrace.io/tx/0x8e64238e6b40f92a724f1607e87946661d48f77a3e94d35e75c6d36979024b91) | [`0xffb7c691…`](https://testnet.snowtrace.io/tx/0xffb7c69111d4c902fee9a17912d931b459652290294758ce3a62c9f09b72896f) | [`0x6bd0bada…`](https://testnet.snowtrace.io/tx/0x6bd0bada230f5631b7235f020ff0761ac58feb9665ab1a58a91da04902b5d075) |
+| 23 | `PESHIN-SAMPLE-20261205-2` | 15 | 14.8335 | 45 d (2027-01-19) | 111 | ~9.1% | `IT` | 2 automotive and parts | [`0x9e09e121…`](https://testnet.snowtrace.io/tx/0x9e09e121e7e972096675cdc00b1935d05a6c8fbd684663dc1b388c78ef45c023) | [`0xbdd3f61b…`](https://testnet.snowtrace.io/tx/0xbdd3f61bc0d71876a530b5e4bcba5ef32f3f1471d95653641f9316e33d96d80d) | [`0x94a1ae63…`](https://testnet.snowtrace.io/tx/0x94a1ae6317b482b9b5f5bbf0c5102f833464fc4b7d0d29512811b3849c74400f) |
+| 24 | `PESHIN-SAMPLE-20261205-3` | 18 | 17.7048 | 60 d (2027-02-03) | 164 | ~10.1% | `GB` | 3 machinery | [`0x0f45013a…`](https://testnet.snowtrace.io/tx/0x0f45013abb9c3a5ad86341270351c2aab66fa98e0f4545426523102efc1a4499) | [`0xbfa0e2f4…`](https://testnet.snowtrace.io/tx/0xbfa0e2f455cbcf66827a39e7c19497db086430923c4499c2890b7b2faa823458) | [`0xa52e2e1e…`](https://testnet.snowtrace.io/tx/0xa52e2e1ec6726e8fc32cbb550ecaf8c7d3f99aef3f4f26106ddb1795cd64512b) |
+| 25 | `PESHIN-SAMPLE-20261205-4` | 12 | 11.754 | 75 d (2027-02-18) | 205 | ~10.2% | `US` | 4 furniture | [`0x84cddc8c…`](https://testnet.snowtrace.io/tx/0x84cddc8c88c61bd9f72fb2662fe76d09a10a6443821e81c7c2937cd3a87076dd) | [`0xfbf3c30c…`](https://testnet.snowtrace.io/tx/0xfbf3c30c8c050ef6a3a9cd3fb94da3ae215216af0c902f8ce37a4c09ffb87632) | [`0x83b4b0f7…`](https://testnet.snowtrace.io/tx/0x83b4b0f7a1f24478ef230849f5afa7596080bf428558df0e14956e2fb07ad271) |
+| 26 | `PESHIN-SAMPLE-20261205-5` | 20 | 19.468 | 90 d (2027-03-05) | 266 | ~11.1% | `NL` | 5 food and agriculture | [`0x2cf31d52…`](https://testnet.snowtrace.io/tx/0x2cf31d526029c525a06cc35df3d47503eb513cba01331b91a2a3fa21930d9ee0) | [`0x1bc2fa1c…`](https://testnet.snowtrace.io/tx/0x1bc2fa1c77ce24b451fde388985fa61c9aa169da27d5921686fa9d8dae7d7c3a) | [`0xd78a52f1…`](https://testnet.snowtrace.io/tx/0xd78a52f1116a02e2e6f2728b5c1e6504ec34efa7f3597b10a1cce950a125b7d0) |
+| 27 | `PESHIN-SAMPLE-20261205-6` | 16 | 15.4 | 120 d (2027-04-04) | 375 | ~11.9% | `AE` | 7 steel and metals | [`0xc02cd3c7…`](https://testnet.snowtrace.io/tx/0xc02cd3c7763fe3f088b6fc2c39501449abd1cfb00cbb20b3c288f88b56d8ddb6) | [`0x9b4bb4c9…`](https://testnet.snowtrace.io/tx/0x9b4bb4c9fe5f908c1ceeecbca335cfc3b14717a2486558816ab8996ac93d595a) | [`0x08a5884c…`](https://testnet.snowtrace.io/tx/0x08a5884c12d01cc6e0a3767fa65fe3d828f85b1c0c06f9d8968adc495c4fbddd) |
+
+Full hashes:
+- id 22: register `0x8e64238e6b40f92a724f1607e87946661d48f77a3e94d35e75c6d36979024b91`, confirm `0xffb7c69111d4c902fee9a17912d931b459652290294758ce3a62c9f09b72896f`, publish `0x6bd0bada230f5631b7235f020ff0761ac58feb9665ab1a58a91da04902b5d075`
+- id 23: register `0x9e09e121e7e972096675cdc00b1935d05a6c8fbd684663dc1b388c78ef45c023`, confirm `0xbdd3f61bc0d71876a530b5e4bcba5ef32f3f1471d95653641f9316e33d96d80d`, publish `0x94a1ae6317b482b9b5f5bbf0c5102f833464fc4b7d0d29512811b3849c74400f`
+- id 24: register `0x0f45013abb9c3a5ad86341270351c2aab66fa98e0f4545426523102efc1a4499`, confirm `0xbfa0e2f455cbcf66827a39e7c19497db086430923c4499c2890b7b2faa823458`, publish `0xa52e2e1ec6726e8fc32cbb550ecaf8c7d3f99aef3f4f26106ddb1795cd64512b`
+- id 25: register `0x84cddc8c88c61bd9f72fb2662fe76d09a10a6443821e81c7c2937cd3a87076dd`, confirm `0xfbf3c30c8c050ef6a3a9cd3fb94da3ae215216af0c902f8ce37a4c09ffb87632`, publish `0x83b4b0f7a1f24478ef230849f5afa7596080bf428558df0e14956e2fb07ad271`
+- id 26: register `0x2cf31d526029c525a06cc35df3d47503eb513cba01331b91a2a3fa21930d9ee0`, confirm `0x1bc2fa1c77ce24b451fde388985fa61c9aa169da27d5921686fa9d8dae7d7c3a`, publish `0xd78a52f1116a02e2e6f2728b5c1e6504ec34efa7f3597b10a1cce950a125b7d0`
+- id 27: register `0xc02cd3c7763fe3f088b6fc2c39501449abd1cfb00cbb20b3c288f88b56d8ddb6`, confirm `0x9b4bb4c9fe5f908c1ceeecbca335cfc3b14717a2486558816ab8996ac93d595a`, publish `0x08a5884c12d01cc6e0a3767fa65fe3d828f85b1c0c06f9d8968adc495c4fbddd`
+
+### Checked on-chain afterwards (read directly, not from the script log)
+
+- `market()` on the registry returns `0x2526ce29A3f98373b2ee121aE1A899c9F140D8c4`; the market's `nextId` is 28.
+- `getReceivable(22…27)`: each has seller `0x13C9…C629`, buyer `0xa2A3…b2fE`, investor zero, `fundedAmount` 0,
+  status 2 (Confirmed), and the face, discount and due date in the table.
+- `getListing(22…27)`: each returns `listed = true`, the country and sector in the table, `publishedBy` the seller, and
+  `publishedAt` between 1796430561 and 1796430602.
+- All 19 receipts have status 1.
+
+### Wallet balances around the deploy and seeding (read with `cast` before 00:29 and after 00:30 UTC)
+
+| wallet | USDC before | USDC after | AVAX before | AVAX after |
+|---|---|---|---|---|
+| Deployer / seller `0x13C9…C629` | 1,250.6 | 1,250.6 | 0.349972532853417600 | 0.349972532519924800 |
+| Demo buyer `0xa2A3…b2fE` | 693.5 | 693.5 | 0.049971802455222320 | 0.049971802425823280 |
+
+No USDC moved: registering, confirming and publishing transfer nothing.

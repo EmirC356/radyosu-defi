@@ -5,6 +5,8 @@ in place and adding ours below them. Every test named here exists in `contracts/
 and passes (`forge test -vvv`: 76 passed, 0 failed, on 2026-12-03). Fuzz runs: 1000.
 On the `pool` branch, the PeshinPool section at the end adds 46 tests in `contracts/test/PeshinPool.t.sol`
 (all 122 pass, 2026-12-04).
+On the `marketplace` branch, the ListingRegistry section at the end adds 28 tests in
+`contracts/test/ListingRegistry.t.sol` (all 150 across the three contracts pass, 2026-12-05).
 
 | Risk | Applies? | How it is handled | Test |
 |---|---|---|---|
@@ -109,3 +111,20 @@ mevzuat.spk.gov.tr): [SPK fund guide](https://spk.gov.tr/kurumlar/fonlar/yatirim
 | `fundInvoice` (pool → seller, via the market) | `test_fundInvoice_paysSellerAndTracks` | not underwriter, not confirmed, unknown id, already funded, tenor, per-invoice cap, per-buyer cap, idle cash, list full, pool removed as funder |
 | share `transfer` | `test_shareTransfer_onlyToAllowlisted` | to a non-allowlisted account |
 | repayment into the pool (buyer or seller → pool, via the market) | `test_repayment_raisesSharePrice`, `test_lateBuyerRepayment_restoresSharePrice`, `test_recourse_restoresSharePrice` | N/A (no pool code runs) |
+
+## ListingRegistry (marketplace listings, `marketplace` branch)
+
+`contracts/src/ListingRegistry.sol`, deployed at `0x41A909c5beBbDc20C2FAD44a6E6E5A87E0DAa3cE`. Every test named here
+exists in `contracts/test/ListingRegistry.t.sol` and passes (28 tests, fuzz runs 1000, 2026-12-05).
+
+| Risk | Applies? | How it is handled | Test |
+|---|---|---|---|
+| Funds at risk | No | The registry holds and moves no funds and has no payable function. InvoiceMarket never reads it, so it can't change who funds, what is paid or to whom. Any allowlisted funder can fund any confirmed receivable, listed or not | `test_publish_doesNotAffectFunding`, `test_unlistedReceivable_canBeFunded` |
+| Labels are self-declared and unverified | Yes (disclosed) | The buyer country and sector are typed in by whoever lists the receivable. Nobody checks them against the invoice, the customs documents or the buyer. The contract only checks the format: two uppercase ASCII letters (so a non-existent code like `ZZ` passes) and a sector from 1 to 9. A funder must not rely on them; in production the licensed factoring company checks the documents off-chain. The six listings on Fuji are team samples with made-up labels | `test_publish_revertsOnBadCountry`, `test_publish_revertsOnBadSector`, `testFuzz_publish_country`, `testFuzz_publish_validCountry`, `testFuzz_publish_sector` |
+| Listing is not privacy | Yes (disclosed) | Every receivable (seller, buyer, amount, due date, discount) is public on Fuji whether or not it is listed. Not listing a receivable hides nothing; listing only adds two labels and makes it easier to find. Privacy would need a permissioned L1, which this build does not have | N/A (design) |
+| Who can label | Yes | Only the receivable's seller or buyer, as recorded on the market, can publish or unpublish; anyone else reverts. Because the seller names the buyer address when registering, a seller can name any address as buyer, and that address can then label the receivable too. One listing per receivable: publish reverts while a listing exists, whoever made it, so the other party can't overwrite the labels, but either party can unpublish the other's listing and publish its own | `test_publish_revertsForStranger`, `test_publish_revertsForFunderAndOwner`, `testFuzz_publish_strangerAlwaysReverts`, `test_unpublish_revertsForStranger`, `test_publish_bothPartiesSameReceivable`, `test_unpublish_byBuyerOfSellersListing`, `test_publish_revertsWhenPublishedTwice` |
+| Stale listings | Yes (documented) | Only Registered or Confirmed receivables can be listed, but a listing is not removed automatically once the receivable is funded, repaid or defaulted. Readers must check the receivable's status on the market (the web app filters on it); either party can still unpublish | `test_publish_revertsAfterFunded`, `test_publish_revertsWhenRepaid`, `test_publish_revertsWhenDefaulted`, `test_listingAfterFunded_staysAndCanBeUnpublished`, `test_publish_revertsForUnknownId` |
+| Admin power | None | No owner, no admin function, no upgrade, no pause. The market address is an immutable set at deploy | `test_constructor_setsMarket`, `test_constructor_revertsOnZero`, `test_constructor_revertsOnEOA` |
+
+- **Slither 0.11.6** (`slither src/ListingRegistry.sol --filter-paths "lib/"`): no findings in `ListingRegistry.sol`. The only results are the four existing `timestamp` notes on `InvoiceMarket`.
+- **`forge coverage`:** `src/ListingRegistry.sol` 100% of lines (25/25), statements (43/43), branches (10/10) and functions (5/5).
