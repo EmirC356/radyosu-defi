@@ -157,7 +157,7 @@ export function SellerForm({ children }: { children?: ReactNode }) {
   const price = parsed.face && parsed.bps !== null ? economics({ faceAmount: parsed.face, discountBps: parsed.bps }, 0).price : null;
   const b = txButton(state, t.seller.submit);
   const chip = (on: boolean) =>
-    `flex min-h-[84px] flex-col items-center justify-center rounded-[14px] border px-1 py-2 text-center transition-colors ${
+    `flex min-h-[84px] flex-col items-center justify-center rounded-control border px-1 py-2 text-center transition-colors ${
       on ? "border-primary bg-primary text-primary-fg" : "border-line bg-surface-2 text-ink hover:border-future"
     }`;
 
@@ -220,7 +220,7 @@ export function SellerForm({ children }: { children?: ReactNode }) {
             )}
           </div>
 
-          <div className="rounded-[18px] border border-plum-line bg-plum px-6 py-[22px]" aria-live="polite">
+          <div className="rounded-card border border-plum-line bg-plum px-6 py-[22px]" aria-live="polite">
             <p className="text-[16px] text-plum-ink">{t.seller.receive}</p>
             <p key={price?.toString()} className="rise mb-1 mt-1.5 text-[36px] font-[650] tracking-[-0.03em] tabular-nums sm:text-[44px]">
               {price !== null ? (

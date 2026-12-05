@@ -61,7 +61,7 @@ const resultTone: Record<ResultTone, { cls: string; icon: IconName; title: strin
 export function TxResult({ tone, title, children }: { tone: ResultTone; title: string; children?: ReactNode }) {
   const r = resultTone[tone];
   return (
-    <div className={`rise flex items-start gap-3.5 rounded-[18px] border p-5 ${r.cls}`}>
+    <div className={`rise flex items-start gap-3.5 rounded-card border p-5 ${r.cls}`}>
       <Icon name={r.icon} size={24} strokeWidth={2} className={r.title} />
       <div className="flex min-w-0 flex-col gap-1">
         <strong className={`text-[18px] ${r.title}`}>{title}</strong>

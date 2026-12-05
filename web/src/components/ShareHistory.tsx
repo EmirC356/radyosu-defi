@@ -61,7 +61,7 @@ export function ShareHistory() {
           return (
             <li
               key={p.key}
-              className={`flex flex-col gap-1.5 rounded-[16px] border px-4 py-3.5 ${drop ? "border-danger-line bg-danger-bg" : "border-line bg-surface-2"}`}
+              className={`flex flex-col gap-1.5 rounded-control border px-4 py-3.5 ${drop ? "border-danger-line bg-danger-bg" : "border-line bg-surface-2"}`}
             >
               <span className={`text-[22px] font-semibold tabular-nums ${drop ? "text-danger" : ""}`}>{v !== null ? price6(v) : "…"}</span>
               <span className="text-[14px] leading-snug text-ink-2">{t.pool.history.points[p.key]}</span>

@@ -33,9 +33,9 @@ export default function Home() {
           </div>
           <ol className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {t.home.steps.map((s, i) => (
-              <li key={i} className="rounded-[20px] border border-line bg-surface p-7">
+              <li key={i} className="rounded-card border border-line bg-surface p-7">
                 <span
-                  className="steps-dot inline-grid h-11 w-11 place-items-center rounded-[12px] font-mono text-[18px] font-semibold"
+                  className="steps-dot inline-grid h-11 w-11 place-items-center rounded-control font-mono text-[18px] font-semibold"
                   style={{ animationDelay: `${i * 2.2}s` }}
                 >
                   {i + 1}

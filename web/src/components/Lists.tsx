@@ -30,7 +30,7 @@ export function ReceivableList({
           {t.common.error} <span className="font-mono text-[13px]">{(q.error as Error).message.split("\n")[0]}</span>
         </Notice>
       ) : items.length === 0 ? (
-        <p className="rounded-[18px] border border-dashed border-line px-5 py-5 text-[16px] text-muted">{empty}</p>
+        <p className="rounded-card border border-dashed border-line px-5 py-5 text-[16px] text-muted">{empty}</p>
       ) : (
         <div className="flex flex-col gap-2.5">{items.map((r) => <div key={r.id.toString()}>{render(r)}</div>)}</div>
       )}

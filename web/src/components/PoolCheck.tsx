@@ -148,7 +148,7 @@ export function PoolCheck() {
           [t.poolCheck.capBuyer, pool ? t.poolCheck.capOf(bpsToPercent(pool.maxBuyerBps)) : "…", buyerCap !== null ? t.poolCheck.capNow(usdc(buyerCap)) : ""],
           [t.poolCheck.capTenor, pool ? t.poolCheck.capDays(String(Math.round(pool.maxTenorDays))) : "…", t.poolCheck.capTenorSub],
         ].map(([k, v, sub]) => (
-          <div key={k} className="rounded-[16px] border border-line bg-surface-2 px-4 py-3.5">
+          <div key={k} className="rounded-control border border-line bg-surface-2 px-4 py-3.5">
             <p className="text-[14px] text-muted sm:text-[15px]">{k}</p>
             <p className="mt-1 text-[20px] font-semibold tabular-nums">{v}</p>
             {sub && <p className="mt-0.5 text-[14px] text-muted">{sub}</p>}

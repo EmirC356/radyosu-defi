@@ -133,11 +133,11 @@ export function MarketplaceScreen() {
             {t.common.error}
           </Notice>
         ) : shown.length === 0 ? (
-          <p className="rounded-[18px] border border-dashed border-line px-5 py-5 text-[16px] leading-relaxed text-muted">
+          <p className="rounded-card border border-dashed border-line px-5 py-5 text-[16px] leading-relaxed text-muted">
             {filtered ? t.marketplace.emptyFiltered : t.marketplace.empty}
           </p>
         ) : (
-          <div className="overflow-x-auto rounded-[18px] border border-line">
+          <div className="overflow-x-auto rounded-card border border-line">
             <table className="w-full min-w-[860px] border-collapse text-left text-[15px]">
               <thead className="bg-surface-2 text-[14px] text-muted">
                 <tr>
@@ -263,7 +263,7 @@ function DataAccess() {
       <Card className="flex flex-col gap-3">
         <code className="break-all font-mono text-[15px] text-ink">GET {origin}/api/marketplace</code>
         {examples.map((e) => (
-          <pre key={e} className="overflow-x-auto rounded-[12px] bg-bg px-4 py-3 font-mono text-[13px] text-ink-2 sm:text-[14px]">
+          <pre key={e} className="overflow-x-auto rounded-control bg-bg px-4 py-3 font-mono text-[13px] text-ink-2 sm:text-[14px]">
             curl &quot;{e}&quot;
           </pre>
         ))}

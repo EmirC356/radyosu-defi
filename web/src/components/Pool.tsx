@@ -43,7 +43,7 @@ function Exposures() {
       {!q.data || !all.data ? (
         <p className="text-[16px] text-muted">{q.isError || all.isError ? t.common.error : t.common.loading}</p>
       ) : rows.length === 0 ? (
-        <p className="rounded-[18px] border border-dashed border-line px-5 py-5 text-[16px] text-muted">{t.pool.exposuresEmpty}</p>
+        <p className="rounded-card border border-dashed border-line px-5 py-5 text-[16px] text-muted">{t.pool.exposuresEmpty}</p>
       ) : (
         <div className="flex flex-col gap-2.5">
           {rows.map(({ r, value }) => (
@@ -153,7 +153,7 @@ function Position() {
   const a = acct.data;
   if (!a) return <p className="text-[16px] text-muted">{acct.isError ? t.common.error : t.common.loading}</p>;
   const notAllowed = (
-    <div className="flex items-start gap-3.5 rounded-[18px] border border-danger-line bg-danger-bg p-5" role="status">
+    <div className="flex items-start gap-3.5 rounded-card border border-danger-line bg-danger-bg p-5" role="status">
       <Icon name="lock" size={22} strokeWidth={2} className="mt-0.5 text-danger" />
       <div className="space-y-1">
         <p className="text-[15px] font-semibold text-danger">{t.pool.notDepositorTag}</p>
@@ -173,14 +173,14 @@ function Position() {
           </span>
         )}
       </div>
-      <div role="tablist" aria-label={t.pool.actionLabel} className="grid grid-cols-2 gap-1 rounded-[14px] border border-line bg-surface-2 p-1">
+      <div role="tablist" aria-label={t.pool.actionLabel} className="grid grid-cols-2 gap-1 rounded-control border border-line bg-surface-2 p-1">
         {(["deposit", "withdraw"] as const).map((k) => (
           <button
             key={k}
             role="tab"
             aria-selected={mode === k}
             onClick={() => setMode(k)}
-            className={`h-[50px] rounded-[11px] text-[17px] font-semibold transition-colors ${mode === k ? "bg-line text-ink" : "text-muted hover:text-ink"}`}
+            className={`h-[50px] rounded-[7px] text-[17px] font-semibold transition-colors ${mode === k ? "bg-line text-ink" : "text-muted hover:text-ink"}`}
           >
             {k === "deposit" ? t.pool.deposit : t.pool.withdraw}
           </button>
@@ -261,7 +261,7 @@ export function PoolScreen() {
             [t.pool.idle, s ? noUnit(usdc(s.idle)) : "…", t.pool.idleSub],
             [t.pool.supply, s ? shares(s.supply) : "…", undefined],
           ].map(([k, v, sub]) => (
-            <div key={k} className="min-w-0 rounded-[16px] border border-line bg-surface-2 px-4 py-3.5" title={sub}>
+            <div key={k} className="min-w-0 rounded-control border border-line bg-surface-2 px-4 py-3.5" title={sub}>
               <dt className="text-[14px] text-muted sm:text-[15px]">{k}</dt>
               <dd className="mt-1 truncate text-[18px] font-semibold tabular-nums sm:text-[22px]">{v}</dd>
             </div>

@@ -99,7 +99,7 @@ export function ConnectButtons({ block = false }: { block?: boolean }) {
           key={c.uid}
           variant={i === 0 ? "primary" : "secondary"}
           size={block ? (i === 0 ? "lg" : "md") : "custom"}
-          className={block ? "w-full" : "h-11 rounded-[12px] px-5 text-[15px] font-semibold"}
+          className={block ? "w-full" : "h-11 rounded-control px-5 text-[15px] font-semibold"}
           onClick={() => {
             justConnected = true;
             connect({ connector: c, chainId: CHAIN.id });
@@ -140,7 +140,7 @@ export function WalletButton() {
           {bal.slice(cut)}
         </span>
       )}
-      <span className="inline-flex items-center gap-2 rounded-[12px] border border-line bg-btn-2 px-3.5 py-2.5 font-mono text-[14px]">
+      <span className="inline-flex items-center gap-2 rounded-control border border-line bg-btn-2 px-3.5 py-2.5 font-mono text-[14px]">
         <span className={`h-2 w-2 rounded-full ${onFuji ? "bg-connected" : "bg-danger"}`} aria-hidden />
         <span className="sr-only">{onFuji ? t.wallet.connected : t.wallet.wrongNetworkTag}: </span>
         {shortAddr(address)}

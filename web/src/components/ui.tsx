@@ -154,7 +154,7 @@ const btnVariant = {
 const btnSize = {
   lg: "h-[62px] w-full rounded-control px-6 text-[18px] font-[650] sm:text-[19px]",
   md: "h-[52px] rounded-control px-5 text-[16px] font-semibold",
-  sm: "h-10 rounded-[12px] px-3.5 text-[15px] font-semibold",
+  sm: "h-10 rounded-control px-3.5 text-[15px] font-semibold",
   custom: "",
 };
 
@@ -262,7 +262,7 @@ const noticeTone: Record<NoticeTone, { cls: string; icon: IconName; text: string
 export function Notice({ tone = "info", title, icon, children }: { tone?: NoticeTone; title?: ReactNode; icon?: IconName; children?: ReactNode }) {
   const n = noticeTone[tone];
   return (
-    <div className={`flex items-start gap-3.5 rounded-[18px] border px-5 py-4 text-[16px] leading-relaxed ${n.cls}`}>
+    <div className={`flex items-start gap-3.5 rounded-card border px-5 py-4 text-[16px] leading-relaxed ${n.cls}`}>
       <Icon name={icon ?? n.icon} size={22} strokeWidth={2} className={`mt-0.5 ${n.text}`} />
       <div className="min-w-0 flex-1 space-y-1">
         {title && <p className={`font-semibold ${n.text}`}>{title}</p>}
@@ -306,7 +306,7 @@ export function Row({ href, amount, line, pill }: { href: string; amount: ReactN
   return (
     <Link
       href={href}
-      className="flex items-center gap-4 rounded-[18px] border border-line bg-surface px-5 py-5 text-ink transition-colors hover:border-future hover:bg-btn-2 sm:gap-[18px] sm:px-[22px]"
+      className="flex items-center gap-4 rounded-card border border-line bg-surface px-5 py-5 text-ink transition-colors hover:border-future hover:bg-btn-2 sm:gap-[18px] sm:px-[22px]"
     >
       {/* On phones the pill goes under the text, so a long one ("Repaid under recourse") can't squeeze it. */}
       <span className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center sm:gap-[18px]">

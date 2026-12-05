@@ -69,9 +69,9 @@
   /* Geist (the kit's one font), loaded by next/font in app/layout.tsx. Geist Mono only for addresses, hashes, eyebrows. */
   --rf-font-sans: var(--font-geist), system-ui, sans-serif;
   --rf-font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --rf-radius-control: 16px;
-  --rf-radius-input: 14px;
-  --rf-radius-card: 24px;
+  --rf-radius-control: 10px;
+  --rf-radius-input: 10px;
+  --rf-radius-card: 14px;
 }
 
 @theme inline {

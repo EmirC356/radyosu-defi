@@ -134,7 +134,7 @@ export function BuyerScreen() {
   const sim = <SimLine summary={t.simulated.here.buyer} keys={["buyerPlayed", "testUsdc"]} note={t.simulated.roles} />;
   return (
     <Gate gated={sim}>
-      <div role="tablist" aria-label={t.buyer.tabsLabel} className="grid grid-cols-3 gap-1 rounded-[14px] border border-line bg-surface-2 p-1">
+      <div role="tablist" aria-label={t.buyer.tabsLabel} className="grid grid-cols-3 gap-1 rounded-control border border-line bg-surface-2 p-1">
         {(Object.keys(buyerTabs) as BuyerTab[]).map((k) => (
           <button
             key={k}
@@ -143,7 +143,7 @@ export function BuyerScreen() {
             aria-selected={tab === k}
             aria-controls={`panel-${k}`}
             onClick={() => setTab(k)}
-            className={`flex h-[50px] items-center justify-center gap-2 rounded-[11px] text-[16px] font-semibold transition-colors sm:text-[17px] ${
+            className={`flex h-[50px] items-center justify-center gap-2 rounded-[7px] text-[16px] font-semibold transition-colors sm:text-[17px] ${
               tab === k ? "bg-line text-ink" : "text-muted hover:text-ink"
             }`}
           >
@@ -282,7 +282,7 @@ export function InvestorScreen() {
                   type="button"
                   aria-pressed={on}
                   onClick={() => setPicked(r.id)}
-                  className={`flex w-full items-center gap-4 rounded-[18px] border-2 px-5 py-5 text-left transition-colors sm:px-[22px] ${
+                  className={`flex w-full items-center gap-4 rounded-card border-2 px-5 py-5 text-left transition-colors sm:px-[22px] ${
                     on ? "border-primary bg-plum" : "border-line bg-surface hover:border-future"
                   }`}
                 >
