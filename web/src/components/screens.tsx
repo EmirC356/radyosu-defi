@@ -1,10 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useConnection } from "wagmi";
 import { t } from "@/i18n";
+import { LISTINGS_ADDRESS } from "@/lib/config";
 import { dateFromSec, percent, bpsToPercent, timeUntil, usdc } from "@/lib/format";
 import { isPastDue, sameAddress, Status, type Receivable } from "@/lib/receivable";
+import { useMarketplace } from "@/hooks/useListings";
 import { useIsFunder, useReceivables } from "@/hooks/useReceivables";
 import { ReceivableList } from "./Lists";
 import { ActionButton, InvoiceRow, StatusPill, useEconomics } from "./Receivable";
@@ -197,7 +200,7 @@ function NotApprovedCard() {
 }
 
 /** One card for the selected invoice: what the funder pays, gets back and earns, then the Fund button. */
-function FundCard({ r }: { r: Receivable }) {
+export function FundCard({ r }: { r: Receivable }) {
   const e = useEconomics(r);
   return (
     <Card tone="default" className="rise flex flex-col gap-[22px]" key={r.id.toString()}>
@@ -228,6 +231,18 @@ function FundCard({ r }: { r: Receivable }) {
   );
 }
 
+/** Marketplace on only: a funder row that is one of the team's sample listings (listed by the market owner's test key) says so. */
+function SampleTag({ id }: { id: bigint }) {
+  const q = useMarketplace();
+  const l = q.data?.listings.get(id.toString());
+  if (!LISTINGS_ADDRESS || !l || !sameAddress(l.publishedBy, q.data?.owner)) return null;
+  return (
+    <span className="mt-1 inline-block self-start whitespace-nowrap rounded-full border border-dashed border-sim/60 px-2 py-0.5 font-mono text-[12px] text-sim">
+      {t.marketplace.sample}
+    </span>
+  );
+}
+
 export function InvestorScreen() {
   const { address } = useConnection();
   // The server never knows the wallet; render the wallet-dependent parts only after hydration.
@@ -243,6 +258,13 @@ export function InvestorScreen() {
 
   return (
     <Gate needsWallet={false}>
+      {LISTINGS_ADDRESS && (
+        <p className="-mt-2 text-[16px]">
+          <Link className="link font-semibold" href="/marketplace">
+            {t.marketplace.discover} →
+          </Link>
+        </p>
+      )}
       {mounted && onFuji && funder.data === true && (
         <p className="-mt-2 flex items-center gap-2 text-[15px] text-success">
           <Icon name="checkCircle" size={18} strokeWidth={2} />
@@ -273,6 +295,7 @@ export function InvestorScreen() {
                     <span className="text-[15px] text-muted sm:text-[16px]">
                       {t.investor.rowFund(r.id.toString(), bpsToPercent(r.discountBps), dateFromSec(r.dueDate))}
                     </span>
+                    <SampleTag id={r.id} />
                   </span>
                   <StatusPill r={r} />
                 </button>
