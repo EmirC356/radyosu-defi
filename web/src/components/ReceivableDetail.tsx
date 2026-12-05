@@ -15,9 +15,9 @@ import { loadTx } from "@/lib/txlog";
 import { useIsFunder, useMarketParams, useReceivable } from "@/hooks/useReceivables";
 import { useDemoStatus } from "@/hooks/useDemo";
 import { ActionButton, PartyValue, StatusPill, useEconomics } from "./Receivable";
-import { BigAmount, Card, DetailsBox, Dl, Eyebrow, H2, Icon, Notice, SimBadge } from "./ui";
+import { BigAmount, Card, DetailsBox, Dl, Eyebrow, H2, Icon, Notice } from "./ui";
 import { ListingControls } from "./ListingControls";
-import { SimDetails } from "./Mocks";
+import { SimLine, SimMark } from "./Mocks";
 import { Gate, useOnFuji } from "./Wallet";
 import { RecourseAction, SellerCheck } from "./screens";
 import { DemoAction, useIsDemoReceivable } from "./Demo";
@@ -113,8 +113,9 @@ function Timeline({ r }: { r: Receivable }) {
                 {step === "Repaid" && sameAddress(fromLogs?.actor, r.seller) ? t.receivable.steps.RepaidRecourse : t.receivable.steps[step]}
               </p>
               {simulated && (
-                <p className="mt-1.5" title={t.simulated.demoStep}>
-                  <SimBadge />
+                <p className="mt-1.5 flex items-center gap-2 text-[14px] text-muted" title={t.simulated.demoStep}>
+                  <SimMark k="buyerPlayed" />
+                  {t.simulated.label}
                 </p>
               )}
               {done && step === "Repaid" && fromLogs?.actor && (
@@ -317,7 +318,7 @@ function DetailBody({ r }: { r: Receivable }) {
             ]}
           />
         </DetailsBox>
-        <SimDetails
+        <SimLine
           summary={t.simulated.here.invoice(params ? duration(params.gracePeriod) : "…")}
           keys={["buyerPlayed", "serverRules", "grace", "invoiceCheck", "usdcPayout", "testUsdc"]}
         />

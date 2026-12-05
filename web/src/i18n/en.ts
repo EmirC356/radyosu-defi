@@ -116,16 +116,23 @@ export const en = {
 
   simulated: {
     label: "Simulated",
+    /** Tooltip and aria-label of the amber ✱ next to a simulated thing. */
+    mark: (title: string) => `Simulated in this demo: ${title}`,
+    /** The quiet line at the bottom of each screen, before the names of that screen's mocks. */
+    line: "Simulated in this demo",
+    seeAll: "See all",
+    onThisPage: "On this page",
+    elsewhere: "Elsewhere in the demo",
     /** The home box: all eight mocks, visible without a click. */
     homeLead: "Everything else runs on real contracts on Fuji.",
     /** Summary line of the closed SIMULATED box at the bottom of each screen: the names of that screen's mocks. */
     here: {
-      seller: "Here: no document check · USDC payout · test USDC",
+      seller: "no document check · USDC payout · test USDC",
       sellerDemo: " · demo wallet limits",
-      buyer: "Here: the team plays the buyer · test USDC",
-      funder: "Here: no funder KYC · USDC payout · test USDC",
-      pool: "Here: no participant KYC · test USDC",
-      invoice: (grace: string) => `Here: team wallets sign demo steps · ${grace} grace · test USDC`,
+      buyer: "the team plays the buyer · test USDC",
+      funder: "no funder KYC · USDC payout · test USDC",
+      pool: "no participant KYC · test USDC",
+      invoice: (grace: string) => `team wallets sign demo steps · ${grace} grace · test USDC`,
     },
     roles: "Exporter, buyer and funder must be three different wallet accounts. Switch account in your wallet to change role.",
     demoStep:
@@ -374,7 +381,7 @@ export const en = {
     /** Word for word, as the team set it. */
     disclaimer:
       "Listings are demo samples. Country and sector are self-reported and unverified. Listing adds the receivable to the marketplace and makes any newly submitted labels public on-chain.",
-    here: "Here: self-reported labels · hand-filled funder allowlist · test USDC",
+    here: "self-reported labels · hand-filled funder allowlist · test USDC",
     filtersTitle: "Filter and sort",
     country: "Buyer country",
     sector: "Sector",

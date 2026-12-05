@@ -10,7 +10,7 @@ import { sameAddress, Status, type Receivable } from "@/lib/receivable";
 import { usePoolAccount, usePoolState } from "@/hooks/usePool";
 import { useReceivables } from "@/hooks/useReceivables";
 import { useTx } from "@/hooks/useTx";
-import { SimDetails } from "./Mocks";
+import { SimLine } from "./Mocks";
 import { PoolCheck } from "./PoolCheck";
 import { ShareHistory } from "./ShareHistory";
 import { StatusPill } from "./Receivable";
@@ -287,7 +287,7 @@ export function PoolScreen() {
             </li>
           </ul>
         </DetailsBox>
-        <SimDetails summary={t.simulated.here.pool} keys={["kyc", "testUsdc"]} />
+        <SimLine summary={t.simulated.here.pool} keys={["kyc", "testUsdc"]} />
       </div>
     </>
   );

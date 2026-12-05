@@ -13,8 +13,8 @@ import { saveTx } from "@/lib/txlog";
 import { useTx } from "@/hooks/useTx";
 import { capText, useDemoStatus } from "@/hooks/useDemo";
 import { TxStatus, txButton } from "./TxStatus";
-import { Button, Card, ErrorText, Field, Icon, inputCls, SimulatedBadge } from "./ui";
-import { SimDetails, useMockText } from "./Mocks";
+import { Button, Card, ErrorText, Field, Icon, inputCls } from "./ui";
+import { SimLine, SimMark, useMockText } from "./Mocks";
 
 const registeredSelector = toEventSelector(marketAbi.find((x) => x.type === "event" && x.name === "Registered")! as never);
 
@@ -268,7 +268,12 @@ export function SellerForm({ children }: { children?: ReactNode }) {
                 </Button>
               )}
             </div>
-            {isDemoBuyer && (overDemoCap ? <ErrorText>{t.demo.overCap(capText(demo))}</ErrorText> : <SimulatedBadge note={t.demo.cap(capText(demo))} />)}
+            {isDemoBuyer && (overDemoCap ? <ErrorText>{t.demo.overCap(capText(demo))}</ErrorText> : (
+              <span className="flex items-start gap-2 text-[14px] leading-relaxed text-muted">
+                <SimMark k="serverRules" className="mt-0.5" />
+                {t.demo.cap(capText(demo))}
+              </span>
+            ))}
           </Field>
 
           <div className="space-y-2.5">
@@ -314,10 +319,10 @@ export function SellerForm({ children }: { children?: ReactNode }) {
         </form>
       </Card>
       {children}
-      <SimDetails
+      <SimLine
         summary={t.simulated.here.seller + (isDemoBuyer ? t.simulated.here.sellerDemo : "")}
         keys={isDemoBuyer ? ["invoiceCheck", "usdcPayout", "testUsdc", "buyerPlayed", "serverRules"] : ["invoiceCheck", "usdcPayout", "testUsdc"]}
-        extra={<li>{t.simulated.roles}</li>}
+        note={t.simulated.roles}
       />
     </>
   );

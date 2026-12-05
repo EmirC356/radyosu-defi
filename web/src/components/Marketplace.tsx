@@ -9,9 +9,9 @@ import { applyFilters, buildRows, countryName, DEFAULT_FILTERS, SECTORS, SORT_KE
 import { sameAddress } from "@/lib/receivable";
 import { useIsFunder } from "@/hooks/useReceivables";
 import { useMarketplace } from "@/hooks/useListings";
-import { SimDetails } from "./Mocks";
+import { SimLine, SimMark } from "./Mocks";
 import { FundCard } from "./screens";
-import { Card, H2, Notice, Pill, SimBadge, inputCls } from "./ui";
+import { Card, H2, Notice, Pill, inputCls } from "./ui";
 import { FaucetHint, useMounted, useOnFuji } from "./Wallet";
 
 const dateText = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
@@ -62,10 +62,10 @@ export function MarketplaceScreen() {
 
   return (
     <>
-      <div className="flex items-start gap-3 rounded-[16px] border border-dashed border-sim/60 bg-sim-bg px-4 py-3 text-[15px] leading-relaxed sm:text-[16px]">
-        <SimBadge />
-        <p data-testid="marketplace-disclaimer">{t.marketplace.disclaimer}</p>
-      </div>
+      <p className="-mt-3 flex items-start gap-2.5 text-[15px] leading-relaxed text-ink-2">
+        <SimMark k="listings" className="mt-0.5" />
+        <span data-testid="marketplace-disclaimer">{t.marketplace.disclaimer}</span>
+      </p>
 
       <Card className="flex flex-col gap-4">
         <h2 className="text-[18px] font-semibold">{t.marketplace.filtersTitle}</h2>
@@ -164,9 +164,7 @@ export function MarketplaceScreen() {
           <h2 id="fund-panel" ref={panelHeading} tabIndex={-1} className="scroll-mt-24 rounded-[10px] text-[20px] font-semibold focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/20">
             {t.marketplace.panelTitle(String(selected.id), selected.faceAmount)}
             {selected.teamSample && " "}
-            {selected.teamSample && (
-              <span className="ml-1 inline-block whitespace-nowrap rounded-full border border-dashed border-sim/60 px-2 py-0.5 align-middle font-mono text-[12px] font-normal text-sim">{t.marketplace.sample}</span>
-            )}
+            {selected.teamSample && <SimMark k="listings" label={t.marketplace.sample} />}
           </h2>
           <FundPanel row={selected} />
         </section>
@@ -174,7 +172,7 @@ export function MarketplaceScreen() {
 
       <DataAccess />
       <FaucetHint />
-      <SimDetails summary={t.marketplace.here} keys={["listings", "kyc", "testUsdc"]} />
+      <SimLine summary={t.marketplace.here} keys={["listings", "kyc", "testUsdc"]} />
     </>
   );
 }
@@ -194,8 +192,10 @@ function ListingTr({ r, on, onPick }: { r: ListingRow; on: boolean; onPick: () =
           className="text-left"
         >
           <span className="sr-only">{t.marketplace.selectRow(String(r.id))}: </span>
-          <span className="block text-[17px] font-semibold tabular-nums">{r.faceAmount} USDC</span>
-          {r.teamSample && <span className="mt-1 inline-block whitespace-nowrap rounded-full border border-dashed border-sim/60 px-2 py-0.5 font-mono text-[12px] text-sim">{t.marketplace.sample}</span>}
+          <span className="whitespace-nowrap text-[17px] font-semibold tabular-nums">
+            {r.faceAmount} USDC{r.teamSample && " "}
+            {r.teamSample && <SimMark inert label={t.marketplace.sample} />}
+          </span>
         </button>
       </td>
       <td className="px-4 py-3.5 tabular-nums">{t.marketplace.days(r.termDays)}</td>

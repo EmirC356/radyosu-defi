@@ -13,7 +13,7 @@ import { ReceivableList } from "./Lists";
 import { ActionButton, InvoiceRow, StatusPill, useEconomics } from "./Receivable";
 import { SellerForm } from "./SellerForm";
 import { BigAmount, Card, Dl, Icon, Notice, Pill } from "./ui";
-import { SimDetails } from "./Mocks";
+import { SimLine, SimMark } from "./Mocks";
 import { ConnectButtons, FaucetHint, Gate, useMounted, useOnFuji } from "./Wallet";
 
 export function RolesHint() {
@@ -35,7 +35,7 @@ export function RecourseAction({ r }: { r: Receivable }) {
 export function SellerScreen() {
   const { address } = useConnection();
   return (
-    <Gate gated={<SimDetails summary={t.simulated.here.seller} keys={["invoiceCheck", "usdcPayout", "testUsdc"]} extra={<li>{t.simulated.roles}</li>} />}>
+    <Gate gated={<SimLine summary={t.simulated.here.seller} keys={["invoiceCheck", "usdcPayout", "testUsdc"]} note={t.simulated.roles} />}>
       <SellerForm>
         <ReceivableList
           title={t.seller.mine}
@@ -131,7 +131,7 @@ export function BuyerScreen() {
   const [tab, setTab] = useState<BuyerTab>("confirm");
   const mine = (r: Receivable) => sameAddress(r.buyer, address);
   const count = (k: BuyerTab) => (all.data ?? []).filter((r) => mine(r) && buyerTabs[k](r)).length;
-  const sim = <SimDetails summary={t.simulated.here.buyer} keys={["buyerPlayed", "testUsdc"]} extra={<li>{t.simulated.roles}</li>} />;
+  const sim = <SimLine summary={t.simulated.here.buyer} keys={["buyerPlayed", "testUsdc"]} note={t.simulated.roles} />;
   return (
     <Gate gated={sim}>
       <div role="tablist" aria-label={t.buyer.tabsLabel} className="grid grid-cols-3 gap-1 rounded-[14px] border border-line bg-surface-2 p-1">
@@ -236,11 +236,7 @@ function SampleTag({ id }: { id: bigint }) {
   const q = useMarketplace();
   const l = q.data?.listings.get(id.toString());
   if (!LISTINGS_ADDRESS || !l || !sameAddress(l.publishedBy, q.data?.owner)) return null;
-  return (
-    <span className="mt-1 inline-block self-start whitespace-nowrap rounded-full border border-dashed border-sim/60 px-2 py-0.5 font-mono text-[12px] text-sim">
-      {t.marketplace.sample}
-    </span>
-  );
+  return <SimMark inert label={t.marketplace.sample} />;
 }
 
 export function InvestorScreen() {
@@ -291,11 +287,12 @@ export function InvestorScreen() {
                   }`}
                 >
                   <span className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="text-[20px] font-semibold tabular-nums sm:text-[22px]">{usdc(r.faceAmount)}</span>
+                    <span className="text-[20px] font-semibold tabular-nums sm:text-[22px]">
+                      {usdc(r.faceAmount)} <SampleTag id={r.id} />
+                    </span>
                     <span className="text-[15px] text-muted sm:text-[16px]">
                       {t.investor.rowFund(r.id.toString(), bpsToPercent(r.discountBps), dateFromSec(r.dueDate))}
                     </span>
-                    <SampleTag id={r.id} />
                   </span>
                   <StatusPill r={r} />
                 </button>
@@ -314,7 +311,7 @@ export function InvestorScreen() {
         />
       )}
       <FaucetHint />
-      <SimDetails summary={t.simulated.here.funder} keys={["kyc", "usdcPayout", "testUsdc"]} extra={<li>{t.simulated.roles}</li>} />
+      <SimLine summary={t.simulated.here.funder} keys={LISTINGS_ADDRESS ? ["kyc", "usdcPayout", "testUsdc", "listings"] : ["kyc", "usdcPayout", "testUsdc"]} note={t.simulated.roles} />
     </Gate>
   );
 }

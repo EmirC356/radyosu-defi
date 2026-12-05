@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Header } from "@/components/Header";
+import { MocksPanel } from "@/components/Mocks";
 import { Providers } from "@/components/Providers";
 import { TxToast } from "@/components/TxToast";
 import { NetworkBanner } from "@/components/Wallet";
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </div>
           </footer>
           <TxToast />
+          <MocksPanel />
         </Providers>
       </body>
     </html>

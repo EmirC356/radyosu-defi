@@ -15,7 +15,8 @@ import { capText, demoErrorText, useDemoStatus, useDemoStep, type DemoReply, typ
 import { useEconomics } from "./Receivable";
 import { TxLink, TxStatus, txButton } from "./TxStatus";
 import { NoGasPanel } from "./Wallet";
-import { Button, ButtonLink, Card, Icon, SimBadge, Spinner } from "./ui";
+import { SimMark } from "./Mocks";
+import { Button, ButtonLink, Card, Icon, Spinner } from "./ui";
 
 /** The step the demo counterparties can take next on this receivable, if any. */
 export function nextStep(r: Receivable): DemoStepName | null {
@@ -112,7 +113,7 @@ export function DemoAction({ r, variant = "primary" }: { r: Receivable; variant?
   return (
     <div className="space-y-3">
       <p className="flex flex-wrap items-center gap-2.5 text-[15px] text-muted">
-        <SimBadge />
+        <SimMark k="buyerPlayed" />
         {t.demo.title}
       </p>
       {step && (
@@ -215,9 +216,10 @@ export function LiveRun() {
         </>
       ) : (
         <>
-          <SimBadge>
-            <span className="normal-case tracking-normal">&nbsp;· {t.liveRun.simTag}</span>
-          </SimBadge>
+          <p className="flex flex-wrap items-center gap-2.5 text-[15px] text-muted">
+            <SimMark k="buyerPlayed" />
+            {t.simulated.label} · {t.liveRun.simTag}
+          </p>
           <h3 className="text-[24px] font-semibold tracking-[-0.02em] sm:text-[28px]">
             {allDone ? t.liveRun.done(id ?? "") : t.liveRun.progress(id, current, LIVE_STEPS.length)}
           </h3>

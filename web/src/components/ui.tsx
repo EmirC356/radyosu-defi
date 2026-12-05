@@ -185,44 +185,22 @@ export function ButtonLink({ href, children, variant = "primary", className = ""
   );
 }
 
-/* ---------- Simulated ---------- */
-
-/** SIMULATED: amber text, 1px dashed amber outline, no fill. */
-export function SimBadge({ children }: { children?: ReactNode }) {
-  return (
-    <span className="inline-flex shrink-0 items-center rounded-[8px] border border-dashed border-sim px-2.5 py-1 font-mono text-[12px] font-semibold uppercase tracking-[0.06em] text-sim">
-      {t.simulated.label}
-      {children}
-    </span>
-  );
-}
-
-/** Inline simulated note (kept for the places that explain one mock next to its control). */
-export function SimulatedBadge({ note }: { note?: string }) {
-  return (
-    <div className="flex items-start gap-3 rounded-[16px] border border-dashed border-sim/60 bg-sim-bg px-4 py-3 text-[15px] leading-relaxed">
-      <SimBadge />
-      {note && <span className="text-ink-2">{note}</span>}
-    </div>
-  );
-}
+/* ---------- Details ---------- */
 
 /** A closed details box: the summary stays visible without a click, the list opens. */
 export function DetailsBox({
   summary,
   children,
-  tone = "neutral",
   className = "",
   open = false,
 }: {
   summary: ReactNode;
   children: ReactNode;
-  tone?: "neutral" | "sim";
   className?: string;
   open?: boolean;
 }) {
   return (
-    <details open={open} className={`rounded-[18px] border ${tone === "sim" ? "border-warning-line bg-sim-bg" : "border-line bg-details"} ${className}`}>
+    <details open={open} className={`rounded-card border border-line bg-details ${className}`}>
       <summary className="flex items-center gap-3 px-5 py-[18px] text-[16px] font-semibold sm:text-[17px]">
         {summary}
         <Icon name="chevronDown" size={18} className="chev ml-auto transition-transform" />
