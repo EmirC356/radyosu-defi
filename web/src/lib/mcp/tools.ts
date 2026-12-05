@@ -12,7 +12,7 @@ const filters = {
   listed_only: z
     .boolean()
     .optional()
-    .describe("Default true: only open marketplace listings (listed, Registered or Confirmed, not past due), the same set as /api/marketplace. False: every receivable on the market."),
+    .describe("Default true: only open marketplace listings (listed, Registered or Confirmed, not past due), the same set as /api/marketplace. False: every receivable on the market. Open listings are never Funded, Repaid or Defaulted, so to filter by those statuses or by funded_by, set listed_only to false."),
   buyer_country: z
     .string()
     .regex(/^[A-Za-z]{2}$/)

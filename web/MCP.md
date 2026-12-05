@@ -34,9 +34,17 @@ cache is the same as the marketplace's.
   share, ties by address, case-insensitive buyers, by country/status/sector);
 - typecheck, lint and the production build pass on `mcp`.
 
-**Not verified:** the official MCP Inspector (the SDK client was used instead; the plan allows either); a real AI
-client (Claude, Cursor) connected to it; the rate limit (60 a minute per IP; not hit); anything on Vercel; the
-`DELETE` / session behaviour beyond the 404 check (the handler is stateless by design).
+Also verified:
+- **the official MCP Inspector** (CLI mode, the command in step 3 below): `tools/list` gives the four tools and
+  `tools/call portfolio_stats` returns 68.06 days;
+- a raw 2025-era `initialize` (`protocolVersion` 2025-06-18) is answered through the handler's fallback;
+- reads pinned to a cached block keep working at cache age: five `pool_summary` calls on the same block over 16 s,
+  no errors;
+- **the rate limit**: once 60 requests in a minute are spent, the endpoint answers 429. A plain GET answers 405
+  (stateless handler, as its docs say).
+
+**Not verified:** a real AI client (Claude, Cursor) connected to it; anything on Vercel (the rate limit and cache are
+per instance there).
 
 **Where the docs differed from the plan, and what I did:** nothing contradicted the plan. The current docs use
 `mcp-handler` **v2** with the new `@modelcontextprotocol/server` package (not `@modelcontextprotocol/sdk`), so that is
@@ -181,7 +189,10 @@ The single-country case, `buyer_country: "DE"`: #22 only, 20 USDC, 29 days, 66 b
    `funded_by: "pool", listed_only: false` lists every receivable the pool funded (#5 and #6 today).
 8. **Rate limit** 60 a minute per IP (an MCP session sends several messages), same in-memory pattern as the other
    public routes.
-9. **Caveat 3** ("Open listings are samples registered by the Peshin team") is sent with every result, as specified,
+9. **A default to know:** open listings are never Funded, Repaid or Defaulted, so `status: "Repaid"` or
+   `funded_by: "pool"` returns nothing unless `listed_only: false` is passed too. The tool's own description says
+   so, so an AI client sees it.
+10. **Caveat 3** ("Open listings are samples registered by the Peshin team") is sent with every result, as specified,
    even for a receivable that isn't a sample; the row's `is_team_sample` is the precise answer.
 
 ## 8. To merge it (Emir's call)
