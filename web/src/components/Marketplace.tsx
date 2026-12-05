@@ -36,7 +36,8 @@ export function MarketplaceScreen() {
   const shown = applyFilters(rows, filters);
   const [picked, setPicked] = useState<number | null>(null);
   const selected = shown.find((r) => r.id === picked) ?? null;
-  const countries = [...new Set(rows.map((r) => r.buyerCountry))].sort((a, b) => countryName(a).localeCompare(countryName(b)));
+  // The chosen country stays an option even after its last listing leaves, so the select never shows "Any" while filtering.
+  const countries = [...new Set([...rows.map((r) => r.buyerCountry), ...(f.country ? [f.country] : [])])].sort((a, b) => countryName(a).localeCompare(countryName(b)));
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }));
   const filtered = shown.length !== rows.length;
 
