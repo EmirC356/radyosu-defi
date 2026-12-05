@@ -2,15 +2,14 @@ import Link from "next/link";
 import { t } from "@/i18n";
 
 /**
- * The one place the logo is drawn. For now: Naz's icon (public/brand/icon.svg) plus a text wordmark in Geist.
- * When the final logo files land, change only this component (and public/brand/, src/app/icon.svg).
+ * The one place the logo is drawn: Naz's ship-and-blocks logo with its "peshin" wordmark (public/brand/logo.svg,
+ * the dark-background version from Radyosu-4vision/naz/logo/). The favicon is the same mark (src/app/icon.svg).
  */
-export function Logo({ size = 28 }: { size?: number }) {
+export function Logo({ height = 26 }: { height?: number }) {
   return (
-    <Link href="/" className="inline-flex items-center gap-2.5" aria-label={`${t.app.name}, home`}>
+    <Link href="/" className="inline-flex items-center" aria-label={`${t.app.name}, home`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- a tiny static SVG; next/image adds nothing here */}
-      <img src="/brand/icon.svg" alt="" width={size} height={size} className="rounded-[7px]" />
-      <span className="text-[17px] font-semibold tracking-[-0.02em] text-ink">{t.app.name}</span>
+      <img src="/brand/logo.svg" alt="" width={Math.round((height * 202) / 64)} height={height} />
     </Link>
   );
 }
