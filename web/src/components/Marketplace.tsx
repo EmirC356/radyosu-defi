@@ -36,13 +36,12 @@ export function MarketplaceScreen() {
   const shown = applyFilters(rows, filters);
   const [picked, setPicked] = useState<number | null>(null);
   const selected = shown.find((r) => r.id === picked) ?? null;
+  // A filter that hides the picked row drops the pick (so it can't silently come back later); sorting, typing that
+  // keeps it visible, or a pending transaction leave it alone. (Adjusting state during render: React's own pattern.)
+  if (picked !== null && !selected && rows.some((r) => r.id === picked)) setPicked(null);
   // The chosen country stays an option even after its last listing leaves, so the select never shows "Any" while filtering.
   const countries = [...new Set([...rows.map((r) => r.buyerCountry), ...(f.country ? [f.country] : [])])].sort((a, b) => countryName(a).localeCompare(countryName(b)));
-  // Changing a filter drops the selection, so a row hidden by a filter can't silently come back selected later.
-  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => {
-    setF((s) => ({ ...s, [k]: e.target.value }));
-    setPicked(null);
-  };
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }));
   const filtered = shown.length !== rows.length;
 
   return (
@@ -97,7 +96,6 @@ export function MarketplaceScreen() {
               className="link h-[58px] text-[16px]"
               onClick={() => {
                 setF({ country: "", sector: "", status: "", minAmount: "", maxAmount: "", minTerm: "", maxTerm: "", sort: "listed", order: "desc" });
-                setPicked(null);
               }}
             >
               {t.marketplace.reset}
@@ -162,13 +160,13 @@ function ListingTr({ r, on, onPick }: { r: ListingRow; on: boolean; onPick: () =
         <button
           type="button"
           aria-pressed={on}
-          aria-label={t.marketplace.selectRow(String(r.id))}
           onClick={(e) => {
             e.stopPropagation();
             onPick();
           }}
           className="text-left"
         >
+          <span className="sr-only">{t.marketplace.selectRow(String(r.id))}: </span>
           <span className="block text-[17px] font-semibold tabular-nums">{r.faceAmount} USDC</span>
           {r.teamSample && <span className="mt-1 inline-block whitespace-nowrap rounded-full border border-dashed border-sim/60 px-2 py-0.5 font-mono text-[12px] text-sim">{t.marketplace.sample}</span>}
         </button>
