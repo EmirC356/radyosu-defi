@@ -104,9 +104,10 @@ export function MarketplaceScreen() {
           <H2 id="listings">{t.marketplace.listTitle}</H2>
           {q.data && <span className="text-[15px] text-muted" data-testid="listing-count">{t.marketplace.count(shown.length, rows.length)}</span>}
         </div>
+        {q.isError && q.data && <p className="text-[15px] text-muted">{t.marketplace.stale}</p>}
         {q.isPending ? (
           <p className="text-[16px] text-muted">{t.marketplace.loading}</p>
-        ) : q.isError ? (
+        ) : !q.data ? (
           <Notice tone="danger" title={t.tx.errorTitle}>
             {t.common.error}
           </Notice>
