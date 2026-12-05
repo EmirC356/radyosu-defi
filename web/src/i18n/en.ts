@@ -111,7 +111,7 @@ export const en = {
       "One Fuji test key owns the market and the pool, appointed the pool's underwriter, and is the seller in the team's recorded demo transactions. In production: separate parties behind multisigs.",
     /** Mock 9: only shown when the marketplace is switched on (NEXT_PUBLIC_LISTINGS_ADDRESS). */
     listings:
-      "Country and sector are self-declared by whoever lists and are not verified; the open listings are samples registered by the team.",
+      "Country and sector are self-declared by whoever lists and are not verified; listings #22 to #27 are team samples.",
   },
 
   simulated: {

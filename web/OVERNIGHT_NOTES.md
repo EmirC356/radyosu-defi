@@ -351,6 +351,7 @@ Chrome.
 18. **Mock 9 is your wording and I kept it:** "the open listings are samples registered by the team". It stops
     being literally true as soon as a juror lists their own invoice. That row then shows without the "Team sample"
     tag, so the page stays honest row by row. If you want, change it to "the team's sample listings are tagged".
+    **Morning, 5 Dec: changed at Emir's request** to "listings #22 to #27 are team samples".
 19. **Left, low:** on a phone the header scrolls sideways to reach its 5th tab, "Marketplace" (the shared header,
     unchanged). The Funder page links to the marketplace too. If the funder-allowlist read fails, the fund card
     shows no button and no reason; that is the same shared fund action as on the Funder page.
