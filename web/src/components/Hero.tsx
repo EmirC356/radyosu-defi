@@ -3,10 +3,68 @@ import { t } from "@/i18n";
 import { ButtonLink, Eyebrow } from "./ui";
 
 /**
- * Landing hero: a decorative port at sunset (striped sun, skyline, a crane lifting a container, a ship sailing across,
+ * Landing hero: a decorative port at sunset (striped sun, skyline, a crane lifting a container, a container ship sailing across,
  * a perspective grid floor). CSS and SVG only, aria-hidden; all motion stops under prefers-reduced-motion.
  * The sunset colours are illustration only, never UI.
  */
+/** Container stacks on deck, stern to bow: the number of tiers in each bay. */
+const BAYS = [3, 4, 4, 3, 4, 2, 4, 3, 2];
+const BOX = ["#2b1a3a", "#4a2244", "#3a2a50", "#5a2a4a"];
+
+/**
+ * A container ship in silhouette, sailing to the right: bridge and funnel at the stern, stacks of containers, a raked
+ * bow, a wake behind. It bobs slightly on the water.
+ */
+function Ship() {
+  return (
+    <svg viewBox="-70 0 500 96" width="430" height="83" className="overflow-visible">
+      <defs>
+        <linearGradient id="hero-wake" x1="0" x2="1">
+          <stop offset="0" stopColor="#ffc27d" stopOpacity="0" />
+          <stop offset="1" stopColor="#ffc27d" stopOpacity="0.45" />
+        </linearGradient>
+      </defs>
+      {/* wake */}
+      <g stroke="url(#hero-wake)" strokeWidth="2" strokeLinecap="round" fill="none">
+        <path d="M-68 84H8" />
+        <path d="M-44 90H2" />
+        <path d="M-58 78H4" strokeWidth="1.2" />
+      </g>
+      <g className="hero-bob" style={{ transformOrigin: "210px 80px" }}>
+        {/* bridge, funnel and mast */}
+        <g fill="#140b1c">
+          <rect x="24" y="12" width="44" height="40" />
+          <rect x="18" y="12" width="56" height="6" />
+          <rect x="34" y="0" width="13" height="12" />
+          <rect x="59" y="-8" width="2" height="20" />
+          <rect x="54" y="-3" width="12" height="1.6" />
+        </g>
+        <rect x="34" y="3" width="13" height="3" fill="#ff8a5c" opacity="0.7" />
+        <g fill="#ffc27d" opacity="0.75">
+          {[28, 36, 44, 52, 60].map((x) => (
+            <rect key={x} x={x} y="21" width="5" height="3" />
+          ))}
+          {[28, 44, 60].map((x) => (
+            <rect key={x} x={x} y="31" width="5" height="3" />
+          ))}
+        </g>
+        {/* containers */}
+        {BAYS.map((tiers, bay) =>
+          Array.from({ length: tiers }, (_, tier) => (
+            <rect key={`${bay}-${tier}`} x={82 + bay * 32} y={52 - (tier + 1) * 10} width="30" height="9.2" fill={BOX[(bay * 3 + tier) % BOX.length]} />
+          )),
+        )}
+        <rect x="384" y="40" width="2" height="12" fill="#140b1c" />
+        {/* hull: stern on the left, raked bow on the right */}
+        <path d="M2 52H412L384 80Q380 84 372 84H20Q13 84 11 78Z" fill="#0f0916" />
+        <path d="M9 72H391" stroke="#3a2142" strokeWidth="1.5" />
+      </g>
+      {/* bow wave */}
+      <path d="M382 86q10 -7 22 0" stroke="#ffc27d" strokeOpacity="0.35" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 function Scene() {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0">
@@ -18,7 +76,8 @@ function Scene() {
         className="absolute left-1/2 top-[300px] hidden h-[160px] w-[760px] lg:block"
         style={{ background: "radial-gradient(ellipse at center, rgba(255,138,92,.18), transparent 70%)" }}
       />
-      <svg viewBox="0 0 1440 120" preserveAspectRatio="none" className="absolute inset-x-0 top-[340px] h-[102px] w-full">
+      {/* The skyline fades out behind the text column on desktop, so the pitch never sits on silhouettes. */}
+      <svg viewBox="0 0 1440 120" preserveAspectRatio="none" className="hero-fade absolute inset-x-0 top-[340px] h-[102px] w-full">
         <path
           d="M0 120V70h60v-20h40v30h50V40h30v40h70V58h50v22h40V30h24v50h90V62h60v18h300V48h40v32h60V20h30v60h80V56h50v24h40V44h40v36h90V64h70v56z"
           fill="#160d20"
@@ -44,27 +103,11 @@ function Scene() {
         />
         <div className="absolute left-[60%] top-0 h-[160px] w-[360px] blur-[18px]" style={{ background: "linear-gradient(180deg, rgba(255,138,92,.28), transparent)" }} />
       </div>
-      <div className="hero-sail absolute left-0 top-[388px] w-[380px]">
-        <svg viewBox="0 0 380 72" width="380" height="72">
-          <rect x="22" y="6" width="34" height="28" fill="#140b1c" />
-          <rect x="30" y="0" width="8" height="8" fill="#140b1c" />
-          <g fill="#2b1a3a">
-            <rect x="64" y="18" width="40" height="16" />
-            <rect x="150" y="18" width="40" height="16" />
-            <rect x="236" y="18" width="40" height="16" />
-          </g>
-          <g fill="#4a2244">
-            <rect x="106" y="18" width="42" height="16" />
-            <rect x="192" y="18" width="42" height="16" />
-            <rect x="278" y="18" width="40" height="16" />
-          </g>
-          <g fill="#3a2a50">
-            <rect x="80" y="2" width="40" height="15" />
-            <rect x="170" y="2" width="40" height="15" />
-            <rect x="250" y="2" width="40" height="15" />
-          </g>
-          <path d="M0 34h370l-22 30H18z" fill="#0f0916" />
-        </svg>
+      {/* On desktop the ship comes out of the dusk right of the text column, so it never crosses the pitch. */}
+      <div className="hero-fade absolute inset-0">
+        <div className="hero-sail absolute left-0 top-[362px] w-[430px]">
+          <Ship />
+        </div>
       </div>
     </div>
   );

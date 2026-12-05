@@ -171,6 +171,17 @@ details[open] .chev {
 
 .hero-sail { animation: sail 46s linear infinite; }
 .hero-lift { animation: lift 7s ease-in-out infinite; }
+@keyframes bob { from { transform: translateY(0) rotate(-0.5deg); } to { transform: translateY(2.5px) rotate(0.5deg); } }
+.hero-bob { animation: bob 3.2s ease-in-out infinite alternate; }
+/* Narrow screens: the text runs the full width, so the silhouettes behind it are dimmed. */
+.hero-fade { opacity: 0.45; }
+@media (min-width: 1024px) {
+  .hero-fade {
+    opacity: 1;
+    -webkit-mask-image: linear-gradient(to right, transparent 34%, #000 52%);
+    mask-image: linear-gradient(to right, transparent 34%, #000 52%);
+  }
+}
 .hero-floor { animation: floor 2.4s linear infinite; }
 .hero-sun {
   animation: glow 6s ease-in-out infinite;
@@ -194,7 +205,7 @@ details[open] .chev {
 .row-press:active:not(:disabled) { transform: scale(0.99); }
 
 @media (prefers-reduced-motion: reduce) {
-  .rise, .spin, .pulse-ring, .skel, .pop, .hero-sail, .hero-lift, .hero-floor, .hero-sun, .site-bg-glow,
+  .rise, .spin, .pulse-ring, .skel, .pop, .hero-sail, .hero-bob, .hero-lift, .hero-floor, .hero-sun, .site-bg-glow,
   .flow-a, .flow-b, .flow-c, .flow-check, .flow-buyer, .flow-fee {
     animation: none;
   }
