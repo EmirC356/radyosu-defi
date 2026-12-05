@@ -1,7 +1,15 @@
 # UI polish notes (branch `ui-polish`, 5 Dec 2026)
 
-Worktree `../radyosu-defi-ui`, branch `ui-polish`, 13 commits on top of `main` at `ab79bfd`. Not pushed, not merged,
-not deployed. Work ran 13:10 to 13:40 Istanbul; Tier 1 and Tier 2 are done, Tier 3 is not started.
+Worktree `../radyosu-defi-ui`, branch `ui-polish`, on top of `main` at `ab79bfd` (`git log main..ui-polish`). Not
+pushed, not merged, not deployed. Tier 1 and Tier 2 are done, Tier 3 is not started. Finished at about 13:55
+Istanbul (this machine's clock read 13:43, and it runs at least 10 minutes behind the time written in the prompt).
+
+**Read this first: the public Fuji RPC is rate-limiting this machine's IP.** At the end of the work
+`https://api.avax-test.network/ext/bc/C/rpc` answered HTTP 429 (Cloudflare error 1015) to a plain `eth_blockNumber`.
+My page loads in the preview browser very likely contributed. Effects: the web app keeps working (it falls back to
+`avalanche-fuji-c-chain-rpc.publicnode.com`, which answered 200), but `node scripts/check-submission.mjs` run from
+this network reports about 40 extra "RPC error" lines until the limit lifts. Earlier in the session it reported only
+the two demo-video problems, the same as `main`. Rerun it before 16:00 and expect it to be back to those two.
 
 Presentation only: `git diff main -- web/src/hooks web/src/lib web/src/app/api contracts hackathon.json README.md
 web/package.json web/package-lock.json` is empty. No new dependency.
@@ -21,6 +29,7 @@ web/package.json web/package-lock.json` is empty. No new dependency.
 | 12 MCP note | `72d868e` | Three lines after "Data access", only when `MCP_ENABLED=1` |
 | 9, 11, 13 | `03ac864` | Flow diagram, scroll reveal, smooth scroll, shorter home text, background grid and glow (one commit: they share `globals.css`, `page.tsx` and `en.ts`) |
 | 10 Page width | `9666d8e` | 1120px two-column layout from 1024px up |
+| Review fixes | `dff764f` | A ✱ opens the panel with its page's mocks first; "✱ Team sample" legend above the marketplace table; the reveal arms on the first scroll; `data-scroll-behavior="smooth"` on `<html>` (Next 16: keeps route changes instant) |
 
 Commits are not strictly one per item: `en.ts` and `globals.css` are shared, and hunks could not be staged
 separately. The strings for items 7, 9 and 11 landed in the commits for 5 and 12.
@@ -34,16 +43,23 @@ separately. The strings for items 7, 9 and 11 landed in the commits for 5 and 12
 - **Item 1, ✱ inside a row:** the ✱ on a marketplace row and on a funder row sits inside the row's own button, so it
   is a plain mark with the tooltip, not a second button (nested buttons are invalid HTML). The page's bottom line and
   the ✱ next to the disclaimer open the panel.
-- **Item 1, "Team sample":** the words are no longer visible on the rows. They are the tooltip and the screen-reader
-  label ("Simulated in this demo: Team sample"). The disclaimer above the table still says "Listings are demo samples".
+- **Item 1, "Team sample":** the words are no longer on each row (OVERNIGHT_NOTES amendment E put a tag there). Each
+  team row carries ✱ with the tooltip and screen-reader label "Simulated in this demo: Team sample"; one legend,
+  "✱ Team sample", sits above the table next to the count; the disclaimer still says "Listings are demo samples". A
+  juror's own listing shows no ✱, so the page stays honest row by row (note 18). On the funder page the bottom line
+  now ends with "· team sample listings".
+- **Item 8, side effect:** the header no longer carries the "No browser wallet found" message, so the connect cards
+  say it themselves (exporter and buyer connect card, the funder's fund card, the pool's deposit card). Before, those
+  cards showed no button and no reason. If you want it gone from the cards too, say what they should show instead.
 - **Item 5 on desktop:** with item 10 the fund card sits in the right column, next to both lists. On a phone the
   order is funded, open to fund, fund card. I added "Show all (N)" under the three open invoices as well: the
   marketplace holds only opted-in listings, so an unlisted confirmed invoice would otherwise be unreachable here.
   "See all N" uses the marketplace's own count of open listings.
 - **Item 10, buyer page:** one 760px column (the fallback). It has no context block to fill a second column.
-- **Item 11, reveal:** a scroll listener, not an IntersectionObserver. An observer stays silent in a page that is
-  scrolled but not painted, which left sections hidden in the preview pane. Nothing is hidden when
-  `navigator.webdriver` is set, when the page is not visible, or under reduced motion.
+- **Item 11, reveal:** nothing is hidden on load. The visitor's first scroll hides the sections still below the fold,
+  and each appears as it comes into view. A page that is never scrolled (JavaScript off, a full-page headless
+  screenshot) shows everything. A scroll listener, not an IntersectionObserver: an observer stays silent in a page
+  that is scrolled but not painted. Off under reduced motion.
 - **Item 12:** `/marketplace` is a static page, so `MCP_ENABLED` is read at build time. On Vercel a change to the
   variable needs a redeploy anyway; the route itself still checks at request time.
 - **Item 13:** `.role-glow` now fades to transparent instead of to the background colour, so the grid shows through.
@@ -58,6 +74,7 @@ Shortened or reworded:
 | `simulated.here.seller` | Here: no document check · USDC payout · test USDC | no document check · USDC payout · test USDC |
 | `simulated.here.buyer` | Here: the team plays the buyer · test USDC | the team plays the buyer · test USDC |
 | `simulated.here.funder` | Here: no funder KYC · USDC payout · test USDC | no funder KYC · USDC payout · test USDC |
+| `simulated.here.funder`, marketplace on | (same) | no funder KYC · USDC payout · test USDC · team sample listings |
 | `simulated.here.pool` | Here: no participant KYC · test USDC | no participant KYC · test USDC |
 | `simulated.here.invoice` | Here: team wallets sign demo steps · … grace · test USDC | team wallets sign demo steps · … grace · test USDC |
 | `marketplace.here` | Here: self-reported labels · hand-filled funder allowlist · test USDC | self-reported labels · hand-filled funder allowlist · test USDC |
@@ -120,10 +137,18 @@ pages are two columns on desktop now, so their framing changes too.
   `npm run test:mcp` (20 of 20): pass.
 - `node scripts/check-submission.mjs`: exits 1 with two problems (README "Demo video" row and
   `hackathon.json → links.demoVideo`). `main` gives the same two; nothing new from this branch.
+- The clean build and all four checks were rerun after the last commit, each with its exit code read: all 0.
 - Local dev build against live Fuji, no wallet, marketplace and MCP on: home, exporter, buyer, funder, pool,
-  marketplace and invoice (#6, #27) at 1440px and 375px. No horizontal scroll, no console error on the last load of
-  each page. The panel opens from a ✱ and from the line and closes with Escape. The filter box opens and counts
-  ("1 active", "1 of 6 open listings"). The marketplace table fits its 1078px box. The MCP note shows.
+  marketplace and invoice (#1, #6, #27) at 1440px and 375px. No horizontal scroll. The panel opens from a ✱ and from
+  the line, lists the page's mocks first, and closes with Escape. The filter box opens and counts ("1 active",
+  "1 of 6 open listings"). The marketplace table fits its 1078px box. The MCP note shows.
+- Phone order, measured by position on screen at 375px. Pool: share price, caps, history, deposit card, "Would this
+  be funded?", funded invoices, "How the pool works". Invoice: amounts, History, next step, parties, simulated line.
+- The diagram's amounts against `/invoice?id=1`: 100.00 face, 97.00 to the exporter, fee 0.30, net profit 2.70.
+- Reveal: headless Chrome `--dump-dom` of the home page has no hidden section. With scroll events sent by script:
+  4 sections hidden after the first scroll, 3 mid-page, 0 at the bottom.
+- Hydration: the first version of the panel caused a hydration error on the home page ("Try it now" card);
+  `2a6330d` removed it, and the next home loads logged none.
 
 ## Not verified
 
@@ -134,6 +159,10 @@ pages are two columns on desktop now, so their framing changes too.
 - **Motion.** The preview pane ran in the background, where the browser does not animate. Hover lift, press, the
   diagram loop, the reveal and the glow were checked as CSS and in their resting state only. Under reduced motion
   the diagram's amounts rest on their arrows (that state was seen).
+- **Console errors, not clean.** The console shows many "Failed to load resource: net::ERR_FAILED" entries. They are
+  requests to `api.avax-test.network` (the rate limit above); the pages still filled in through the fallback RPC. I
+  could not separate them per page, so "no console errors on every page" is not shown.
+- The reveal and the "5 rows, last one fading" cut with real scrolling and real data (see above).
 - The MCP note being absent with `MCP_ENABLED` unset (it is a plain `{mcp && …}`; not loaded that way).
 - 390px exactly (the preset is 375px), Firefox, Safari, a production deploy.
 - The flow diagram is hidden below 768px (the step cards carry the same content there).
