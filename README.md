@@ -254,7 +254,7 @@ indexer, AI model calls, other protocols.
 
 ```mermaid
 flowchart LR
-    User(["User: seller, buyer, funder or depositor"]) --> Web["Web app (Next.js)"]
+    User(["User: seller, buyer, funder or participating institution"]) --> Web["Web app (Next.js)"]
     Web --> Wallet["Browser wallet (injected)"]
     Wallet -->|register, confirm, approve, fund, repay| Market[("InvoiceMarket on Fuji")]
     Wallet -->|deposit, withdraw| Pool[("PeshinPool vault on Fuji")]
