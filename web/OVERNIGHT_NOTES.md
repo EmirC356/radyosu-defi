@@ -398,8 +398,18 @@ Differences (all additions or behaviour, none breaking):
 - Push `main` (my web commits plus the other session's README commits) to GitHub.
 - Turn the marketplace on: set the Vercel variable in §2 and redeploy, or leave it off for the submission.
 - Merge the contracts session's `marketplace` branch (ListingRegistry source and tests) into `main`.
-- The MCP branch: see the MCP report below, once written. It is on its own branch in its own worktree, never
-  merged.
+- **The MCP branch** (`mcp`, worktree `../radyosu-defi-mcp`, 3 commits on top of `a3ac535`, not merged, pushed or
+  deployed). Its report is at the top of `web/MCP.md` on that branch. In short:
+  - finished and verified locally against live Fuji: `/api/mcp` with four read-only tools, `{ data, provenance,
+    caveats }` on every result;
+  - an SDK client lists exactly 4 tools and calls each; `list_receivables` returns the same ids as
+    `/api/marketplace`; `pool_summary` matches `/pool`; `portfolio_stats` matches a hand calculation; 8 unit tests;
+  - 404 unless both the marketplace switch and `MCP_ENABLED=1` are set (tested both ways);
+  - runs with no keys configured;
+  - not tried with the official Inspector, a real AI client or on Vercel.
+
+  To use it: merge `mcp`, set `MCP_ENABLED=1` on Vercel, redeploy. The README lines it would need are listed in
+  `MCP.md` §8.
 
 ## 9. Review passes
 
