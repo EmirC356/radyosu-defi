@@ -8,8 +8,12 @@
  *   (unknown id, wrong status, not the demo buyer, over the cap) does not use it, so one client sending
  *   refused requests cannot use up the budget every other visitor shares.
  */
-export const PER_IP = { max: 10, windowMs: 10 * 60_000 };
-export const GLOBAL = { max: 60, windowMs: 60 * 60_000 };
+/** Requests one live run makes: register, confirm, fund, repay. */
+export const RUN_REQUESTS = 4;
+// Sized for a venue where many people share one public address: 15 complete live runs per 10 minutes from one
+// address. The instance-wide budget leaves room for a second address at the same rate.
+export const PER_IP = { max: 15 * RUN_REQUESTS, windowMs: 10 * 60_000 };
+export const GLOBAL = { max: 30 * RUN_REQUESTS, windowMs: 10 * 60_000 };
 const MAX_KEYS = 5_000;
 const GLOBAL_KEY = "global";
 

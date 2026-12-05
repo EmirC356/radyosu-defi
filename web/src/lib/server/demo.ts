@@ -23,6 +23,7 @@ import { erc20Abi, marketAbi } from "@/lib/abi";
 import { CHAIN, MARKET_ADDRESS, rpcList, USDC_ADDRESS, USDC_DECIMALS } from "@/lib/config";
 import { parseReceivable, sameAddress, Status } from "@/lib/receivable";
 import { globalWait, ipWait } from "./demoLimits";
+import { ttlCached } from "./ttlCache";
 
 /*
  * Server-side stand-ins for the buyer firm and the funder, so a judge with one wallet can play the
@@ -149,6 +150,9 @@ export async function demoStatus() {
     },
   };
 }
+
+/** demoStatus kept for 5 s, so polling pages and repeated GET /api/demo calls cost one set of chain reads. */
+export const demoStatusCached = ttlCached(demoStatus, 5_000);
 
 /* ---------- abuse limits (best effort: in memory, per server instance; see demoLimits.ts) ---------- */
 
