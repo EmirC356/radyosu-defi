@@ -43,7 +43,8 @@ export function MarketplaceScreen() {
   useEffect(() => {
     if (!focusReq) return;
     panelHeading.current?.focus({ preventScroll: true });
-    panelHeading.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches; // globals.css: no motion then
+    panelHeading.current?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
   }, [focusReq]);
   const pick = (id: number) => {
     setPicked(id);
@@ -162,6 +163,10 @@ export function MarketplaceScreen() {
         <section aria-labelledby="fund-panel" className="flex flex-col gap-3">
           <h2 id="fund-panel" ref={panelHeading} tabIndex={-1} className="scroll-mt-24 text-[20px] font-semibold focus:outline-none">
             {t.marketplace.panelTitle(String(selected.id), selected.faceAmount)}
+            {selected.teamSample && " "}
+            {selected.teamSample && (
+              <span className="ml-1 inline-block whitespace-nowrap rounded-full border border-dashed border-sim/60 px-2 py-0.5 align-middle font-mono text-[12px] font-normal text-sim">{t.marketplace.sample}</span>
+            )}
           </h2>
           <FundPanel row={selected} />
         </section>
@@ -227,6 +232,13 @@ function FundPanel({ row }: { row: ListingRow }) {
   if (row.status !== "confirmed") return <Notice title={t.marketplace.statusName.registered}>{t.marketplace.waitingBuyer}</Notice>;
   return (
     <div className="flex flex-col gap-3">
+      {/* On another network the fund card shows no button; the header's banner says why, but the pick just scrolled it
+          out of view, so the panel says it too. */}
+      {mounted && address && !onFuji && (
+        <Notice tone="danger" title={t.wallet.wrongNetworkTitle}>
+          {t.wallet.wrongNetwork}
+        </Notice>
+      )}
       {/* The exporter or buyer gets FundAction's "your own receivable" notice instead: their role is the reason. */}
       {mounted && address && onFuji && funder.data === false && !sameAddress(address, r.seller) && !sameAddress(address, r.buyer) && (
         <Notice tone="danger" title={t.investor.notApprovedTag}>
