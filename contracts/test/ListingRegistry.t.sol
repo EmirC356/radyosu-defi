@@ -1,0 +1,383 @@
+// SPDX-License-Identifier: MIT
+pragma solidity 0.8.28;
+
+import {Test} from "forge-std/Test.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {InvoiceMarket} from "../src/InvoiceMarket.sol";
+import {ListingRegistry} from "../src/ListingRegistry.sol";
+import {MockUSDC} from "./mocks/MockUSDC.sol";
+
+contract ListingRegistryTest is Test {
+    MockUSDC internal usdc;
+    InvoiceMarket internal market;
+    ListingRegistry internal registry;
+
+    address internal owner = makeAddr("owner");
+    address internal treasury = makeAddr("treasury");
+    address internal seller = makeAddr("seller");
+    address internal buyer = makeAddr("buyer");
+    address internal funder = makeAddr("funder");
+    address internal stranger = makeAddr("stranger");
+
+    uint256 internal constant FACE = 20e6;
+    uint16 internal constant DISCOUNT = 200;
+    uint64 internal constant GRACE = 600;
+
+    event Published(uint256 indexed id, address indexed publishedBy, bytes2 buyerCountry, uint16 sector);
+    event Unpublished(uint256 indexed id, address indexed by);
+
+    function setUp() public {
+        usdc = new MockUSDC();
+        market = new InvoiceMarket(IERC20(address(usdc)), owner, treasury, 1000, GRACE);
+        registry = new ListingRegistry(address(market));
+        vm.prank(owner);
+        market.setFunderAllowed(funder, true);
+        usdc.mint(funder, 1_000e6);
+        usdc.mint(buyer, 1_000e6);
+        usdc.mint(seller, 1_000e6);
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    uint256 internal nonce;
+
+    function _register() internal returns (uint256 id) {
+        vm.prank(seller);
+        id = market.register(keccak256(abi.encode("INV", nonce++)), buyer, FACE, uint64(block.timestamp + 30 days), DISCOUNT);
+    }
+
+    function _confirmed() internal returns (uint256 id) {
+        id = _register();
+        vm.prank(buyer);
+        market.confirm(id);
+    }
+
+    function _funded() internal returns (uint256 id) {
+        id = _confirmed();
+        (uint256 price,) = market.quote(id);
+        vm.startPrank(funder);
+        usdc.approve(address(market), price);
+        market.fund(id);
+        vm.stopPrank();
+    }
+
+    function _assertListing(uint256 id, bytes2 c, uint16 s, address by, uint64 at) internal view {
+        (bool listed, bytes2 country, uint16 sector, address publishedBy, uint64 publishedAt) = registry.getListing(id);
+        assertTrue(listed);
+        assertEq(country, c);
+        assertEq(sector, s);
+        assertEq(publishedBy, by);
+        assertEq(publishedAt, at);
+    }
+
+    function _assertEmpty(uint256 id) internal view {
+        (bool listed, bytes2 country, uint16 sector, address publishedBy, uint64 publishedAt) = registry.getListing(id);
+        assertFalse(listed);
+        assertEq(country, bytes2(0));
+        assertEq(sector, 0);
+        assertEq(publishedBy, address(0));
+        assertEq(publishedAt, 0);
+    }
+
+    // ------------------------------------------------------------------ constructor
+
+    function test_constructor_setsMarket() public view {
+        assertEq(address(registry.market()), address(market));
+        assertEq(registry.MIN_SECTOR(), 1);
+        assertEq(registry.MAX_SECTOR(), 9);
+    }
+
+    function test_constructor_revertsOnZero() public {
+        vm.expectRevert(ListingRegistry.ZeroAddress.selector);
+        new ListingRegistry(address(0));
+    }
+
+    function test_constructor_revertsOnEOA() public {
+        vm.expectRevert(abi.encodeWithSelector(ListingRegistry.NotAContract.selector, stranger));
+        new ListingRegistry(stranger);
+    }
+
+    // ------------------------------------------------------------------ publish: happy paths
+
+    function test_publish_bySeller_registered() public {
+        uint256 id = _register();
+        vm.expectEmit(true, true, false, true, address(registry));
+        emit Published(id, seller, "DE", 1);
+        vm.prank(seller);
+        registry.publish(id, "DE", 1);
+        _assertListing(id, "DE", 1, seller, uint64(block.timestamp));
+    }
+
+    function test_publish_byBuyer_confirmed() public {
+        uint256 id = _confirmed();
+        vm.warp(block.timestamp + 1 days);
+        vm.prank(buyer);
+        registry.publish(id, "US", 9);
+        _assertListing(id, "US", 9, buyer, uint64(block.timestamp));
+    }
+
+    function test_publish_doesNotAffectFunding() public {
+        uint256 id = _confirmed();
+        vm.prank(seller);
+        registry.publish(id, "GB", 3);
+        // any allowlisted funder can still fund: the listing restricts nothing
+        (uint256 price,) = market.quote(id);
+        vm.startPrank(funder);
+        usdc.approve(address(market), price);
+        market.fund(id);
+        vm.stopPrank();
+        assertEq(uint8(market.getReceivable(id).status), uint8(InvoiceMarket.Status.Funded));
+        assertEq(usdc.balanceOf(address(registry)), 0);
+    }
+
+    function test_unlistedReceivable_canBeFunded() public {
+        uint256 id = _funded();
+        _assertEmpty(id);
+    }
+
+    // ------------------------------------------------------------------ publish: failures
+
+    function test_publish_revertsForStranger() public {
+        uint256 id = _confirmed();
+        vm.prank(stranger);
+        vm.expectRevert(ListingRegistry.NotSellerOrBuyer.selector);
+        registry.publish(id, "DE", 1);
+    }
+
+    function test_publish_revertsForFunderAndOwner() public {
+        uint256 id = _confirmed();
+        vm.prank(funder);
+        vm.expectRevert(ListingRegistry.NotSellerOrBuyer.selector);
+        registry.publish(id, "DE", 1);
+        vm.prank(owner);
+        vm.expectRevert(ListingRegistry.NotSellerOrBuyer.selector);
+        registry.publish(id, "DE", 1);
+    }
+
+    function test_publish_revertsForUnknownId() public {
+        vm.prank(seller);
+        vm.expectRevert(abi.encodeWithSelector(ListingRegistry.UnknownReceivable.selector, 0));
+        registry.publish(0, "DE", 1);
+        vm.prank(seller);
+        vm.expectRevert(abi.encodeWithSelector(ListingRegistry.UnknownReceivable.selector, 999));
+        registry.publish(999, "DE", 1);
+    }
+
+    function test_publish_revertsAfterFunded() public {
+        uint256 id = _funded();
+        vm.prank(seller);
+        vm.expectRevert(abi.encodeWithSelector(ListingRegistry.NotListable.selector, InvoiceMarket.Status.Funded));
+        registry.publish(id, "DE", 1);
+        vm.prank(buyer);
+        vm.expectRevert(abi.encodeWithSelector(ListingRegistry.NotListable.selector, InvoiceMarket.Status.Funded));
+        registry.publish(id, "DE", 1);
+    }
+
+    function test_publish_revertsWhenRepaid() public {
+        uint256 id = _funded();
+        vm.startPrank(buyer);
+        usdc.approve(address(market), FACE);
+        market.repay(id);
+        vm.expectRevert(abi.encodeWithSelector(ListingRegistry.NotListable.selector, InvoiceMarket.Status.Repaid));
+        registry.publish(id, "DE", 1);
+        vm.stopPrank();
+    }
+
+    function test_publish_revertsWhenDefaulted() public {
+        uint256 id = _funded();
+        vm.warp(block.timestamp + 30 days + GRACE + 1);
+        market.markDefaulted(id);
+        vm.prank(seller);
+        vm.expectRevert(abi.encodeWithSelector(ListingRegistry.NotListable.selector, InvoiceMarket.Status.Defaulted));
+        registry.publish(id, "DE", 1);
+    }
+
+    function test_publish_revertsOnBadCountry() public {
+        uint256 id = _register();
+        bytes2[7] memory bad = [bytes2("de"), bytes2("D1"), bytes2("@A"), bytes2("A["), bytes2(0), bytes2("D "), bytes2(0x4400)];
+        for (uint256 i; i < bad.length; ++i) {
+            vm.prank(seller);
+            vm.expectRevert(abi.encodeWithSelector(ListingRegistry.InvalidCountry.selector, bad[i]));
+            registry.publish(id, bad[i], 1);
+        }
+        // the edges are accepted
+        vm.prank(seller);
+        registry.publish(id, "AZ", 1);
+        _assertListing(id, "AZ", 1, seller, uint64(block.timestamp));
+    }
+
+    function test_publish_revertsOnBadSector() public {
+        uint256 id = _register();
+        vm.prank(seller);
+        vm.expectRevert(abi.encodeWithSelector(ListingRegistry.InvalidSector.selector, 0));
+        registry.publish(id, "DE", 0);
+        vm.prank(seller);
+        vm.expectRevert(abi.encodeWithSelector(ListingRegistry.InvalidSector.selector, 10));
+        registry.publish(id, "DE", 10);
+        vm.prank(seller);
+        vm.expectRevert(abi.encodeWithSelector(ListingRegistry.InvalidSector.selector, type(uint16).max));
+        registry.publish(id, "DE", type(uint16).max);
+    }
+
+    function test_publish_revertsWhenPublishedTwice() public {
+        uint256 id = _register();
+        vm.prank(seller);
+        registry.publish(id, "DE", 1);
+        vm.prank(seller);
+        vm.expectRevert(abi.encodeWithSelector(ListingRegistry.AlreadyListed.selector, id));
+        registry.publish(id, "FR", 2);
+        _assertListing(id, "DE", 1, seller, uint64(block.timestamp));
+    }
+
+    /// One listing per receivable: once one party lists, the other can't overwrite it.
+    function test_publish_bothPartiesSameReceivable() public {
+        uint256 id = _confirmed();
+        vm.prank(seller);
+        registry.publish(id, "DE", 1);
+        vm.prank(buyer);
+        vm.expectRevert(abi.encodeWithSelector(ListingRegistry.AlreadyListed.selector, id));
+        registry.publish(id, "IT", 2);
+        _assertListing(id, "DE", 1, seller, uint64(block.timestamp));
+
+        // the buyer can unpublish the seller's listing and list its own labels
+        vm.prank(buyer);
+        registry.unpublish(id);
+        vm.prank(buyer);
+        registry.publish(id, "IT", 2);
+        _assertListing(id, "IT", 2, buyer, uint64(block.timestamp));
+
+        vm.prank(seller);
+        vm.expectRevert(abi.encodeWithSelector(ListingRegistry.AlreadyListed.selector, id));
+        registry.publish(id, "DE", 1);
+    }
+
+    function test_changeLabels_unpublishThenPublish() public {
+        uint256 id = _register();
+        vm.prank(seller);
+        registry.publish(id, "DE", 1);
+        vm.warp(block.timestamp + 1 hours);
+        vm.startPrank(seller);
+        registry.unpublish(id);
+        registry.publish(id, "NL", 5);
+        vm.stopPrank();
+        _assertListing(id, "NL", 5, seller, uint64(block.timestamp));
+    }
+
+    // ------------------------------------------------------------------ unpublish
+
+    function test_unpublish_bySeller() public {
+        uint256 id = _register();
+        vm.prank(seller);
+        registry.publish(id, "DE", 1);
+        vm.expectEmit(true, true, false, true, address(registry));
+        emit Unpublished(id, seller);
+        vm.prank(seller);
+        registry.unpublish(id);
+        _assertEmpty(id);
+    }
+
+    function test_unpublish_byBuyerOfSellersListing() public {
+        uint256 id = _register();
+        vm.prank(seller);
+        registry.publish(id, "DE", 1);
+        vm.expectEmit(true, true, false, true, address(registry));
+        emit Unpublished(id, buyer);
+        vm.prank(buyer);
+        registry.unpublish(id);
+        _assertEmpty(id);
+    }
+
+    function test_unpublish_revertsForStranger() public {
+        uint256 id = _register();
+        vm.prank(seller);
+        registry.publish(id, "DE", 1);
+        vm.prank(stranger);
+        vm.expectRevert(ListingRegistry.NotSellerOrBuyer.selector);
+        registry.unpublish(id);
+        _assertListing(id, "DE", 1, seller, uint64(block.timestamp));
+    }
+
+    function test_unpublish_revertsWhenNotListed() public {
+        uint256 id = _register();
+        vm.prank(seller);
+        vm.expectRevert(abi.encodeWithSelector(ListingRegistry.NotListed.selector, id));
+        registry.unpublish(id);
+        // unknown id
+        vm.prank(seller);
+        vm.expectRevert(abi.encodeWithSelector(ListingRegistry.NotListed.selector, 999));
+        registry.unpublish(999);
+        // twice
+        vm.startPrank(seller);
+        registry.publish(id, "DE", 1);
+        registry.unpublish(id);
+        vm.expectRevert(abi.encodeWithSelector(ListingRegistry.NotListed.selector, id));
+        registry.unpublish(id);
+        vm.stopPrank();
+    }
+
+    /// A listing stays after funding (readers check the status), and either party can still remove it.
+    function test_listingAfterFunded_staysAndCanBeUnpublished() public {
+        uint256 id = _confirmed();
+        vm.prank(seller);
+        registry.publish(id, "AE", 7);
+        (uint256 price,) = market.quote(id);
+        vm.startPrank(funder);
+        usdc.approve(address(market), price);
+        market.fund(id);
+        vm.stopPrank();
+        _assertListing(id, "AE", 7, seller, uint64(block.timestamp));
+        vm.prank(buyer);
+        registry.unpublish(id);
+        _assertEmpty(id);
+        // and can't be re-listed once funded
+        vm.prank(seller);
+        vm.expectRevert(abi.encodeWithSelector(ListingRegistry.NotListable.selector, InvoiceMarket.Status.Funded));
+        registry.publish(id, "AE", 7);
+    }
+
+    function test_getListing_unknownIsEmpty() public view {
+        _assertEmpty(0);
+        _assertEmpty(12345);
+    }
+
+    // ------------------------------------------------------------------ fuzz
+
+    function testFuzz_publish_country(bytes2 country) public {
+        uint256 id = _register();
+        bool ok = uint8(country[0]) >= 0x41 && uint8(country[0]) <= 0x5A && uint8(country[1]) >= 0x41
+            && uint8(country[1]) <= 0x5A;
+        vm.prank(seller);
+        if (!ok) vm.expectRevert(abi.encodeWithSelector(ListingRegistry.InvalidCountry.selector, country));
+        registry.publish(id, country, 4);
+        if (ok) _assertListing(id, country, 4, seller, uint64(block.timestamp));
+        else _assertEmpty(id);
+    }
+
+    function testFuzz_publish_validCountry(uint8 a, uint8 b) public {
+        a = uint8(bound(a, 0x41, 0x5A));
+        b = uint8(bound(b, 0x41, 0x5A));
+        bytes2 country = bytes2(uint16(a) << 8 | uint16(b));
+        uint256 id = _register();
+        vm.prank(buyer);
+        registry.publish(id, country, 9);
+        _assertListing(id, country, 9, buyer, uint64(block.timestamp));
+    }
+
+    function testFuzz_publish_sector(uint16 sector) public {
+        uint256 id = _register();
+        bool ok = sector >= 1 && sector <= 9;
+        vm.prank(seller);
+        if (!ok) vm.expectRevert(abi.encodeWithSelector(ListingRegistry.InvalidSector.selector, sector));
+        registry.publish(id, "TR", sector);
+        if (ok) _assertListing(id, "TR", sector, seller, uint64(block.timestamp));
+        else _assertEmpty(id);
+    }
+
+    function testFuzz_publish_strangerAlwaysReverts(address who) public {
+        vm.assume(who != seller && who != buyer);
+        uint256 id = _register();
+        vm.prank(who);
+        vm.expectRevert(ListingRegistry.NotSellerOrBuyer.selector);
+        registry.publish(id, "DE", 1);
+    }
+}
