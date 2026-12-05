@@ -241,7 +241,7 @@ export function NotDeployed() {
 /** "Connect a wallet to start": the card a role page shows while no wallet is connected. */
 export function ConnectCard({ body = t.wallet.connectBody }: { body?: string }) {
   return (
-    <Card className="flex flex-col gap-4">
+    <Card className="flex w-full max-w-[600px] flex-col gap-4">
       <Icon name="wallet" size={36} strokeWidth={1.6} />
       <h2 className="text-[22px] font-semibold sm:text-[24px]">{t.wallet.connectTitle}</h2>
       <p className="text-[17px] leading-relaxed text-ink-2">{body}</p>

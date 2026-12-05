@@ -15,6 +15,7 @@ import { capText, useDemoStatus } from "@/hooks/useDemo";
 import { TxStatus, txButton } from "./TxStatus";
 import { Button, Card, ErrorText, Field, Icon, inputCls } from "./ui";
 import { SimLine, SimMark, useMockText } from "./Mocks";
+import { Cell, Col, Split } from "./Page";
 
 const registeredSelector = toEventSelector(marketAbi.find((x) => x.type === "event" && x.name === "Registered")! as never);
 
@@ -163,6 +164,9 @@ export function SellerForm({ children }: { children?: ReactNode }) {
 
   return (
     <>
+      <Split>
+        <Col>
+          <Cell order={1}>
       <Card>
         <form onSubmit={submit} className="flex flex-col gap-[26px]" aria-label={t.seller.formTitle}>
           <Field label={t.seller.amount} error={show("amount")}>
@@ -318,7 +322,12 @@ export function SellerForm({ children }: { children?: ReactNode }) {
           </div>
         </form>
       </Card>
-      {children}
+          </Cell>
+        </Col>
+        <Col>
+          <Cell order={2}>{children}</Cell>
+        </Col>
+      </Split>
       <SimLine
         summary={t.simulated.here.seller + (isDemoBuyer ? t.simulated.here.sellerDemo : "")}
         keys={isDemoBuyer ? ["invoiceCheck", "usdcPayout", "testUsdc", "buyerPlayed", "serverRules"] : ["invoiceCheck", "usdcPayout", "testUsdc"]}

@@ -9,7 +9,7 @@ import { POOL_ADDRESS } from "@/lib/config";
 export default function PoolPage() {
   if (!POOL_ADDRESS) notFound();
   return (
-    <Page eyebrow={t.pool.eyebrow} title={t.pool.title} wide>
+    <Page eyebrow={t.pool.eyebrow} title={t.pool.title} wide split>
       <Gate needsWallet={false}>
         <PoolScreen />
       </Gate>

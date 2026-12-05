@@ -11,6 +11,7 @@ import { usePoolAccount, usePoolState } from "@/hooks/usePool";
 import { useReceivables } from "@/hooks/useReceivables";
 import { useTx } from "@/hooks/useTx";
 import { SimLine } from "./Mocks";
+import { Cell, Col, Split } from "./Page";
 import { PoolCaps, PoolCheck } from "./PoolCheck";
 import { ShareHistory } from "./ShareHistory";
 import { StatusPill } from "./Receivable";
@@ -234,6 +235,9 @@ export function PoolScreen() {
   return (
     <>
       <p className="-mt-2 text-[18px] font-semibold leading-relaxed text-ink">{t.home.notManager}</p>
+      <Split>
+        <Col>
+          <Cell order={1}>
       <Card className="flex flex-col gap-5">
         <div>
           <p className="mb-1.5 text-[16px] text-ink-2">{t.pool.sharePrice}</p>
@@ -269,11 +273,26 @@ export function PoolScreen() {
         </dl>
         {q.isError && <ErrorText>{t.common.error}</ErrorText>}
       </Card>
-      <PoolCaps />
-      <ShareHistory />
-      <Position />
-      <PoolCheck />
-      <Exposures />
+          </Cell>
+          <Cell order={2}>
+            <PoolCaps />
+          </Cell>
+          <Cell order={4}>
+            <Position />
+          </Cell>
+        </Col>
+        <Col>
+          <Cell order={3}>
+            <ShareHistory />
+          </Cell>
+          <Cell order={5}>
+            <PoolCheck />
+          </Cell>
+          <Cell order={6}>
+            <Exposures />
+          </Cell>
+        </Col>
+      </Split>
       <div className="flex flex-col gap-3">
         <DetailsBox summary={t.pool.how}>
           <ul className="list-disc space-y-2.5 pl-6">

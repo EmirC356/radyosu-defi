@@ -11,6 +11,7 @@ import { isPastDue, sameAddress, Status, type Receivable } from "@/lib/receivabl
 import { useMarketplace } from "@/hooks/useListings";
 import { useIsFunder, useReceivables } from "@/hooks/useReceivables";
 import { ReceivableList } from "./Lists";
+import { Cell, Col, Split } from "./Page";
 import { ActionButton, InvoiceRow, StatusPill, useEconomics } from "./Receivable";
 import { SellerForm } from "./SellerForm";
 import { BigAmount, Card, Dl, Icon, Notice, Pill } from "./ui";
@@ -271,6 +272,9 @@ export function InvestorScreen() {
           {t.investor.approved}
         </p>
       )}
+      <Split>
+        <Col>
+          <Cell order={1}>
       {mounted && address && (
         <ReceivableList
           title={t.investor.mine}
@@ -319,9 +323,14 @@ export function InvestorScreen() {
               );
             }}
           />
-          {selected && <FundCard r={selected} />}
         </>
       )}
+          </Cell>
+        </Col>
+        <Col>
+          <Cell order={2} className="lg:sticky lg:top-24">{!notApproved && selected && <FundCard r={selected} />}</Cell>
+        </Col>
+      </Split>
       <FaucetHint />
       <SimLine summary={t.simulated.here.funder} keys={LISTINGS_ADDRESS ? ["kyc", "usdcPayout", "testUsdc", "listings"] : ["kyc", "usdcPayout", "testUsdc"]} note={t.simulated.roles} />
     </Gate>

@@ -4,7 +4,7 @@ import { t } from "@/i18n";
 
 export default function FunderPage() {
   return (
-    <Page eyebrow={t.investor.eyebrow} title={t.investor.title} lead={t.investor.lead2}>
+    <Page split eyebrow={t.investor.eyebrow} title={t.investor.title} lead={t.investor.lead2}>
       <InvestorScreen />
     </Page>
   );
