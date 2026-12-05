@@ -7,8 +7,9 @@ import { BaseError, ContractFunctionRevertedError, UserRejectedRequestError, typ
 import { useConfig, useConnection } from "wagmi";
 import { t } from "@/i18n";
 import { erc20Abi, marketAbi } from "@/lib/abi";
-import { CHAIN, MARKET_ADDRESS, POOL_ADDRESS, USDC_ADDRESS } from "@/lib/config";
+import { CHAIN, LISTINGS_ADDRESS, MARKET_ADDRESS, POOL_ADDRESS, USDC_ADDRESS } from "@/lib/config";
 import { poolAbi } from "@/lib/poolAbi.generated";
+import { registryAbi } from "@/lib/registryAbi.generated";
 import { usdc } from "@/lib/format";
 import { announceTx } from "@/components/TxToast";
 
@@ -20,6 +21,11 @@ type MarketWrite =
 type PoolWrite =
   | { to: "pool"; functionName: "deposit"; args: readonly [bigint, `0x${string}`] }
   | { to: "pool"; functionName: "withdraw"; args: readonly [bigint, `0x${string}`, `0x${string}`] };
+
+/** ListingRegistry writes (marketplace): list with two self-declared labels, or remove. Never spends USDC. */
+type ListingsWrite =
+  | { to: "listings"; functionName: "publish"; args: readonly [bigint, `0x${string}`, number] }
+  | { to: "listings"; functionName: "unpublish"; args: readonly [bigint] };
 
 export type TxPhase =
   | "idle"
@@ -78,7 +84,7 @@ export function useTx() {
 
   const run = useCallback(
     async (opts: {
-      call: MarketWrite | PoolWrite;
+      call: MarketWrite | PoolWrite | ListingsWrite;
       /** USDC the target contract will pull from the sender; "quote" reads the funding price from quote(id). */
       spend?: bigint | "quote";
       onConfirmed?: (receipt: TransactionReceipt) => void;
@@ -86,9 +92,15 @@ export function useTx() {
       if (!MARKET_ADDRESS || !address) return;
       const market = MARKET_ADDRESS;
       const toPool = "to" in opts.call && opts.call.to === "pool";
+      const toListings = "to" in opts.call && opts.call.to === "listings";
       if (toPool && !POOL_ADDRESS) return;
+      if (toListings && !LISTINGS_ADDRESS) return;
       // The contract called, which is also the USDC spender: the market, or the pool for deposits.
-      const target = toPool ? { address: POOL_ADDRESS!, abi: poolAbi } : { address: market, abi: marketAbi };
+      const target = toPool
+        ? { address: POOL_ADDRESS!, abi: poolAbi }
+        : toListings
+          ? { address: LISTINGS_ADDRESS!, abi: registryAbi }
+          : { address: market, abi: marketAbi };
       setState({ phase: "checking" });
 
       try {

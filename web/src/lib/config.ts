@@ -61,3 +61,12 @@ export const POOL_SHARE_DECIMALS = 12;
  */
 const rawDemoBuyer = process.env.NEXT_PUBLIC_DEMO_BUYER?.trim() ?? "";
 export const DEMO_BUYER: Address | null = isAddress(rawDemoBuyer) ? (rawDemoBuyer as Address) : null;
+
+/**
+ * ListingRegistry (marketplace). The one switch for the whole marketplace: unset → /marketplace and /api/marketplace
+ * are 404s, there is no nav link, no listing controls, no mock 9 and no sample labels; the site is as at the
+ * pre-marketplace tag.
+ */
+const rawListings = process.env.NEXT_PUBLIC_LISTINGS_ADDRESS?.trim() ?? "";
+export const LISTINGS_ADDRESS: Address | null =
+  isAddress(rawListings) && rawListings !== zeroAddress ? (rawListings as Address) : null;
