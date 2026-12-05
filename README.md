@@ -21,7 +21,7 @@
 | **Demo video** | [https://drive.google.com/file/d/1qinkXfNhG6VeV6NgsDM86BG3qN3oZ_W8/view?usp=sharing](https://drive.google.com/file/d/1qinkXfNhG6VeV6NgsDM86BG3qN3oZ_W8/view?usp=sharing) |
 | **Pitch deck** | N/A (shown to the jury in person) |
 | **Network** | Avalanche Fuji (43113); the same market and pool also run on Peshin L1, chain ID 77551 (section 3.3) |
-| **L1 bonus claimed** | No |
+| **L1 bonus claimed** | Yes: Peshin L1, chain ID 77551 (section 3.3) |
 | **Tech stack** | Solidity 0.8.28, Foundry, OpenZeppelin Contracts 5.7.0, Next.js 16, React 19, wagmi 3, viem 2, TanStack Query 5, Tailwind CSS 4 |
 | **Team** | Emir Ceylan, Ada Sarabil, Naz Zağlı ([Team](#14-team)) |
 | **Status** | Prototype with mocked parts (section 13) |
@@ -42,7 +42,7 @@ list them if you used them.
 
 **What Avalanche does in this product:** We use no price oracle, because no price is involved: every amount is fixed in USDC when the receivable is registered. The `InvoiceMarket` and `PeshinPool` contracts run on Avalanche's C-Chain (the Fuji testnet today): every register, confirm, fund and repay, and every pool deposit and withdrawal, is a C-Chain transaction, and the contracts enforce the funding rules, repayment, default and the pool's caps there. The code is portable; the deployment target is not. The contracts would run on any EVM chain, and we say so; we chose Avalanche for where they are meant to run:
 
-- **The main goal: a permissioned Avalanche L1 for the licensed parties** (factoring companies and allowlisted funders). Two layers of permission: the chain decides who may send transactions and deploy contracts, and the contract decides who may fund. We run one: Peshin L1, an Avalanche L1 on Fuji with the same `InvoiceMarket` and `PeshinPool`, where the node refused an address that is not on the allowlist (section 3.3). It has a single validator on a team laptop, and the product judges try runs on Fuji C-Chain. We have not claimed the L1 bonus.
+- **The main goal: a permissioned Avalanche L1 for the licensed parties** (factoring companies and allowlisted funders). Two layers of permission: the chain decides who may send transactions and deploy contracts, and the contract decides who may fund. We run one: Peshin L1, an Avalanche L1 on Fuji with the same `InvoiceMarket` and `PeshinPool`, where the node refused an address that is not on the allowlist (section 3.3). It has a single validator on a team laptop, and the product judges try runs on Fuji C-Chain. We claim the L1 bonus for it (section 3.3).
 - **Stablecoin liquidity on C-Chain**, where the dollar capital for funding would come from.
 
 **Measured on Fuji, as evidence rather than as the reason:** speed is not why we chose Avalanche, since a 90-day receivable is no better off funded in 2 seconds than in 20 minutes. During the pool demo on Fuji (testnet, section 3.2), 13 transactions took a median of 2.10 s from sending to receipt (1.63 s at the fastest, 2.63 s at the slowest), sent through a free public RPC, so the time includes the round trips to that RPC. The two pool fundings reached the exporter's wallet 2.55 s and 2.10 s after the underwriter sent them. Testnet fees say nothing about mainnet cost: Fuji's base fee was 10 wei per gas during all our runs, and our transactions paid between 160 wei and 0.17 gwei per gas depending on the tip the sending tool offered. Our timings are to the receipt; we did not measure finality separately. The Avalanche docs give Snowman consensus, which the C-Chain uses, about 1 second of acceptance latency, after which a decision is final and irreversible ([Snowman Consensus](https://build.avax.network/docs/primary-network/avalanche-consensus), read on 4 Dec 2026).
@@ -55,7 +55,7 @@ list them if you used them.
 | Avalanche | Avalanche L1 (Subnet-EVM on Fuji, transaction and contract-deployer allowlist precompiles) | Peshin L1 runs the same `InvoiceMarket` and `PeshinPool` with a test dollar: only allowlisted addresses can send transactions and only the admin can deploy contracts. One full funding cycle ran on it (section 3.3) | Supporting (the product judges try runs on Fuji C-Chain) |
 | Avalanche | Builder Hub contract verifier | The source of all three contracts is verified through it (and on Routescan) | Minor |
 
-**Bonus tasks attempted:** None.
+**Bonus tasks attempted:** the L1 bonus, on Peshin L1 (section 3.3).
 
 ## 3. Onchain deployments
 
@@ -126,7 +126,7 @@ The last six transactions are one full lifecycle of receivable #1 with a single 
 
 <!-- Only if you claim the L1 bonus. Otherwise write "N/A: we run on C-Chain." -->
 
-**Peshin L1 runs, but we have not claimed the L1 bonus** (section 1). The product judges try (the site, and the contracts and transactions in sections 3.1 and 3.2) runs on Fuji C-Chain; the site does not use the L1.
+**We claim the L1 bonus for Peshin L1** (section 1). The product judges try (the site, and the contracts and transactions in sections 3.1 and 3.2) runs on Fuji C-Chain; the site does not use the L1.
 
 Our Fuji subnet `25MmNYuRrajgj7W6azUnNVwRugwiZXu3Gijkj57YzCogVjLong` was converted to an Avalanche L1 on 5 Dec 2026; its validator became active at 09:22 UTC (12:22 Istanbul), per the P-Chain. It runs Subnet-EVM with chain ID 77551 and its own gas token, PSH. The transaction allowlist and the contract-deployer allowlist are on from genesis: only allowlisted addresses can send a transaction, and only the admin can deploy a contract. We deployed `InvoiceMarket` and `PeshinPool` (same source at commit `2826d19`) and a 6-decimal test dollar, `TestUSDC` (mock 10), and ran one full funding cycle. A new address that is not on the allowlist was refused by the node ("cannot issue transaction from non-allow listed address"). A refused transaction never reaches a block, so there is nothing to link; the transaction allowlist still gives that address no role (`readAllowList` returns 0).
 
