@@ -32,6 +32,7 @@ export const en = {
     buyer: "Buyer",
     investor: "Funder",
     pool: "Pool",
+    marketplace: "Marketplace",
   },
 
   wallet: {
@@ -92,6 +93,7 @@ export const en = {
     grace: "Grace period",
     testUsdc: "USDC",
     adminKey: "Shared admin key",
+    listings: "Marketplace listings",
   },
   mocks: {
     invoiceCheck:
@@ -107,6 +109,9 @@ export const en = {
     testUsdc: "USDC here is the hackathon's Fuji test USDC, not Circle's USDC. It has no value.",
     adminKey:
       "One Fuji test key owns the market and the pool, appointed the pool's underwriter, and is the seller in the team's recorded demo transactions. In production: separate parties behind multisigs.",
+    /** Mock 9: only shown when the marketplace is switched on (NEXT_PUBLIC_LISTINGS_ADDRESS). */
+    listings:
+      "Country and sector are self-declared by whoever lists and are not verified; the open listings are samples registered by the team.",
   },
 
   simulated: {
@@ -361,6 +366,83 @@ export const en = {
     risk: "Testnet. If the buyer doesn't pay, the receivable defaults after the due date and grace period; there is no collateral or insurance in this demo.",
   },
 
+  /** /marketplace: open listings from the ListingRegistry. Only exists when NEXT_PUBLIC_LISTINGS_ADDRESS is set. */
+  marketplace: {
+    eyebrow: "Marketplace · for funders",
+    title: "Receivables waiting for a funder",
+    lead: "An exporter or a buyer can list a receivable here so that licensed factoring companies find it. Every row is read from the chain: the listing from the registry contract, the amounts, dates and status from the market.",
+    /** Word for word, as the team set it. */
+    disclaimer:
+      "Listings are demo samples. Country and sector are self-reported and unverified. Listing adds the receivable to the marketplace and makes any newly submitted labels public on-chain.",
+    here: "Here: self-reported labels · team samples · test USDC",
+    filtersTitle: "Filter and sort",
+    country: "Buyer country",
+    sector: "Sector",
+    status: "Status",
+    any: "Any",
+    minAmount: "Amount from (USDC)",
+    maxAmount: "Amount up to (USDC)",
+    minTerm: "Term from (days)",
+    maxTerm: "Term up to (days)",
+    sort: "Sort by",
+    sortBy: { listed: "Listed date", amount: "Amount", term: "Term", rate: "Implied annual rate", discount: "Discount" } as Record<string, string>,
+    listTitle: "Open listings",
+    orderLabel: "Order",
+    order: { desc: "High to low", asc: "Low to high" } as Record<string, string>,
+    reset: "Clear filters",
+    statusName: { registered: "Waiting for buyer", confirmed: "Buyer confirmed" } as Record<string, string>,
+    cols: {
+      amount: "Face amount",
+      term: "Term",
+      discount: "Discount · annual",
+      country: "Buyer country",
+      sector: "Sector",
+      status: "Status",
+      listed: "Listed",
+      invoice: "Invoice",
+    },
+    days: (d: number) => `${d} days`,
+    noAnnual: "no annual rate under 30 days",
+    perYear: (r: string) => `${r}/yr`,
+    open: (id: string) => `Invoice #${id}`,
+    sample: "Team sample",
+    count: (shown: number, total: number) => (shown === total ? `${total} open listings` : `${shown} of ${total} open listings`),
+    loading: "Reading the registry and the market…",
+    empty:
+      "Nothing is listed and waiting for a funder right now. Listing is opt-in: the exporter or the buyer lists a receivable from its invoice page, and only invoices still waiting for the buyer or a funder appear here.",
+    emptyFiltered: "No open listing matches these filters.",
+    pick: "Pick a row to fund it.",
+    selectRow: (id: string) => `Select invoice #${id}`,
+    waitingBuyer: "The buyer hasn't confirmed this invoice yet. Only buyer-confirmed invoices can be funded; it stays listed until then.",
+    notFunder:
+      "This wallet is not an approved funder, so it can't fund listed invoices. Funding is open only to allowlisted factoring companies; the contract rejects other wallets. For the demo, the team adds funders by hand.",
+    connectToFund: "Connect an approved funder's wallet to fund a listed invoice.",
+    dataTitle: "Data access",
+    dataLead:
+      "Funders can read the same rows as JSON. Read-only and keyless: the endpoint reads the chain on request (cached for 15 seconds) and is rate-limited.",
+    dataParams: "Query parameters: country, sector (1–9), minAmount, maxAmount, minTerm, maxTerm, status (registered or confirmed), sort (listed, amount, term, rate, discount), order (asc or desc).",
+    registry: "Registry contract on Snowtrace",
+    discover: "Discover listed receivables on the Peshin Marketplace",
+  },
+
+  /** Invoice page: list on / remove from the marketplace (seller or buyer). Only with NEXT_PUBLIC_LISTINGS_ADDRESS. */
+  listing: {
+    title: "Peshin Marketplace",
+    notListed: "Not listed on Peshin Marketplace.",
+    listed: (country: string, sector: string, role: string, date: string) => `Listed · buyer in ${country} · ${sector} · by the ${role} on ${date}`,
+    closed: "Listed, but no longer open: only invoices waiting for the buyer or a funder show on the marketplace.",
+    country: "Buyer's country",
+    sector: "Sector",
+    choose: "Choose…",
+    list: "List on Peshin Marketplace",
+    remove: "Remove from Peshin Marketplace",
+    note: "The chain is public, so listing is opting into this page, not privacy: every receivable can be read on-chain, listed or not. A permissioned Avalanche L1 is where visibility would be controlled.",
+    onlyParties: "Only this invoice's exporter or buyer can list it or remove it.",
+    notListable: "Only invoices waiting for the buyer or for a funder can be listed.",
+    view: "See the marketplace",
+    roles: { exporter: "exporter", buyer: "buyer" } as Record<string, string>,
+  },
+
   /** /pool "Would this be funded?": a read-only simulation of PeshinPool.fundInvoice, answered by the contract. */
   poolCheck: {
     title: "Would this be funded?",
@@ -583,6 +665,13 @@ export const en = {
     ERC4626ExceededMaxMint: "This wallet is not an approved participating institution.",
     ERC4626ExceededMaxWithdraw: "More than the pool's idle cash or your balance.",
     ERC4626ExceededMaxRedeem: "More than the pool's idle cash or your balance.",
+    UnknownReceivable: "There is no invoice with this number.",
+    NotSellerOrBuyer: "Only this invoice's exporter or buyer can list it or remove it.",
+    NotListable: "Only invoices waiting for the buyer or for a funder can be listed.",
+    InvalidCountry: "The buyer's country must be a two-letter country code.",
+    InvalidSector: "Pick a sector from the list.",
+    AlreadyListed: "This invoice is already on the marketplace. Remove it first to change its labels.",
+    NotListed: "This invoice is not on the marketplace.",
   } as Record<string, string | ((arg: string) => string)>,
 
   common: {

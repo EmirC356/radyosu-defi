@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { t } from "@/i18n";
+import { LISTINGS_ADDRESS } from "@/lib/config";
 import { duration } from "@/lib/format";
 import { capText, useDemoStatus } from "@/hooks/useDemo";
 import { useMarketParams } from "@/hooks/useReceivables";
@@ -20,7 +21,18 @@ import { DetailsBox, SimBadge, SimulatedBadge } from "./ui";
  * Home lists all eight in the open; every other screen has one closed SIMULATED box whose summary names its mocks.
  */
 export type MockKey = keyof typeof t.mocks;
-const ALL_MOCKS: MockKey[] = ["invoiceCheck", "buyerPlayed", "usdcPayout", "kyc", "serverRules", "grace", "testUsdc", "adminKey"];
+const ALL_MOCKS: MockKey[] = [
+  "invoiceCheck",
+  "buyerPlayed",
+  "usdcPayout",
+  "kyc",
+  "serverRules",
+  "grace",
+  "testUsdc",
+  "adminKey",
+  // Mock 9 exists only with the marketplace switched on.
+  ...(LISTINGS_ADDRESS ? (["listings"] as const) : []),
+];
 
 /** The text of one mock, with live values (the demo cap from the server, the grace period from the contract). */
 export function useMockText(k: MockKey): string {

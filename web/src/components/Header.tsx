@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { t } from "@/i18n";
-import { POOL_ADDRESS } from "@/lib/config";
+import { LISTINGS_ADDRESS, POOL_ADDRESS } from "@/lib/config";
 import { Logo } from "./Logo";
 import { WalletButton } from "./Wallet";
 
@@ -13,6 +13,8 @@ const links = [
   { href: "/funder", label: t.nav.investor },
   // The pool link exists only when a pool address is configured.
   ...(POOL_ADDRESS ? [{ href: "/pool", label: t.nav.pool }] : []),
+  // The marketplace link exists only when the listing registry is configured.
+  ...(LISTINGS_ADDRESS ? [{ href: "/marketplace", label: t.nav.marketplace }] : []),
 ];
 
 export function Header() {
