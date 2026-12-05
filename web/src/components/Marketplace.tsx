@@ -10,8 +10,9 @@ import { sameAddress } from "@/lib/receivable";
 import { useIsFunder } from "@/hooks/useReceivables";
 import { useMarketplace } from "@/hooks/useListings";
 import { SimLine, SimMark } from "./Mocks";
+import { ShowAll } from "./Lists";
 import { FundCard } from "./screens";
-import { Card, H2, Notice, Pill, inputCls } from "./ui";
+import { Card, DetailsBox, H2, Notice, Pill, inputCls } from "./ui";
 import { FaucetHint, useMounted, useOnFuji } from "./Wallet";
 
 const dateText = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
@@ -59,6 +60,11 @@ export function MarketplaceScreen() {
   const countries = [...new Set([...rows.map((r) => r.buyerCountry), ...(f.country ? [f.country] : [])])].sort((a, b) => countryName(a).localeCompare(countryName(b)));
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }));
   const filtered = shown.length !== rows.length;
+  const active = [f.country, f.sector, f.status, f.minAmount, f.maxAmount, f.minTerm, f.maxTerm].filter((v) => v.trim() !== "").length;
+  // Five rows, the fifth fading, then "Show all (N)". One extra row is not worth a cut, and a selected row is never hidden.
+  const [showAll, setShowAll] = useState(false);
+  const cut = !showAll && shown.length > 6 && !shown.slice(5).some((r) => r.id === selected?.id);
+  const visible = cut ? shown.slice(0, 5) : shown;
 
   return (
     <>
@@ -67,9 +73,15 @@ export function MarketplaceScreen() {
         <span data-testid="marketplace-disclaimer">{t.marketplace.disclaimer}</span>
       </p>
 
-      <Card className="flex flex-col gap-4">
-        <h2 className="text-[18px] font-semibold">{t.marketplace.filtersTitle}</h2>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <DetailsBox
+        summary={
+          <>
+            {t.marketplace.filtersTitle}
+            {active > 0 && <span className="rounded-full bg-neutral px-2.5 py-0.5 text-[13px] font-semibold tabular-nums">{t.marketplace.activeFilters(active)}</span>}
+          </>
+        }
+      >
+        <div className="grid grid-cols-1 gap-3 text-ink sm:grid-cols-3 lg:grid-cols-5">
           <Select label={t.marketplace.country} value={f.country} onChange={set("country")}>
             <option value="">{t.marketplace.any}</option>
             {countries.map((c) => (
@@ -118,7 +130,7 @@ export function MarketplaceScreen() {
             </button>
           </div>
         </div>
-      </Card>
+      </DetailsBox>
 
       <section aria-labelledby="listings" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -138,7 +150,7 @@ export function MarketplaceScreen() {
           </p>
         ) : (
           <div className="overflow-x-auto rounded-card border border-line">
-            <table className="w-full min-w-[860px] border-collapse text-left text-[15px]">
+            <table className="w-full min-w-[900px] border-collapse text-left text-[15px] [&_td]:whitespace-nowrap">
               <thead className="bg-surface-2 text-[14px] text-muted">
                 <tr>
                   {Object.values(t.marketplace.cols).map((c) => (
@@ -149,13 +161,14 @@ export function MarketplaceScreen() {
                 </tr>
               </thead>
               <tbody>
-                {shown.map((r) => (
-                  <ListingTr key={r.id} r={r} on={selected?.id === r.id} onPick={() => pick(r.id)} />
+                {visible.map((r, i) => (
+                  <ListingTr key={r.id} r={r} on={selected?.id === r.id} onPick={() => pick(r.id)} fade={cut && i === visible.length - 1} />
                 ))}
               </tbody>
             </table>
           </div>
         )}
+        {cut && <ShowAll n={shown.length} onClick={() => setShowAll(true)} />}
         {shown.length > 0 && !selected && <p className="text-[15px] text-muted">{t.marketplace.pick}</p>}
       </section>
 
@@ -177,10 +190,10 @@ export function MarketplaceScreen() {
   );
 }
 
-function ListingTr({ r, on, onPick }: { r: ListingRow; on: boolean; onPick: () => void }) {
+function ListingTr({ r, on, onPick, fade = false }: { r: ListingRow; on: boolean; onPick: () => void; fade?: boolean }) {
   return (
     // The whole row picks the invoice (the button in the first cell is there for the keyboard and screen readers).
-    <tr onClick={onPick} className={`cursor-pointer border-t border-line transition-colors ${on ? "bg-plum" : "bg-surface hover:bg-surface-2"}`}>
+    <tr onClick={onPick} className={`cursor-pointer border-t border-line transition-colors ${fade ? "fade-last " : ""}${on ? "bg-plum" : "bg-surface hover:bg-surface-2"}`}>
       <td className="px-4 py-3.5">
         <button
           type="button"
