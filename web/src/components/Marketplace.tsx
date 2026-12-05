@@ -9,16 +9,17 @@ import { applyFilters, buildRows, countryName, DEFAULT_FILTERS, SECTORS, SORT_KE
 import { sameAddress } from "@/lib/receivable";
 import { useIsFunder } from "@/hooks/useReceivables";
 import { useMarketplace } from "@/hooks/useListings";
-import { SimDetails } from "./Mocks";
+import { SimLine, SimMark } from "./Mocks";
+import { ShowAll } from "./Lists";
 import { FundCard } from "./screens";
-import { Card, H2, Notice, Pill, SimBadge, inputCls } from "./ui";
+import { Card, DetailsBox, H2, Notice, Pill, SkelRows, inputCls } from "./ui";
 import { FaucetHint, useMounted, useOnFuji } from "./Wallet";
 
 const dateText = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 const num = (v: string) => (v.trim() === "" || !Number.isFinite(Number(v)) ? undefined : Number(v));
 
 /** The marketplace: open listings from the registry, filters and sorting, the fund panel, data access, mock 9. */
-export function MarketplaceScreen() {
+export function MarketplaceScreen({ mcp = false }: { mcp?: boolean }) {
   const q = useMarketplace();
   const rows = useMemo(() => (q.data ? buildRows(q.data) : []), [q.data]);
   const [f, setF] = useState({ country: "", sector: "", status: "", minAmount: "", maxAmount: "", minTerm: "", maxTerm: "", sort: "listed", order: "desc" });
@@ -59,17 +60,28 @@ export function MarketplaceScreen() {
   const countries = [...new Set([...rows.map((r) => r.buyerCountry), ...(f.country ? [f.country] : [])])].sort((a, b) => countryName(a).localeCompare(countryName(b)));
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }));
   const filtered = shown.length !== rows.length;
+  const active = [f.country, f.sector, f.status, f.minAmount, f.maxAmount, f.minTerm, f.maxTerm].filter((v) => v.trim() !== "").length;
+  // Five rows, the fifth fading, then "Show all (N)". One extra row is not worth a cut, and a selected row is never hidden.
+  const [showAll, setShowAll] = useState(false);
+  const cut = !showAll && shown.length > 6 && !shown.slice(5).some((r) => r.id === selected?.id);
+  const visible = cut ? shown.slice(0, 5) : shown;
 
   return (
     <>
-      <div className="flex items-start gap-3 rounded-[16px] border border-dashed border-sim/60 bg-sim-bg px-4 py-3 text-[15px] leading-relaxed sm:text-[16px]">
-        <SimBadge />
-        <p data-testid="marketplace-disclaimer">{t.marketplace.disclaimer}</p>
-      </div>
+      <p className="-mt-3 flex items-start gap-2.5 text-[15px] leading-relaxed text-ink-2">
+        <SimMark k="listings" className="mt-0.5" />
+        <span data-testid="marketplace-disclaimer">{t.marketplace.disclaimer}</span>
+      </p>
 
-      <Card className="flex flex-col gap-4">
-        <h2 className="text-[18px] font-semibold">{t.marketplace.filtersTitle}</h2>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <DetailsBox
+        summary={
+          <>
+            {t.marketplace.filtersTitle}
+            {active > 0 && <span className="rounded-full bg-neutral px-2.5 py-0.5 text-[13px] font-semibold tabular-nums">{t.marketplace.activeFilters(active)}</span>}
+          </>
+        }
+      >
+        <div className="grid grid-cols-1 gap-3 text-ink sm:grid-cols-3 lg:grid-cols-5">
           <Select label={t.marketplace.country} value={f.country} onChange={set("country")}>
             <option value="">{t.marketplace.any}</option>
             {countries.map((c) => (
@@ -118,44 +130,53 @@ export function MarketplaceScreen() {
             </button>
           </div>
         </div>
-      </Card>
+      </DetailsBox>
 
       <section aria-labelledby="listings" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <H2 id="listings">{t.marketplace.listTitle}</H2>
-          {q.data && <span className="text-[15px] text-muted" data-testid="listing-count" aria-live="polite">{t.marketplace.count(shown.length, rows.length)}</span>}
+          <span className="flex flex-wrap items-baseline gap-x-4 text-[15px] text-muted">
+            {/* The legend for the ✱ on the rows: the words stay on screen. */}
+            {shown.some((r) => r.teamSample) && (
+              <span>
+                <SimMark k="listings" label={t.marketplace.sample} /> {t.marketplace.sample}
+              </span>
+            )}
+            {q.data && <span data-testid="listing-count" aria-live="polite">{t.marketplace.count(shown.length, rows.length)}</span>}
+          </span>
         </div>
         {q.isError && q.data && <p className="text-[15px] text-muted">{t.marketplace.stale}</p>}
         {q.isPending ? (
-          <p className="text-[16px] text-muted">{t.marketplace.loading}</p>
+          <SkelRows label={t.marketplace.loading} />
         ) : !q.data ? (
           <Notice tone="danger" title={t.tx.errorTitle}>
             {t.common.error}
           </Notice>
         ) : shown.length === 0 ? (
-          <p className="rounded-[18px] border border-dashed border-line px-5 py-5 text-[16px] leading-relaxed text-muted">
+          <p className="rounded-card border border-dashed border-line px-5 py-5 text-[16px] leading-relaxed text-muted">
             {filtered ? t.marketplace.emptyFiltered : t.marketplace.empty}
           </p>
         ) : (
-          <div className="overflow-x-auto rounded-[18px] border border-line">
-            <table className="w-full min-w-[860px] border-collapse text-left text-[15px]">
+          <div className="overflow-x-auto rounded-card border border-line">
+            <table className="w-full min-w-[900px] border-collapse text-left text-[15px]">
               <thead className="bg-surface-2 text-[14px] text-muted">
                 <tr>
                   {Object.values(t.marketplace.cols).map((c) => (
-                    <th key={c} scope="col" className="px-4 py-3 font-medium">
+                    <th key={c} scope="col" className="px-3 py-3 font-medium">
                       {c}
                     </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {shown.map((r) => (
-                  <ListingTr key={r.id} r={r} on={selected?.id === r.id} onPick={() => pick(r.id)} />
+                {visible.map((r, i) => (
+                  <ListingTr key={r.id} r={r} on={selected?.id === r.id} onPick={() => pick(r.id)} fade={cut && i === visible.length - 1} />
                 ))}
               </tbody>
             </table>
           </div>
         )}
+        {cut && <ShowAll n={shown.length} onClick={() => setShowAll(true)} />}
         {shown.length > 0 && !selected && <p className="text-[15px] text-muted">{t.marketplace.pick}</p>}
       </section>
 
@@ -164,26 +185,24 @@ export function MarketplaceScreen() {
           <h2 id="fund-panel" ref={panelHeading} tabIndex={-1} className="scroll-mt-24 rounded-[10px] text-[20px] font-semibold focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/20">
             {t.marketplace.panelTitle(String(selected.id), selected.faceAmount)}
             {selected.teamSample && " "}
-            {selected.teamSample && (
-              <span className="ml-1 inline-block whitespace-nowrap rounded-full border border-dashed border-sim/60 px-2 py-0.5 align-middle font-mono text-[12px] font-normal text-sim">{t.marketplace.sample}</span>
-            )}
+            {selected.teamSample && <SimMark k="listings" label={t.marketplace.sample} />}
           </h2>
           <FundPanel row={selected} />
         </section>
       )}
 
-      <DataAccess />
+      <DataAccess mcp={mcp} />
       <FaucetHint />
-      <SimDetails summary={t.marketplace.here} keys={["listings", "kyc", "testUsdc"]} />
+      <SimLine summary={t.marketplace.here} keys={["listings", "kyc", "testUsdc"]} />
     </>
   );
 }
 
-function ListingTr({ r, on, onPick }: { r: ListingRow; on: boolean; onPick: () => void }) {
+function ListingTr({ r, on, onPick, fade = false }: { r: ListingRow; on: boolean; onPick: () => void; fade?: boolean }) {
   return (
     // The whole row picks the invoice (the button in the first cell is there for the keyboard and screen readers).
-    <tr onClick={onPick} className={`cursor-pointer border-t border-line transition-colors ${on ? "bg-plum" : "bg-surface hover:bg-surface-2"}`}>
-      <td className="px-4 py-3.5">
+    <tr onClick={onPick} className={`cursor-pointer border-t border-line transition-colors ${fade ? "fade-last " : ""}${on ? "bg-plum" : "bg-surface hover:bg-surface-2"}`}>
+      <td className="px-3 py-3.5">
         <button
           type="button"
           aria-pressed={on}
@@ -194,24 +213,26 @@ function ListingTr({ r, on, onPick }: { r: ListingRow; on: boolean; onPick: () =
           className="text-left"
         >
           <span className="sr-only">{t.marketplace.selectRow(String(r.id))}: </span>
-          <span className="block text-[17px] font-semibold tabular-nums">{r.faceAmount} USDC</span>
-          {r.teamSample && <span className="mt-1 inline-block whitespace-nowrap rounded-full border border-dashed border-sim/60 px-2 py-0.5 font-mono text-[12px] text-sim">{t.marketplace.sample}</span>}
+          <span className="whitespace-nowrap text-[17px] font-semibold tabular-nums">
+            {r.faceAmount} USDC{r.teamSample && " "}
+            {r.teamSample && <SimMark inert label={t.marketplace.sample} />}
+          </span>
         </button>
       </td>
-      <td className="px-4 py-3.5 tabular-nums">{t.marketplace.days(r.termDays)}</td>
-      <td className="px-4 py-3.5 tabular-nums">
+      <td className="whitespace-nowrap px-3 py-3.5 tabular-nums">{t.marketplace.days(r.termDays)}</td>
+      <td className="whitespace-nowrap px-3 py-3.5 tabular-nums">
         {r.discountPct.toFixed(2)}%
         <span className="block text-[13px] text-muted">{r.impliedAnnualPct !== null ? t.marketplace.perYear(`${r.impliedAnnualPct.toFixed(1)}%`) : t.marketplace.noAnnual}</span>
       </td>
-      <td className="px-4 py-3.5">
+      <td className="px-3 py-3.5">
         {r.buyerCountryName} <span className="text-muted">({r.buyerCountry})</span>
       </td>
-      <td className="px-4 py-3.5">{r.sectorName}</td>
-      <td className="px-4 py-3.5">
+      <td className="px-3 py-3.5">{r.sectorName}</td>
+      <td className="px-3 py-3.5">
         <Pill tone={r.status === "confirmed" ? "prog" : "wait"}>{t.marketplace.statusName[r.status]}</Pill>
       </td>
-      <td className="px-4 py-3.5 tabular-nums">{dateText(r.listedAt)}</td>
-      <td className="px-4 py-3.5">
+      <td className="whitespace-nowrap px-3 py-3.5 tabular-nums">{dateText(r.listedAt)}</td>
+      <td className="whitespace-nowrap px-3 py-3.5">
         <Link className="link" href={r.invoicePath} onClick={(e) => e.stopPropagation()}>
           {t.marketplace.open(String(r.id))} →
         </Link>
@@ -252,7 +273,7 @@ function FundPanel({ row }: { row: ListingRow }) {
   );
 }
 
-function DataAccess() {
+function DataAccess({ mcp }: { mcp: boolean }) {
   const mounted = useMounted();
   const origin = mounted ? window.location.origin : "";
   const examples = [`${origin}/api/marketplace?status=confirmed&sort=rate`, `${origin}/api/marketplace?country=DE&sector=1&minTerm=30`];
@@ -263,7 +284,7 @@ function DataAccess() {
       <Card className="flex flex-col gap-3">
         <code className="break-all font-mono text-[15px] text-ink">GET {origin}/api/marketplace</code>
         {examples.map((e) => (
-          <pre key={e} className="overflow-x-auto rounded-[12px] bg-bg px-4 py-3 font-mono text-[13px] text-ink-2 sm:text-[14px]">
+          <pre key={e} className="overflow-x-auto rounded-control bg-bg px-4 py-3 font-mono text-[13px] text-ink-2 sm:text-[14px]">
             curl &quot;{e}&quot;
           </pre>
         ))}
@@ -272,6 +293,15 @@ function DataAccess() {
           {t.marketplace.registry} ↗
         </a>
       </Card>
+      {mcp && (
+        <div className="text-[15px] leading-relaxed text-ink-2" data-testid="mcp-note">
+          <p>
+            <span className="font-semibold text-ink">{t.marketplace.mcpTitle}:</span> <code className="break-all font-mono text-[14px] text-ink">{origin}/api/mcp</code>
+          </p>
+          <p>{t.marketplace.mcpTools}</p>
+          <p>{t.marketplace.mcpLimits}</p>
+        </div>
+      )}
     </section>
   );
 }

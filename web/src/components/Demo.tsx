@@ -15,7 +15,8 @@ import { capText, demoErrorText, useDemoStatus, useDemoStep, type DemoReply, typ
 import { useEconomics } from "./Receivable";
 import { TxLink, TxStatus, txButton } from "./TxStatus";
 import { NoGasPanel } from "./Wallet";
-import { Button, ButtonLink, Card, Icon, SimBadge, Spinner } from "./ui";
+import { SimMark } from "./Mocks";
+import { Button, ButtonLink, Card, Icon, Spinner } from "./ui";
 
 /** The step the demo counterparties can take next on this receivable, if any. */
 export function nextStep(r: Receivable): DemoStepName | null {
@@ -44,7 +45,7 @@ function blocker(step: DemoStepName, s: DemoStatus, r: Receivable, price: bigint
 export function TryIt({ title }: { title: ReactNode }) {
   const s = useDemoStatus().data;
   return (
-    <section id="try" aria-labelledby="tryh" className="scroll-mt-24 pb-10 pt-16 sm:pt-20">
+    <section id="try" data-reveal aria-labelledby="tryh" className="scroll-mt-24 pb-10 pt-16 sm:pt-20">
       <div className="mb-10">{title}</div>
       <div className="mb-5 max-w-[640px] empty:hidden">
         <NoGasPanel />
@@ -55,7 +56,10 @@ export function TryIt({ title }: { title: ReactNode }) {
           <LiveRun />
         </div>
       ) : (
-        <Card className="max-w-[640px] text-[18px] leading-relaxed text-ink-2">{t.home.needs}</Card>
+        <Card className="max-w-[640px] space-y-3 text-[18px] leading-relaxed text-ink-2">
+          <p>{t.home.needs}</p>
+          <p className="text-[15px] text-muted">{t.home.roles}</p>
+        </Card>
       )}
     </section>
   );
@@ -76,6 +80,7 @@ export function JudgePath() {
       <ButtonLink href="/seller" className="mt-auto self-start px-[26px] py-4">
         {t.home.start} <span aria-hidden>→</span>
       </ButtonLink>
+      <p className="border-t border-line pt-4 text-[15px] leading-relaxed text-muted">{t.home.roles}</p>
     </div>
   );
 }
@@ -112,7 +117,7 @@ export function DemoAction({ r, variant = "primary" }: { r: Receivable; variant?
   return (
     <div className="space-y-3">
       <p className="flex flex-wrap items-center gap-2.5 text-[15px] text-muted">
-        <SimBadge />
+        <SimMark k="buyerPlayed" />
         {t.demo.title}
       </p>
       {step && (
@@ -215,9 +220,10 @@ export function LiveRun() {
         </>
       ) : (
         <>
-          <SimBadge>
-            <span className="normal-case tracking-normal">&nbsp;· {t.liveRun.simTag}</span>
-          </SimBadge>
+          <p className="flex flex-wrap items-center gap-2.5 text-[15px] text-muted">
+            <SimMark k="buyerPlayed" />
+            {t.simulated.label} · {t.liveRun.simTag}
+          </p>
           <h3 className="text-[24px] font-semibold tracking-[-0.02em] sm:text-[28px]">
             {allDone ? t.liveRun.done(id ?? "") : t.liveRun.progress(id, current, LIVE_STEPS.length)}
           </h3>

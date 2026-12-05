@@ -99,6 +99,30 @@ export function Spinner({ size = 18, className = "" }: { size?: number; classNam
   );
 }
 
+/** A value that is still loading: a pulsing bar the width of `ch` digits. Screen readers hear "Loading…". */
+export function Skel({ ch = 6 }: { ch?: number }) {
+  return (
+    <span role="status" aria-label={t.common.loading} className="skel" style={{ width: `${ch}ch` }} />
+  );
+}
+
+/** A list that is still loading: `n` row-shaped placeholders. `label` is what a screen reader hears. */
+export function SkelRows({ n = 3, label = t.common.loading }: { n?: number; label?: string }) {
+  return (
+    <div role="status" aria-label={label} className="flex flex-col gap-3">
+      {Array.from({ length: n }, (_, i) => (
+        <div key={i} aria-hidden className="flex items-center gap-4 rounded-card border border-line bg-surface px-5 py-5 text-ink">
+          <span className="flex flex-1 flex-col gap-2.5">
+            <span className="skel" style={{ width: "9ch", height: 16 }} />
+            <span className="skel" style={{ width: "22ch", height: 12, opacity: 0.6 }} />
+          </span>
+          <span className="skel" style={{ width: "11ch", height: 24, borderRadius: 999 }} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /* ---------- Layout ---------- */
 
 type CardTone = "default" | "warning" | "danger" | "success" | "plum";
@@ -154,7 +178,7 @@ const btnVariant = {
 const btnSize = {
   lg: "h-[62px] w-full rounded-control px-6 text-[18px] font-[650] sm:text-[19px]",
   md: "h-[52px] rounded-control px-5 text-[16px] font-semibold",
-  sm: "h-10 rounded-[12px] px-3.5 text-[15px] font-semibold",
+  sm: "h-10 rounded-control px-3.5 text-[15px] font-semibold",
   custom: "",
 };
 
@@ -164,7 +188,7 @@ export function Button({ variant = "primary", size, className = "", ...rest }: B
   return (
     <button
       className={`inline-flex items-center justify-center gap-2.5 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/20 disabled:cursor-not-allowed ${
-        variant === "primary" ? "disabled:bg-primary disabled:opacity-60" : "disabled:opacity-60"
+        variant === "primary" ? "btn-press btn-primary disabled:bg-primary disabled:opacity-45 disabled:saturate-50" : variant === "ghost" ? "disabled:opacity-50" : "btn-press disabled:opacity-55"
       } ${btnVariant[variant]} ${s ? btnSize[s] : "text-[16px] font-semibold"} ${className}`}
       {...rest}
     />
@@ -176,8 +200,8 @@ export function ButtonLink({ href, children, variant = "primary", className = ""
   return (
     <Link
       href={href}
-      className={`inline-flex items-center justify-center gap-2.5 rounded-control px-7 py-[18px] text-[18px] font-semibold transition-colors ${
-        variant === "primary" ? "bg-primary text-primary-fg hover:bg-primary-hover" : "border border-future bg-[rgba(12,10,18,.55)] text-ink hover:bg-btn-2"
+      className={`btn-press inline-flex items-center justify-center gap-2.5 rounded-control px-7 py-[18px] text-[18px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/20 ${
+        variant === "primary" ? "btn-primary bg-primary text-primary-fg hover:bg-primary-hover" : "border border-future bg-[rgba(12,10,18,.55)] text-ink hover:bg-btn-2"
       } ${className}`}
     >
       {children}
@@ -185,44 +209,22 @@ export function ButtonLink({ href, children, variant = "primary", className = ""
   );
 }
 
-/* ---------- Simulated ---------- */
-
-/** SIMULATED: amber text, 1px dashed amber outline, no fill. */
-export function SimBadge({ children }: { children?: ReactNode }) {
-  return (
-    <span className="inline-flex shrink-0 items-center rounded-[8px] border border-dashed border-sim px-2.5 py-1 font-mono text-[12px] font-semibold uppercase tracking-[0.06em] text-sim">
-      {t.simulated.label}
-      {children}
-    </span>
-  );
-}
-
-/** Inline simulated note (kept for the places that explain one mock next to its control). */
-export function SimulatedBadge({ note }: { note?: string }) {
-  return (
-    <div className="flex items-start gap-3 rounded-[16px] border border-dashed border-sim/60 bg-sim-bg px-4 py-3 text-[15px] leading-relaxed">
-      <SimBadge />
-      {note && <span className="text-ink-2">{note}</span>}
-    </div>
-  );
-}
+/* ---------- Details ---------- */
 
 /** A closed details box: the summary stays visible without a click, the list opens. */
 export function DetailsBox({
   summary,
   children,
-  tone = "neutral",
   className = "",
   open = false,
 }: {
   summary: ReactNode;
   children: ReactNode;
-  tone?: "neutral" | "sim";
   className?: string;
   open?: boolean;
 }) {
   return (
-    <details open={open} className={`rounded-[18px] border ${tone === "sim" ? "border-warning-line bg-sim-bg" : "border-line bg-details"} ${className}`}>
+    <details open={open} className={`rounded-card border border-line bg-details ${className}`}>
       <summary className="flex items-center gap-3 px-5 py-[18px] text-[16px] font-semibold sm:text-[17px]">
         {summary}
         <Icon name="chevronDown" size={18} className="chev ml-auto transition-transform" />
@@ -284,7 +286,7 @@ const noticeTone: Record<NoticeTone, { cls: string; icon: IconName; text: string
 export function Notice({ tone = "info", title, icon, children }: { tone?: NoticeTone; title?: ReactNode; icon?: IconName; children?: ReactNode }) {
   const n = noticeTone[tone];
   return (
-    <div className={`flex items-start gap-3.5 rounded-[18px] border px-5 py-4 text-[16px] leading-relaxed ${n.cls}`}>
+    <div className={`flex items-start gap-3.5 rounded-card border px-5 py-4 text-[16px] leading-relaxed ${n.cls}`}>
       <Icon name={icon ?? n.icon} size={22} strokeWidth={2} className={`mt-0.5 ${n.text}`} />
       <div className="min-w-0 flex-1 space-y-1">
         {title && <p className={`font-semibold ${n.text}`}>{title}</p>}
@@ -328,7 +330,7 @@ export function Row({ href, amount, line, pill }: { href: string; amount: ReactN
   return (
     <Link
       href={href}
-      className="flex items-center gap-4 rounded-[18px] border border-line bg-surface px-5 py-5 text-ink transition-colors hover:border-future hover:bg-btn-2 sm:gap-[18px] sm:px-[22px]"
+      className="row-press flex items-center gap-4 rounded-card border border-line bg-surface px-5 py-5 text-ink transition-colors hover:border-future hover:bg-btn-2 sm:gap-[18px] sm:px-[22px]"
     >
       {/* On phones the pill goes under the text, so a long one ("Repaid under recourse") can't squeeze it. */}
       <span className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center sm:gap-[18px]">

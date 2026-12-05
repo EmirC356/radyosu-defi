@@ -116,16 +116,24 @@ export const en = {
 
   simulated: {
     label: "Simulated",
+    /** Tooltip and aria-label of the amber ✱ next to a simulated thing. */
+    mark: (title: string) => `Simulated in this demo: ${title}`,
+    /** The quiet line at the bottom of each screen, before the names of that screen's mocks. */
+    line: "Simulated in this demo",
+    seeAll: "See all",
+    onThisPage: "On this page",
+    elsewhere: "Elsewhere in the demo",
     /** The home box: all eight mocks, visible without a click. */
     homeLead: "Everything else runs on real contracts on Fuji.",
     /** Summary line of the closed SIMULATED box at the bottom of each screen: the names of that screen's mocks. */
     here: {
-      seller: "Here: no document check · USDC payout · test USDC",
+      seller: "no document check · USDC payout · test USDC",
       sellerDemo: " · demo wallet limits",
-      buyer: "Here: the team plays the buyer · test USDC",
-      funder: "Here: no funder KYC · USDC payout · test USDC",
-      pool: "Here: no participant KYC · test USDC",
-      invoice: (grace: string) => `Here: team wallets sign demo steps · ${grace} grace · test USDC`,
+      buyer: "the team plays the buyer · test USDC",
+      funder: "no funder KYC · USDC payout · test USDC",
+      funderListings: " · team sample listings",
+      pool: "no participant KYC · test USDC",
+      invoice: (grace: string) => `team wallets sign demo steps · ${grace} grace · test USDC`,
     },
     roles: "Exporter, buyer and funder must be three different wallet accounts. Switch account in your wallet to change role.",
     demoStep:
@@ -244,11 +252,27 @@ export const en = {
       items: ["Capital and who may fund", "Funding rules and caps", "Repayment order and loss sharing"],
     },
     flowTitle: "One funder per invoice: four steps, three wallets",
-    flowLead: "The simplest path, and the one you can try below. Each step is one real transaction on Avalanche Fuji, signed by a different role.",
+    flowLead: "Each step is one real transaction on Avalanche Fuji, signed by a different role.",
+    /** The flow diagram: an illustration with the amounts of invoice #1 on Fuji (README §3.2). */
+    flow: {
+      exporter: "Exporter",
+      buyer: "Buyer",
+      funder: "Funder",
+      s1: "1 · registers the invoice",
+      s2: "2 · confirms the debt",
+      s3: "3 · pays the exporter",
+      s4: "4 · pays at maturity",
+      invoice: "Invoice #1",
+      funding: "97 USDC",
+      repayment: "99.70 USDC",
+      fee: "0.30 USDC platform fee",
+      alt: "Illustration: the exporter registers a 100 USDC invoice, the buyer confirms it, the funder pays the exporter 97 USDC, and at maturity the buyer pays 100 USDC, of which 99.70 goes to the funder and 0.30 is the platform fee.",
+      caption: "Illustration, not live data. The amounts are those of invoice #1 on Fuji: 100 USDC face, 97 paid to the exporter, 99.70 back to the funder, 0.30 platform fee.",
+    },
     steps: [
-      { role: "Exporter", title: "Registers the invoice", text: "Amount, buyer, due date and discount. Only the invoice's fingerprint goes on-chain." },
+      { role: "Exporter", title: "Registers the invoice", text: "Only the invoice's fingerprint goes on-chain." },
       { role: "Buyer", title: "Confirms the debt", text: "The foreign importer confirms on-chain that it owes this amount." },
-      { role: "Funder", title: "Pays the exporter", text: "An allowlisted funder pays the discounted amount in USDC; it reaches the exporter in the same transaction." },
+      { role: "Funder", title: "Pays the exporter", text: "An allowlisted funder pays the discounted amount in USDC, in one transaction." },
       { role: "Buyer", title: "Pays at maturity", text: "The full amount goes to the funder through the contract, which keeps a platform fee from the funder's yield." },
     ],
     tryTitle: "Try it now",
@@ -357,6 +381,8 @@ export const en = {
     approved: "This wallet is an approved funder.",
     lead: "Receivables the buyer has confirmed. When you fund one, the exporter is paid at once; at maturity the buyer pays the full amount and the contract passes it to you.",
     available: "Invoices you can fund",
+    openNow: "Open to fund now",
+    seeMarketplace: (n: number | null) => (n === null ? "See all in the marketplace" : `See all ${n} in the marketplace`),
     empty: "No confirmed invoices to fund right now.",
     mine: "Invoices I funded",
     mineEmpty: "You haven't funded any invoices yet.",
@@ -374,8 +400,9 @@ export const en = {
     /** Word for word, as the team set it. */
     disclaimer:
       "Listings are demo samples. Country and sector are self-reported and unverified. Listing adds the receivable to the marketplace and makes any newly submitted labels public on-chain.",
-    here: "Here: self-reported labels · hand-filled funder allowlist · test USDC",
+    here: "self-reported labels · hand-filled funder allowlist · test USDC",
     filtersTitle: "Filter and sort",
+    activeFilters: (n: number) => `${n} active`,
     country: "Buyer country",
     sector: "Sector",
     status: "Status",
@@ -424,6 +451,10 @@ export const en = {
       "Funders can read the same rows as JSON. Read-only and keyless: the endpoint reads the chain on request (cached for 15 seconds) and is rate-limited.",
     dataParams: "Query parameters: country, sector (1–9), minAmount, maxAmount, minTerm, maxTerm, status (registered or confirmed), sort (listed, amount, term, rate, discount), order (asc or desc).",
     registry: "Registry contract on Snowtrace",
+    /** Shown only when /api/mcp is switched on (MCP_ENABLED=1). Facts from web/MCP.md. */
+    mcpTitle: "MCP endpoint for a funder's own tool",
+    mcpTools: "Four read-only tools: list_receivables, get_receivable, pool_summary, portfolio_stats.",
+    mcpLimits: "It sends no transactions and serves no private data.",
     discover: "Discover listed receivables on the Peshin Marketplace",
   },
 
@@ -471,6 +502,7 @@ export const en = {
     marketRule: (name: string) => `Refused by the market · ${name}`,
     marketRuleBody: "The pool's checks passed, but the market contract would reject the funding (for example the invoice is past due).",
     failed: "Could not ask the contract",
+    capsLabel: "Caps fixed in the contract",
     capInvoice: "One invoice",
     capBuyer: "One buyer",
     capTenor: "Due within",
@@ -490,7 +522,7 @@ export const en = {
     splitLabel: "Idle cash versus funded invoices",
     rowLine: (cost: string, buyer: string) => `Cost ${cost} · buyer ${buyer}`,
     rowValue: (v: string) => ` · ${v} in pool value`,
-    rules: "Pool rules and limits",
+    how: "How the pool works",
     /** Share price history: four moments of 4 Dec 2026, read at their blocks. */
     history: {
       title: "Share price history",
@@ -502,6 +534,7 @@ export const en = {
         recourse: "Invoice #6 repaid by the exporter under recourse",
       } as Record<string, string>,
       block: (n: string) => `Block ${n}`,
+      chart: "Share price at the four moments below, in order. Each point links to its transaction.",
       live: "Read live from the pool contract at each block (past state, served by the public Fuji RPC). The write-off happens when the grace period ends; the link goes to the default transaction that recorded it.",
       recorded: "Recorded on 4 Dec 2026 and not live: the network did not serve past state just now. Each link goes to the transaction on Snowtrace.",
     },
@@ -681,6 +714,7 @@ export const en = {
     loading: "Loading…",
     error: "Could not read from the contract. Check the network connection and the contract address.",
     refresh: "Refresh",
+    showAll: (n: number) => `Show all (${n})`,
     notFoundTitle: "Page not found",
     notFoundBody: "There is nothing at this address.",
     home: "Go home",

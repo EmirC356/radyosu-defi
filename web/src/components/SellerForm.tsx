@@ -13,8 +13,9 @@ import { saveTx } from "@/lib/txlog";
 import { useTx } from "@/hooks/useTx";
 import { capText, useDemoStatus } from "@/hooks/useDemo";
 import { TxStatus, txButton } from "./TxStatus";
-import { Button, Card, ErrorText, Field, Icon, inputCls, SimulatedBadge } from "./ui";
-import { SimDetails, useMockText } from "./Mocks";
+import { Button, Card, ErrorText, Field, Icon, inputCls } from "./ui";
+import { SimLine, SimMark, useMockText } from "./Mocks";
+import { Cell, Col, Split } from "./Page";
 
 const registeredSelector = toEventSelector(marketAbi.find((x) => x.type === "event" && x.name === "Registered")! as never);
 
@@ -157,12 +158,15 @@ export function SellerForm({ children }: { children?: ReactNode }) {
   const price = parsed.face && parsed.bps !== null ? economics({ faceAmount: parsed.face, discountBps: parsed.bps }, 0).price : null;
   const b = txButton(state, t.seller.submit);
   const chip = (on: boolean) =>
-    `flex min-h-[84px] flex-col items-center justify-center rounded-[14px] border px-1 py-2 text-center transition-colors ${
+    `flex min-h-[84px] flex-col items-center justify-center rounded-control border px-1 py-2 text-center transition-colors ${
       on ? "border-primary bg-primary text-primary-fg" : "border-line bg-surface-2 text-ink hover:border-future"
     }`;
 
   return (
     <>
+      <Split>
+        <Col>
+          <Cell order={1}>
       <Card>
         <form onSubmit={submit} className="flex flex-col gap-[26px]" aria-label={t.seller.formTitle}>
           <Field label={t.seller.amount} error={show("amount")}>
@@ -220,7 +224,7 @@ export function SellerForm({ children }: { children?: ReactNode }) {
             )}
           </div>
 
-          <div className="rounded-[18px] border border-plum-line bg-plum px-6 py-[22px]" aria-live="polite">
+          <div className="rounded-card border border-plum-line bg-plum px-6 py-[22px]" aria-live="polite">
             <p className="text-[16px] text-plum-ink">{t.seller.receive}</p>
             <p key={price?.toString()} className="rise mb-1 mt-1.5 text-[36px] font-[650] tracking-[-0.03em] tabular-nums sm:text-[44px]">
               {price !== null ? (
@@ -268,7 +272,12 @@ export function SellerForm({ children }: { children?: ReactNode }) {
                 </Button>
               )}
             </div>
-            {isDemoBuyer && (overDemoCap ? <ErrorText>{t.demo.overCap(capText(demo))}</ErrorText> : <SimulatedBadge note={t.demo.cap(capText(demo))} />)}
+            {isDemoBuyer && (overDemoCap ? <ErrorText>{t.demo.overCap(capText(demo))}</ErrorText> : (
+              <span className="flex items-start gap-2 text-[14px] leading-relaxed text-muted">
+                <SimMark k="serverRules" className="mt-0.5" />
+                {t.demo.cap(capText(demo))}
+              </span>
+            ))}
           </Field>
 
           <div className="space-y-2.5">
@@ -313,11 +322,16 @@ export function SellerForm({ children }: { children?: ReactNode }) {
           </div>
         </form>
       </Card>
-      {children}
-      <SimDetails
+          </Cell>
+        </Col>
+        <Col>
+          <Cell order={2}>{children}</Cell>
+        </Col>
+      </Split>
+      <SimLine
         summary={t.simulated.here.seller + (isDemoBuyer ? t.simulated.here.sellerDemo : "")}
         keys={isDemoBuyer ? ["invoiceCheck", "usdcPayout", "testUsdc", "buyerPlayed", "serverRules"] : ["invoiceCheck", "usdcPayout", "testUsdc"]}
-        extra={<li>{t.simulated.roles}</li>}
+        note={t.simulated.roles}
       />
     </>
   );

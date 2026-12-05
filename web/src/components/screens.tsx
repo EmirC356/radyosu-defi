@@ -5,15 +5,17 @@ import { useState, type ReactNode } from "react";
 import { useConnection } from "wagmi";
 import { t } from "@/i18n";
 import { LISTINGS_ADDRESS } from "@/lib/config";
+import { buildRows } from "@/lib/listings";
 import { dateFromSec, percent, bpsToPercent, timeUntil, usdc } from "@/lib/format";
 import { isPastDue, sameAddress, Status, type Receivable } from "@/lib/receivable";
 import { useMarketplace } from "@/hooks/useListings";
 import { useIsFunder, useReceivables } from "@/hooks/useReceivables";
 import { ReceivableList } from "./Lists";
+import { Cell, Col, Split } from "./Page";
 import { ActionButton, InvoiceRow, StatusPill, useEconomics } from "./Receivable";
 import { SellerForm } from "./SellerForm";
-import { BigAmount, Card, Dl, Icon, Notice, Pill } from "./ui";
-import { SimDetails } from "./Mocks";
+import { BigAmount, Card, Dl, Icon, Notice, Pill, Skel } from "./ui";
+import { SimLine, SimMark } from "./Mocks";
 import { ConnectButtons, FaucetHint, Gate, useMounted, useOnFuji } from "./Wallet";
 
 export function RolesHint() {
@@ -35,7 +37,7 @@ export function RecourseAction({ r }: { r: Receivable }) {
 export function SellerScreen() {
   const { address } = useConnection();
   return (
-    <Gate gated={<SimDetails summary={t.simulated.here.seller} keys={["invoiceCheck", "usdcPayout", "testUsdc"]} extra={<li>{t.simulated.roles}</li>} />}>
+    <Gate gated={<SimLine summary={t.simulated.here.seller} keys={["invoiceCheck", "usdcPayout", "testUsdc"]} note={t.simulated.roles} />}>
       <SellerForm>
         <ReceivableList
           title={t.seller.mine}
@@ -131,10 +133,10 @@ export function BuyerScreen() {
   const [tab, setTab] = useState<BuyerTab>("confirm");
   const mine = (r: Receivable) => sameAddress(r.buyer, address);
   const count = (k: BuyerTab) => (all.data ?? []).filter((r) => mine(r) && buyerTabs[k](r)).length;
-  const sim = <SimDetails summary={t.simulated.here.buyer} keys={["buyerPlayed", "testUsdc"]} extra={<li>{t.simulated.roles}</li>} />;
+  const sim = <SimLine summary={t.simulated.here.buyer} keys={["buyerPlayed", "testUsdc"]} note={t.simulated.roles} />;
   return (
     <Gate gated={sim}>
-      <div role="tablist" aria-label={t.buyer.tabsLabel} className="grid grid-cols-3 gap-1 rounded-[14px] border border-line bg-surface-2 p-1">
+      <div role="tablist" aria-label={t.buyer.tabsLabel} className="grid grid-cols-3 gap-1 rounded-control border border-line bg-surface-2 p-1">
         {(Object.keys(buyerTabs) as BuyerTab[]).map((k) => (
           <button
             key={k}
@@ -143,7 +145,7 @@ export function BuyerScreen() {
             aria-selected={tab === k}
             aria-controls={`panel-${k}`}
             onClick={() => setTab(k)}
-            className={`flex h-[50px] items-center justify-center gap-2 rounded-[11px] text-[16px] font-semibold transition-colors sm:text-[17px] ${
+            className={`flex h-[50px] items-center justify-center gap-2 rounded-[7px] text-[16px] font-semibold transition-colors sm:text-[17px] ${
               tab === k ? "bg-line text-ink" : "text-muted hover:text-ink"
             }`}
           >
@@ -211,7 +213,7 @@ export function FundCard({ r }: { r: Receivable }) {
       <Dl
         items={[
           { label: t.investor.atMaturity, value: usdc(r.faceAmount) },
-          { label: t.investor.feeLabel(String(e.feeBps / 100)), value: e.loaded ? `−${usdc(e.fee)}` : "…" },
+          { label: t.investor.feeLabel(String(e.feeBps / 100)), value: e.loaded ? `−${usdc(e.fee)}` : <Skel /> },
           {
             label: t.investor.net,
             value: e.loaded ? (
@@ -220,7 +222,7 @@ export function FundCard({ r }: { r: Receivable }) {
                 {e.annual !== null ? ` · ${t.investor.perYear(percent(e.annual))}` : ""}
               </span>
             ) : (
-              "…"
+              <Skel ch={12} />
             ),
           },
         ]}
@@ -236,11 +238,7 @@ function SampleTag({ id }: { id: bigint }) {
   const q = useMarketplace();
   const l = q.data?.listings.get(id.toString());
   if (!LISTINGS_ADDRESS || !l || !sameAddress(l.publishedBy, q.data?.owner)) return null;
-  return (
-    <span className="mt-1 inline-block self-start whitespace-nowrap rounded-full border border-dashed border-sim/60 px-2 py-0.5 font-mono text-[12px] text-sim">
-      {t.marketplace.sample}
-    </span>
-  );
+  return <SimMark inert label={t.marketplace.sample} />;
 }
 
 export function InvestorScreen() {
@@ -255,30 +253,52 @@ export function InvestorScreen() {
   const list = (all.data ?? []).filter(fundable).sort((a, b) => Number(b.id - a.id));
   const selected = list.find((r) => r.id === picked) ?? list[0];
   const notApproved = mounted && onFuji && funder.data === false;
+  // The marketplace's own count of open listings (opt-in, so it is not the number of fundable invoices above).
+  const market = useMarketplace().data;
+  const listed = market ? buildRows(market).length : null;
+  const marketLink = LISTINGS_ADDRESS && (
+    <p className="text-[16px]">
+      <Link className="link font-semibold" href="/marketplace">
+        {t.investor.seeMarketplace(listed)} →
+      </Link>
+    </p>
+  );
 
   return (
     <Gate needsWallet={false}>
-      {LISTINGS_ADDRESS && (
-        <p className="-mt-2 text-[16px]">
-          <Link className="link font-semibold" href="/marketplace">
-            {t.marketplace.discover} →
-          </Link>
-        </p>
-      )}
       {mounted && onFuji && funder.data === true && (
         <p className="-mt-2 flex items-center gap-2 text-[15px] text-success">
           <Icon name="checkCircle" size={18} strokeWidth={2} />
           {t.investor.approved}
         </p>
       )}
+      <Split>
+        <Col>
+          <Cell order={1}>
+      {mounted && address && (
+        <ReceivableList
+          title={t.investor.mine}
+          empty={t.investor.mineEmpty}
+          limit={5}
+          filter={(r) => sameAddress(r.investor, address) && r.status >= Status.Funded}
+          render={(r) => <InvoiceRow r={r} line={t.investor.rowFunded(r.id.toString(), usdc(r.fundedAmount), dateFromSec(r.dueDate))} />}
+        />
+      )}
       {notApproved ? (
-        <NotApprovedCard />
+        <>
+          <NotApprovedCard />
+          {marketLink}
+        </>
       ) : (
         <>
           <ReceivableList
-            title={t.investor.available}
+            title={t.investor.openNow}
             empty={t.investor.empty}
             filter={fundable}
+            // Without the marketplace this page is the only list of fundable invoices, so it stays whole.
+            limit={LISTINGS_ADDRESS ? 3 : undefined}
+            keep={(r) => r.id === selected?.id}
+            after={marketLink}
             render={(r) => {
               const on = selected?.id === r.id;
               return (
@@ -286,35 +306,33 @@ export function InvestorScreen() {
                   type="button"
                   aria-pressed={on}
                   onClick={() => setPicked(r.id)}
-                  className={`flex w-full items-center gap-4 rounded-[18px] border-2 px-5 py-5 text-left transition-colors sm:px-[22px] ${
+                  className={`row-press flex w-full items-center gap-4 rounded-card border-2 px-5 py-5 text-left transition-colors sm:px-[22px] ${
                     on ? "border-primary bg-plum" : "border-line bg-surface hover:border-future"
                   }`}
                 >
                   <span className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="text-[20px] font-semibold tabular-nums sm:text-[22px]">{usdc(r.faceAmount)}</span>
+                    <span className="text-[20px] font-semibold tabular-nums sm:text-[22px]">
+                      {usdc(r.faceAmount)} <SampleTag id={r.id} />
+                    </span>
                     <span className="text-[15px] text-muted sm:text-[16px]">
                       {t.investor.rowFund(r.id.toString(), bpsToPercent(r.discountBps), dateFromSec(r.dueDate))}
                     </span>
-                    <SampleTag id={r.id} />
                   </span>
                   <StatusPill r={r} />
                 </button>
               );
             }}
           />
-          {selected && <FundCard r={selected} />}
         </>
       )}
-      {mounted && address && (
-        <ReceivableList
-          title={t.investor.mine}
-          empty={t.investor.mineEmpty}
-          filter={(r) => sameAddress(r.investor, address) && r.status >= Status.Funded}
-          render={(r) => <InvoiceRow r={r} line={t.investor.rowFunded(r.id.toString(), usdc(r.fundedAmount), dateFromSec(r.dueDate))} />}
-        />
-      )}
+          </Cell>
+        </Col>
+        <Col>
+          <Cell order={2} className="lg:sticky lg:top-24">{!notApproved && selected && <FundCard r={selected} />}</Cell>
+        </Col>
+      </Split>
       <FaucetHint />
-      <SimDetails summary={t.simulated.here.funder} keys={["kyc", "usdcPayout", "testUsdc"]} extra={<li>{t.simulated.roles}</li>} />
+      <SimLine summary={t.simulated.here.funder + (LISTINGS_ADDRESS ? t.simulated.here.funderListings : "")} keys={LISTINGS_ADDRESS ? ["kyc", "usdcPayout", "testUsdc", "listings"] : ["kyc", "usdcPayout", "testUsdc"]} note={t.simulated.roles} />
     </Gate>
   );
 }

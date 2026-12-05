@@ -20,7 +20,44 @@ body {
 
 /* Role pages: a faint sunset glow at the top. */
 .role-glow {
-  background: radial-gradient(900px 420px at 50% -120px, #2d1636, var(--color-bg) 70%);
+  background: radial-gradient(900px 420px at 50% -120px, #2d1636, transparent 70%);
+}
+
+/* Behind every page: a faint grid and one slow plum glow (decorative, fixed, never takes a click). */
+.site-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(250, 250, 250, 0.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(250, 250, 250, 0.022) 1px, transparent 1px);
+  background-size: 72px 72px;
+}
+.site-bg-glow {
+  position: absolute;
+  left: -10vw;
+  top: 30vh;
+  width: 70vw;
+  height: 70vw;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #4a1e3c, transparent);
+  opacity: 0.07;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
+/* The last visible row of a cut list fades out ("Show all (N)" sits under it). */
+.fade-last {
+  -webkit-mask-image: linear-gradient(to bottom, #000 15%, rgba(0, 0, 0, 0.12));
+  mask-image: linear-gradient(to bottom, #000 15%, rgba(0, 0, 0, 0.12));
+}
+tr.fade-last {
+  -webkit-mask-image: none;
+  mask-image: none;
+  opacity: 0.4;
 }
 
 /* <details> boxes: no default marker, a chevron that turns when open. */
@@ -46,6 +83,29 @@ details[open] .chev {
 @keyframes spin { to { transform: rotate(360deg); } }
 .spin { animation: spin 0.9s linear infinite; }
 
+/* A value that is still loading (Skel). */
+@keyframes skel { from { opacity: 0.4; } to { opacity: 1; } }
+.skel {
+  display: inline-block;
+  height: 0.72em;
+  max-width: 100%;
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 22%, transparent);
+  animation: skel 0.9s ease-in-out infinite alternate;
+}
+
+/* A confirmed transaction: the check pops in once and a ring leaves it. */
+@keyframes pop {
+  0% { transform: scale(0.5); opacity: 0; }
+  60% { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(1); }
+}
+@keyframes ring-out {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-success) 55%, transparent); }
+  100% { box-shadow: 0 0 0 14px transparent; }
+}
+.pop { animation: pop 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both, ring-out 0.9s ease-out 0.2s both; }
+
 /* The current step of a timeline or a transaction pulses. */
 @keyframes pulse-ring {
   0% { box-shadow: 0 0 0 0 rgba(250, 250, 250, 0.45); }
@@ -58,25 +118,99 @@ details[open] .chev {
 @keyframes lift { 0%, 100% { transform: translateY(0); } 45%, 60% { transform: translateY(46px); } }
 @keyframes floor { to { background-position: 0 64px; } }
 @keyframes glow { 0%, 100% { opacity: 0.75; } 50% { opacity: 1; } }
-@keyframes fill { 0% { width: 0; } 85%, 100% { width: 100%; } }
-@keyframes lit {
-  0%, 100% { background: var(--color-line); color: var(--color-muted); }
-  8%, 30% { background: var(--color-ink); color: var(--color-bg); }
+@keyframes drift { from { transform: translate(0, 0); } to { transform: translate(40vw, -12vh); } }
+.site-bg-glow { animation: drift 70s ease-in-out infinite alternate; }
+
+/* Home sections fade and rise once as they scroll in (Reveal.tsx adds the classes; nothing is hidden without it). */
+.reveal { transition: opacity 0.4s ease, transform 0.4s ease; }
+.reveal-wait { opacity: 0; transform: translateY(12px); }
+@media print { .reveal-wait { opacity: 1; transform: none; } }
+
+/* Home flow diagram: a 14 s loop. Without animation every amount rests on its arrow (the rules below). */
+.flow-a { transform: translate(90px, 0); }
+.flow-b { transform: translate(-360px, 0); }
+.flow-c { transform: translate(90px, 0); }
+@keyframes flow-a {
+  0% { opacity: 0; transform: translate(0, 0); }
+  3% { opacity: 1; transform: translate(0, 0); }
+  20% { opacity: 1; transform: translate(180px, 0); }
+  24%, 100% { opacity: 0; transform: translate(180px, 0); }
 }
+@keyframes flow-check {
+  0%, 22% { opacity: 0; }
+  27%, 95% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes flow-buyer {
+  0%, 22%, 100% { stroke: var(--color-line); }
+  27%, 95% { stroke: var(--color-success-line); }
+}
+@keyframes flow-b {
+  0%, 38% { opacity: 0; transform: translate(0, 0); }
+  41% { opacity: 1; transform: translate(0, 0); }
+  62% { opacity: 1; transform: translate(-720px, 0); }
+  66%, 100% { opacity: 0; transform: translate(-720px, 0); }
+}
+@keyframes flow-c {
+  0%, 68% { opacity: 0; transform: translate(0, 0); }
+  71% { opacity: 1; transform: translate(0, 0); }
+  88% { opacity: 1; transform: translate(180px, 0); }
+  92%, 100% { opacity: 0; transform: translate(180px, 0); }
+}
+@keyframes flow-fee {
+  0%, 86% { opacity: 0; }
+  90%, 97% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.flow-a { animation: flow-a 14s ease-in-out infinite; }
+.flow-b { animation: flow-b 14s ease-in-out infinite; }
+.flow-c { animation: flow-c 14s ease-in-out infinite; }
+.flow-check { animation: flow-check 14s ease-in-out infinite; }
+.flow-buyer { animation: flow-buyer 14s ease-in-out infinite; }
+.flow-fee { animation: flow-fee 14s ease-in-out infinite; }
+
 .hero-sail { animation: sail 46s linear infinite; }
 .hero-lift { animation: lift 7s ease-in-out infinite; }
+@keyframes bob { from { transform: translateY(0) rotate(-0.5deg); } to { transform: translateY(2.5px) rotate(0.5deg); } }
+.hero-bob { animation: bob 3.2s ease-in-out infinite alternate; }
+/* Narrow screens: the text runs the full width, so the silhouettes behind it are dimmed. */
+.hero-fade { opacity: 0.45; }
+@media (min-width: 1024px) {
+  .hero-fade {
+    opacity: 1;
+    -webkit-mask-image: linear-gradient(to right, transparent 34%, #000 52%);
+    mask-image: linear-gradient(to right, transparent 34%, #000 52%);
+  }
+}
 .hero-floor { animation: floor 2.4s linear infinite; }
 .hero-sun {
   animation: glow 6s ease-in-out infinite;
   -webkit-mask-image: linear-gradient(#000 52%, transparent 52%), repeating-linear-gradient(#000 0 14px, transparent 14px 24px);
   mask-image: linear-gradient(#000 52%, transparent 52%), repeating-linear-gradient(#000 0 14px, transparent 14px 24px);
 }
-.steps-track { animation: fill 10s ease-in-out infinite; }
-.steps-dot { animation: lit 10s ease-in-out infinite; background: var(--color-line); color: var(--color-muted); }
+
+/* Buttons that feel pressed: a 1px lift on hover (a soft coral shadow on the primary), a small squeeze on press. */
+.btn-press,
+.row-press {
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+.btn-press:hover:not(:disabled) { transform: translateY(-1px); }
+.btn-press.btn-primary:hover:not(:disabled) { box-shadow: 0 8px 20px -8px rgba(255, 138, 92, 0.55); }
+.btn-press:active:not(:disabled) { transform: scale(0.98); box-shadow: none; }
+.row-press:active:not(:disabled) { transform: scale(0.99); }
 
 @media (prefers-reduced-motion: reduce) {
-  .rise, .spin, .pulse-ring, .hero-sail, .hero-lift, .hero-floor, .hero-sun, .steps-track, .steps-dot {
+  .rise, .spin, .pulse-ring, .skel, .pop, .hero-sail, .hero-bob, .hero-lift, .hero-floor, .hero-sun, .site-bg-glow,
+  .flow-a, .flow-b, .flow-c, .flow-check, .flow-buyer, .flow-fee {
     animation: none;
   }
-  .steps-track { width: 100%; }
+  .reveal { transition: none; }
+  .reveal-wait { opacity: 1; transform: none; }
+  .btn-press, .row-press { transition: none; }
+  .btn-press:hover:not(:disabled), .btn-press:active:not(:disabled), .row-press:active:not(:disabled) { transform: none; }
 }

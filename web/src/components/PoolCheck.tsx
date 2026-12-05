@@ -13,7 +13,7 @@ import { poolAbi } from "@/lib/poolAbi.generated";
 import { Status } from "@/lib/receivable";
 import { usePoolState } from "@/hooks/usePool";
 import { useReceivables } from "@/hooks/useReceivables";
-import { Button, Card, H2, Notice, Spinner, inputCls } from "./ui";
+import { Button, Card, H2, Notice, Skel, Spinner, inputCls } from "./ui";
 
 /** Pool errors plus the market's, because fundInvoice calls market.fund and its reverts bubble up unchanged. */
 const checkAbi = [...poolAbi, ...marketAbi.filter((x) => x.type === "error")] as const;
@@ -98,13 +98,10 @@ export function PoolCheck() {
     gcTime: 0,
   });
   const a = q.data ? answerText(q.data, pool ? Math.round(pool.maxTenorDays) : null) : null;
-  const invoiceCap = pool ? (pool.nav * BigInt(pool.maxInvoiceBps)) / 10_000n : null;
-  const buyerCap = pool ? (pool.nav * BigInt(pool.maxBuyerBps)) / 10_000n : null;
 
   return (
     <section aria-labelledby="poolcheck" className="flex flex-col gap-4">
       <H2 id="poolcheck">{t.poolCheck.title}</H2>
-      <p className="text-[16px] leading-relaxed text-ink-2">{t.poolCheck.lead}</p>
       <Card className="flex flex-col gap-5">
         <form
           className="flex flex-col gap-3 sm:flex-row sm:items-end"
@@ -142,20 +139,31 @@ export function PoolCheck() {
         )}
         {q.isError && <Notice tone="danger" title={t.poolCheck.failed}>{t.common.error}</Notice>}
       </Card>
+    </section>
+  );
+}
+
+/** The three caps fixed in the pool contract, as number chips (always on screen). */
+export function PoolCaps() {
+  const pool = usePoolState().data;
+  const invoiceCap = pool ? (pool.nav * BigInt(pool.maxInvoiceBps)) / 10_000n : null;
+  const buyerCap = pool ? (pool.nav * BigInt(pool.maxBuyerBps)) / 10_000n : null;
+  return (
+    <section aria-label={t.poolCheck.capsLabel} className="flex flex-col gap-2.5">
+      <p className="font-mono text-[13px] font-medium uppercase tracking-[0.1em] text-muted">{t.poolCheck.capsLabel}</p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {[
           [t.poolCheck.capInvoice, pool ? t.poolCheck.capOf(bpsToPercent(pool.maxInvoiceBps)) : "…", invoiceCap !== null ? t.poolCheck.capNow(usdc(invoiceCap)) : ""],
           [t.poolCheck.capBuyer, pool ? t.poolCheck.capOf(bpsToPercent(pool.maxBuyerBps)) : "…", buyerCap !== null ? t.poolCheck.capNow(usdc(buyerCap)) : ""],
           [t.poolCheck.capTenor, pool ? t.poolCheck.capDays(String(Math.round(pool.maxTenorDays))) : "…", t.poolCheck.capTenorSub],
         ].map(([k, v, sub]) => (
-          <div key={k} className="rounded-[16px] border border-line bg-surface-2 px-4 py-3.5">
+          <div key={k} className="rounded-control border border-onchain-line bg-onchain px-4 py-3.5">
             <p className="text-[14px] text-muted sm:text-[15px]">{k}</p>
-            <p className="mt-1 text-[20px] font-semibold tabular-nums">{v}</p>
+            <p className="mt-1 text-[20px] font-semibold tabular-nums">{v === "…" ? <Skel /> : v}</p>
             {sub && <p className="mt-0.5 text-[14px] text-muted">{sub}</p>}
           </div>
         ))}
       </div>
-      <p className="text-[15px] leading-relaxed text-muted">{t.poolCheck.fixed}</p>
     </section>
   );
 }

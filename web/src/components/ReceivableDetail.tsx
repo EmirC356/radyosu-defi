@@ -15,9 +15,10 @@ import { loadTx } from "@/lib/txlog";
 import { useIsFunder, useMarketParams, useReceivable } from "@/hooks/useReceivables";
 import { useDemoStatus } from "@/hooks/useDemo";
 import { ActionButton, PartyValue, StatusPill, useEconomics } from "./Receivable";
-import { BigAmount, Card, DetailsBox, Dl, Eyebrow, H2, Icon, Notice, SimBadge } from "./ui";
+import { BigAmount, Card, DetailsBox, Dl, Eyebrow, H2, Icon, Notice, Skel } from "./ui";
 import { ListingControls } from "./ListingControls";
-import { SimDetails } from "./Mocks";
+import { SimLine, SimMark } from "./Mocks";
+import { Cell, Col, Split } from "./Page";
 import { Gate, useOnFuji } from "./Wallet";
 import { RecourseAction, SellerCheck } from "./screens";
 import { DemoAction, useIsDemoReceivable } from "./Demo";
@@ -113,8 +114,9 @@ function Timeline({ r }: { r: Receivable }) {
                 {step === "Repaid" && sameAddress(fromLogs?.actor, r.seller) ? t.receivable.steps.RepaidRecourse : t.receivable.steps[step]}
               </p>
               {simulated && (
-                <p className="mt-1.5" title={t.simulated.demoStep}>
-                  <SimBadge />
+                <p className="mt-1.5 flex items-center gap-2 text-[14px] text-muted" title={t.simulated.demoStep}>
+                  <SimMark k="buyerPlayed" />
+                  {t.simulated.label}
                 </p>
               )}
               {done && step === "Repaid" && fromLogs?.actor && (
@@ -253,6 +255,9 @@ function DetailBody({ r }: { r: Receivable }) {
   const funded = r.status >= Status.Funded;
   return (
     <>
+      <Split>
+        <Col>
+          <Cell order={1}>
       <Card className="flex flex-col gap-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-[30px] font-[650] tracking-[-0.03em] sm:text-[34px]">{t.receivable.title(r.id.toString())}</h1>
@@ -282,23 +287,26 @@ function DetailBody({ r }: { r: Receivable }) {
             },
             {
               label: t.receivable.profit,
-              value: e.loaded ? `${usdc(e.profit)}${e.annual !== null ? ` · ${t.receivable.aYear(percent(e.annual))}` : ""}` : "…",
+              value: e.loaded ? `${usdc(e.profit)}${e.annual !== null ? ` · ${t.receivable.aYear(percent(e.annual))}` : ""}` : <Skel ch={12} />,
               sub: e.loaded ? t.receivable.feeSub(usdc(e.fee), String(e.feeBps / 100)) : undefined,
             },
           ]}
         />
       </Card>
-
+          </Cell>
+          <Cell order={3}>
+            <NextStep r={r} />
+          </Cell>
+        </Col>
+        <Col>
+          <Cell order={2}>
       <Card>
         <H2 className="mb-6">{t.receivable.timeline}</H2>
         <Timeline r={r} />
       </Card>
-
-      <NextStep r={r} />
-
-      {LISTINGS_ADDRESS && <ListingControls r={r} />}
-
-      <div className="flex flex-col gap-3">
+          </Cell>
+          <Cell order={4}>{LISTINGS_ADDRESS && <ListingControls r={r} />}</Cell>
+          <Cell order={5}>
         <DetailsBox summary={t.receivable.parties}>
           <Dl
             items={[
@@ -317,11 +325,13 @@ function DetailBody({ r }: { r: Receivable }) {
             ]}
           />
         </DetailsBox>
-        <SimDetails
-          summary={t.simulated.here.invoice(params ? duration(params.gracePeriod) : "…")}
-          keys={["buyerPlayed", "serverRules", "grace", "invoiceCheck", "usdcPayout", "testUsdc"]}
-        />
-      </div>
+          </Cell>
+        </Col>
+      </Split>
+      <SimLine
+        summary={t.simulated.here.invoice(params ? duration(params.gracePeriod) : "…")}
+        keys={["buyerPlayed", "serverRules", "grace", "invoiceCheck", "usdcPayout", "testUsdc"]}
+      />
     </>
   );
 }

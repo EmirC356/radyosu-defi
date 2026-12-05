@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Header } from "@/components/Header";
+import { MocksPanel } from "@/components/Mocks";
 import { Providers } from "@/components/Providers";
 import { TxToast } from "@/components/TxToast";
 import { NetworkBanner } from "@/components/Wallet";
@@ -19,8 +20,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`h-full antialiased ${geist.variable} ${geistMono.variable}`}>
+    <html lang="en" data-scroll-behavior="smooth" className={`h-full antialiased ${geist.variable} ${geistMono.variable}`}>
       <body className="flex min-h-full flex-col">
+        <div aria-hidden className="site-bg">
+          <div className="site-bg-glow" />
+        </div>
         <Providers>
           <Header />
           <NetworkBanner />
@@ -34,6 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </div>
           </footer>
           <TxToast />
+          <MocksPanel />
         </Providers>
       </body>
     </html>

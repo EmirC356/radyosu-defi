@@ -4,7 +4,7 @@ import { t } from "@/i18n";
 
 export default function BuyerPage() {
   return (
-    <Page eyebrow={t.buyer.eyebrow} title={t.buyer.title}>
+    <Page mid eyebrow={t.buyer.eyebrow} title={t.buyer.title}>
       <BuyerScreen />
     </Page>
   );

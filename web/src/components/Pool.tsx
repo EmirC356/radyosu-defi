@@ -10,13 +10,14 @@ import { sameAddress, Status, type Receivable } from "@/lib/receivable";
 import { usePoolAccount, usePoolState } from "@/hooks/usePool";
 import { useReceivables } from "@/hooks/useReceivables";
 import { useTx } from "@/hooks/useTx";
-import { SimDetails } from "./Mocks";
-import { PoolCheck } from "./PoolCheck";
+import { SimLine } from "./Mocks";
+import { Cell, Col, Split } from "./Page";
+import { PoolCaps, PoolCheck } from "./PoolCheck";
 import { ShareHistory } from "./ShareHistory";
 import { StatusPill } from "./Receivable";
 import { useSteps } from "./ReceivableDetail";
 import { TxStatus, txButton } from "./TxStatus";
-import { BigAmount, Button, Card, DetailsBox, ErrorText, H2, Icon, Row } from "./ui";
+import { BigAmount, Button, Card, DetailsBox, ErrorText, H2, Icon, Row, Skel } from "./ui";
 import { ConnectButtons, FaucetHint, useMounted, useOnFuji } from "./Wallet";
 
 const shares = (v: bigint) =>
@@ -43,7 +44,7 @@ function Exposures() {
       {!q.data || !all.data ? (
         <p className="text-[16px] text-muted">{q.isError || all.isError ? t.common.error : t.common.loading}</p>
       ) : rows.length === 0 ? (
-        <p className="rounded-[18px] border border-dashed border-line px-5 py-5 text-[16px] text-muted">{t.pool.exposuresEmpty}</p>
+        <p className="rounded-card border border-dashed border-line px-5 py-5 text-[16px] text-muted">{t.pool.exposuresEmpty}</p>
       ) : (
         <div className="flex flex-col gap-2.5">
           {rows.map(({ r, value }) => (
@@ -153,7 +154,7 @@ function Position() {
   const a = acct.data;
   if (!a) return <p className="text-[16px] text-muted">{acct.isError ? t.common.error : t.common.loading}</p>;
   const notAllowed = (
-    <div className="flex items-start gap-3.5 rounded-[18px] border border-danger-line bg-danger-bg p-5" role="status">
+    <div className="flex items-start gap-3.5 rounded-card border border-danger-line bg-danger-bg p-5" role="status">
       <Icon name="lock" size={22} strokeWidth={2} className="mt-0.5 text-danger" />
       <div className="space-y-1">
         <p className="text-[15px] font-semibold text-danger">{t.pool.notDepositorTag}</p>
@@ -173,14 +174,14 @@ function Position() {
           </span>
         )}
       </div>
-      <div role="tablist" aria-label={t.pool.actionLabel} className="grid grid-cols-2 gap-1 rounded-[14px] border border-line bg-surface-2 p-1">
+      <div role="tablist" aria-label={t.pool.actionLabel} className="grid grid-cols-2 gap-1 rounded-control border border-line bg-surface-2 p-1">
         {(["deposit", "withdraw"] as const).map((k) => (
           <button
             key={k}
             role="tab"
             aria-selected={mode === k}
             onClick={() => setMode(k)}
-            className={`h-[50px] rounded-[11px] text-[17px] font-semibold transition-colors ${mode === k ? "bg-line text-ink" : "text-muted hover:text-ink"}`}
+            className={`h-[50px] rounded-[7px] text-[17px] font-semibold transition-colors ${mode === k ? "bg-line text-ink" : "text-muted hover:text-ink"}`}
           >
             {k === "deposit" ? t.pool.deposit : t.pool.withdraw}
           </button>
@@ -234,10 +235,13 @@ export function PoolScreen() {
   return (
     <>
       <p className="-mt-2 text-[18px] font-semibold leading-relaxed text-ink">{t.home.notManager}</p>
+      <Split>
+        <Col>
+          <Cell order={1}>
       <Card className="flex flex-col gap-5">
         <div>
           <p className="mb-1.5 text-[16px] text-ink-2">{t.pool.sharePrice}</p>
-          <BigAmount value={s ? price6(s.sharePrice) : "…"} />
+          <BigAmount value={s ? price6(s.sharePrice) : <Skel ch={8} />} />
           <p className="mt-1.5 text-[14px] text-muted">{t.pool.sharePriceSub}</p>
         </div>
         {idleShare !== null && (
@@ -261,21 +265,41 @@ export function PoolScreen() {
             [t.pool.idle, s ? noUnit(usdc(s.idle)) : "…", t.pool.idleSub],
             [t.pool.supply, s ? shares(s.supply) : "…", undefined],
           ].map(([k, v, sub]) => (
-            <div key={k} className="min-w-0 rounded-[16px] border border-line bg-surface-2 px-4 py-3.5" title={sub}>
+            <div key={k} className="min-w-0 rounded-control border border-line bg-surface-2 px-4 py-3.5" title={sub}>
               <dt className="text-[14px] text-muted sm:text-[15px]">{k}</dt>
-              <dd className="mt-1 truncate text-[18px] font-semibold tabular-nums sm:text-[22px]">{v}</dd>
+              <dd className="mt-1 truncate text-[18px] font-semibold tabular-nums sm:text-[22px]">{v === "…" ? <Skel /> : v}</dd>
             </div>
           ))}
         </dl>
         {q.isError && <ErrorText>{t.common.error}</ErrorText>}
       </Card>
-      <ShareHistory />
-      <PoolCheck />
-      <Position />
-      <Exposures />
+          </Cell>
+          <Cell order={2}>
+            <PoolCaps />
+          </Cell>
+          <Cell order={4}>
+            <Position />
+          </Cell>
+        </Col>
+        <Col>
+          <Cell order={3}>
+            <ShareHistory />
+          </Cell>
+          <Cell order={5}>
+            <PoolCheck />
+          </Cell>
+          <Cell order={6}>
+            <Exposures />
+          </Cell>
+        </Col>
+      </Split>
       <div className="flex flex-col gap-3">
-        <DetailsBox summary={t.pool.rules} open>
+        <DetailsBox summary={t.pool.how}>
           <ul className="list-disc space-y-2.5 pl-6">
+            <li>{t.pool.lead}</li>
+            <li>{t.poolCheck.fixed}</li>
+            <li>{t.pool.history.lead}</li>
+            <li>{t.poolCheck.lead}</li>
             {s && <li>{t.pool.caps(bpsToPercent(s.maxInvoiceBps), bpsToPercent(s.maxBuyerBps), String(Math.round(s.maxTenorDays)))}</li>}
             <li>{t.pool.navSub}.</li>
             <li>{t.pool.limitsNav}</li>
@@ -287,7 +311,7 @@ export function PoolScreen() {
             </li>
           </ul>
         </DetailsBox>
-        <SimDetails summary={t.simulated.here.pool} keys={["kyc", "testUsdc"]} />
+        <SimLine summary={t.simulated.here.pool} keys={["kyc", "testUsdc"]} />
       </div>
     </>
   );
