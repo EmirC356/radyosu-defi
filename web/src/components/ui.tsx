@@ -208,9 +208,21 @@ export function SimulatedBadge({ note }: { note?: string }) {
 }
 
 /** A closed details box: the summary stays visible without a click, the list opens. */
-export function DetailsBox({ summary, children, tone = "neutral", className = "" }: { summary: ReactNode; children: ReactNode; tone?: "neutral" | "sim"; className?: string }) {
+export function DetailsBox({
+  summary,
+  children,
+  tone = "neutral",
+  className = "",
+  open = false,
+}: {
+  summary: ReactNode;
+  children: ReactNode;
+  tone?: "neutral" | "sim";
+  className?: string;
+  open?: boolean;
+}) {
   return (
-    <details className={`rounded-[18px] border ${tone === "sim" ? "border-warning-line bg-sim-bg" : "border-line bg-details"} ${className}`}>
+    <details open={open} className={`rounded-[18px] border ${tone === "sim" ? "border-warning-line bg-sim-bg" : "border-line bg-details"} ${className}`}>
       <summary className="flex items-center gap-3 px-5 py-[18px] text-[16px] font-semibold sm:text-[17px]">
         {summary}
         <Icon name="chevronDown" size={18} className="chev ml-auto transition-transform" />

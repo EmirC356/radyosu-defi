@@ -12,6 +12,7 @@ import { useReceivables } from "@/hooks/useReceivables";
 import { useTx } from "@/hooks/useTx";
 import { SimDetails } from "./Mocks";
 import { PoolCheck } from "./PoolCheck";
+import { ShareHistory } from "./ShareHistory";
 import { StatusPill } from "./Receivable";
 import { useSteps } from "./ReceivableDetail";
 import { TxStatus, txButton } from "./TxStatus";
@@ -232,6 +233,7 @@ export function PoolScreen() {
   const idleShare = s && s.nav > 0n ? Number(s.idle) / Number(s.nav) : null;
   return (
     <>
+      <p className="-mt-2 text-[18px] font-semibold leading-relaxed text-ink">{t.home.notManager}</p>
       <Card className="flex flex-col gap-5">
         <div>
           <p className="mb-1.5 text-[16px] text-ink-2">{t.pool.sharePrice}</p>
@@ -267,11 +269,12 @@ export function PoolScreen() {
         </dl>
         {q.isError && <ErrorText>{t.common.error}</ErrorText>}
       </Card>
+      <ShareHistory />
       <PoolCheck />
       <Position />
       <Exposures />
       <div className="flex flex-col gap-3">
-        <DetailsBox summary={t.pool.rules}>
+        <DetailsBox summary={t.pool.rules} open>
           <ul className="list-disc space-y-2.5 pl-6">
             {s && <li>{t.pool.caps(bpsToPercent(s.maxInvoiceBps), bpsToPercent(s.maxBuyerBps), String(Math.round(s.maxTenorDays)))}</li>}
             <li>{t.pool.navSub}.</li>
