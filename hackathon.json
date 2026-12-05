@@ -46,7 +46,7 @@
     },
     {
       "name": "PeshinPool",
-      "role": "ERC-4626 vault over the same test USDC: allowlisted depositors put in USDC and get shares; an underwriter funds buyer-confirmed receivables on InvoiceMarket from the pool's idle cash, within caps the contract enforces (20% of NAV per receivable, 30% per buyer, 120-day tenor). Repayments flow back to the pool and raise the share price; a receivable unpaid past its due date plus the grace period counts at zero. Holds the depositors' USDC.",
+      "role": "ERC-4626 vault over the same test USDC, run as funded risk participation behind one licensed factoring company: the institutions it names (participating institutions) put in USDC and get shares; the factoring company, as underwriter, funds buyer-confirmed receivables on InvoiceMarket from the pool's idle cash, within caps fixed in the contract (20% of NAV per receivable, 30% per buyer, 120-day tenor). Repayments flow back to the pool and raise the share price; a receivable unpaid past its due date plus the grace period counts at zero. Holds the participating institutions' USDC. In the demo, team test keys play the factoring company and the participating institution.",
       "chainId": 43113,
       "address": "0x68D92B4E3982F7D50c5DD8Da07669075BcCf6599",
       "deployTx": "0x50b9af216802e0bf8e1e43d09e0948763c2a319eba30115f06a642b8a8151593",
@@ -85,12 +85,12 @@
       "txHash": "0x1f9b9fde0edb39c759931b8bbf3cbff1b64ebb4e6e5c778e71aeebe017db41e4"
     },
     {
-      "what": "Pool demo, receivable #5: the depositor (demo funder) approves 500 USDC to PeshinPool, sent by contracts/script/timing/pool-runs.mjs",
+      "what": "Pool demo, receivable #5: the participating institution (demo funder) approves 500 USDC to PeshinPool, sent by contracts/script/timing/pool-runs.mjs",
       "chainId": 43113,
       "txHash": "0xed895ffd03b87c536306b81b3acac68575213afb4b2f2a0e7824e39742d2fc49"
     },
     {
-      "what": "Depositor deposits 500 USDC into PeshinPool and gets 500 shares",
+      "what": "The participating institution deposits 500 USDC into PeshinPool and gets 500 shares",
       "chainId": 43113,
       "txHash": "0x971fcfc2f4276db8f3c25dd8fd143d573eface74f58de55882f2138728d9ce7b"
     },
@@ -154,7 +154,7 @@
     "1. Invoice and customs document checks: there are none; the contract stores the invoice hash it is given. In the production design a licensed factoring company checks the documents off-chain.",
     "2. Buyer and collection: the team plays the foreign buyer and whoever collects the payment (a team test wallet, or the user with a second wallet account).",
     "3. Payout to the exporter: in the demo the exporter receives USDC; in reality the factoring company pays the exporter by bank transfer.",
-    "4. Funder and depositor KYC: there is no real KYC for funders or pool depositors; both allowlists are enforced on-chain, but the team fills them by hand.",
+    "4. Funder and participant KYC: there is no real KYC for funders or for the pool's participating institutions; both allowlists are enforced on-chain, but the team fills them by hand.",
     "5. Demo wallet limits: the 20 USDC cap on the team's demo wallets and the request limit are web-server rules, not contract rules.",
     "6. Grace period: the 10-minute (600 s) grace period after the due date is a demo value; in reality it would be days.",
     "7. USDC: the hackathon's Fuji test USDC, not Circle's.",
