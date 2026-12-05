@@ -54,7 +54,7 @@
     },
     {
       "name": "ListingRegistry",
-      "role": "Marketplace listings over InvoiceMarket: the seller or the buyer of a receivable can list it with two self-declared, unverified labels (buyer country, sector code). A discovery flag only: it holds and moves no funds, InvoiceMarket never reads it, so it restricts no funding, and it hides nothing. No owner, no admin function. Source on the marketplace branch (commit c06eacf).",
+      "role": "Marketplace listings over InvoiceMarket: the seller or the buyer of a receivable can list it with two self-declared, unverified labels (buyer country, sector code). A discovery flag only: it holds and moves no funds, InvoiceMarket never reads it, so it restricts no funding, and it hides nothing. No owner, no admin function. Source: contracts/src/ListingRegistry.sol (commit c06eacf).",
       "chainId": 43113,
       "address": "0x41A909c5beBbDc20C2FAD44a6E6E5A87E0DAa3cE",
       "deployTx": "0x855377a0b32778374e8cb30ab6bc08cd22ede88ee116772f4704dbec00845d18",
@@ -257,7 +257,7 @@
     "6. Grace period: the 10-minute (600 s) grace period after the due date is a demo value; in reality it would be days.",
     "7. USDC: the hackathon's Fuji test USDC, not Circle's.",
     "8. Shared admin key: in the demo one Fuji test key owns the market and the pool, appointed the pool's underwriter, and is the seller in the team's recorded demo transactions; the seller in the site's live run is a separate test wallet (DEMO_SELLER_KEY). In production these would be separate parties behind multisigs.",
-    "9. Marketplace listings: country and sector are self-declared by whoever lists and are not verified; the open listings are samples registered by the team. They are receivables #22 to #27, which also appear on the Funder page."
+    "9. Marketplace listings: country and sector are self-declared by whoever lists and are not verified; listings #22 to #27 are team samples. They also appear on the Funder page."
   ],
   "aiTools": "Claude Code: wrote the InvoiceMarket, PeshinPool and ListingRegistry contracts, their Foundry tests and the Next.js web app under Emir Ceylan's direction, and filled in README.md and hackathon.json from the repo's files and on-chain records."
 }
