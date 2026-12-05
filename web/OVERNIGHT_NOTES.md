@@ -11,7 +11,7 @@ The whole marketplace depends on one build-time setting, **`NEXT_PUBLIC_LISTINGS
   - `/marketplace` and `/api/marketplace` return **404** when opened directly;
   - there is no nav link, no listing controls, no mock 9, no "Team sample" labels and no marketplace link on the
     Funder page.
-- **How this was checked (twice: review pass 1 and pass 2).**
+- **How this was checked (in every review pass).**
   - I built the `pre-marketplace` tag and the current code (setting unset) side by side.
   - I compared the rendered HTML of 9 pages, with and without a wallet: `/`, `/seller`, `/buyer`, `/funder`,
     `/pool`, `/invoice?id=6`, `?id=22`, `?id=28` and a 404.
@@ -77,7 +77,8 @@ Naz items not on that table:
     `status` (registered|confirmed), `sort` (listed|amount|term|rate|discount), `order` (asc|desc).
   - A malformed parameter gets a 400 that names it.
   - Read from the chain on request, cached 15 s, with an in-flight dedupe.
-  - Rate-limited like the demo routes: 30 a minute per IP, 600 an hour in total, 429 with `Retry-After`.
+  - Rate-limited like the demo routes: 30 a minute per IP, 429 with `Retry-After`. There was also a global cap of
+    600 an hour; review pass 4 removed it (see §6.8).
   - No keys; CORS `*`; 404 when the switch is off.
 - `9d33502`: `/marketplace`.
   - The exact disclaimer (amendment C) and mock 9.
@@ -97,6 +98,11 @@ Naz items not on that table:
   - A "Team sample" tag on #22–#27 (amendment E), matched by the registry's `publishedBy` = the team key.
 - `5d62e79`: review fixes (chain id from config, a dead null check).
 - `aa997db`: review pass 3 removed one unused string.
+- `5bb7895`: review pass 4 fixes:
+  - with the switch off, every HTTP method on `/api/marketplace` is a 404 (before, `OPTIONS` answered 204 and
+    `POST` 405);
+  - per-IP limit only;
+  - no List form when the listing can't be read.
 
 ## 4. What was verified, and how
 
@@ -106,7 +112,7 @@ Chrome.
 - The signer (my scratchpad, port 8546) holds the demo keys from `.env.local` and three test keys made tonight.
 - No key was printed or written to the repo.
 
-**Setting ON** (address `0x41A9…a3cE`), run in review pass 1 and again in pass 2, same results:
+**Setting ON** (address `0x41A9…a3cE`), run in every review pass, same results:
 - **The six seeded listings:**
   - #22 DE/Textiles, #23 IT/Automotive, #24 GB/Machinery, #25 US/Furniture, #26 NL/Food, #27 AE/Steel;
   - all Confirmed, all tagged "Team sample";
@@ -201,9 +207,12 @@ Chrome.
    - JSON only (amendment D), `Cache-Control: no-store` to callers (the 15 s cache is on the server), CORS open
      (read-only public data);
    - unknown parameters ignored, malformed known ones are a 400;
-   - the same IP rule as the demo routes: only Vercel's `x-real-ip` is trusted.
+   - the same IP rule as the demo routes: only Vercel's `x-real-ip` is trusted;
+   - **per-IP limit only, no global cap.** The 15 s cache already bounds chain reads to about four a minute, and a
+     global cap would let one caller lock everyone else out for an hour.
 9. **The 404 when the switch is off.** The page uses `notFound()` at build time; the route returns 404 at request
-   time. Both were tested.
+   time for **every** method (GET, HEAD, OPTIONS, POST, PUT, DELETE), the same as the tag. Tested on both builds.
+   With the switch on: `OPTIONS` 204 with CORS headers, other methods 405.
 10. **The marketplace page is wider (1120 px)** than the other pages, so the table fits on a laptop. On a phone the
     table scrolls sideways.
 11. **The share-price history** reads each value live at its block. If the RPC can't, it falls back to the
@@ -219,6 +228,15 @@ Chrome.
     - Another session committed README and hackathon.json changes on `main` in between my commits tonight:
       `9ee6974`, `fff48ec`, `91dec74`, `49e2e7e`, `afc493f`, `9e7259a`, `b2ada6f`, `1424f1b`, `27749fc`.
     - Its README calls the marketplace "off on the live site", which matches the switch's default.
+
+15. **Known small differences, left as they are:**
+    - On the page, a negative or absurd number in a range box simply filters (or empties) the list; the endpoint
+      answers 400 for the same input. Valid input gives the same rows on both, as tested.
+    - After a successful **Fund** from the marketplace, the invoice leaves the open list on the next read, so the
+      fund panel closes with it. The transaction toast and the invoice page still show the result.
+16. **If the listing state can't be read** (RPC error), the invoice card says so and offers no List or Remove
+    button, rather than showing "Not listed" and inviting a duplicate listing. This path was not triggered in a
+    test.
 
 ## 7. Registry: INTERFACE.md vs the interface you specified
 
