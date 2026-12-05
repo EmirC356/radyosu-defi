@@ -22,6 +22,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`h-full antialiased ${geist.variable} ${geistMono.variable}`}>
       <body className="flex min-h-full flex-col">
+        <div aria-hidden className="site-bg">
+          <div className="site-bg-glow" />
+        </div>
         <Providers>
           <Header />
           <NetworkBanner />

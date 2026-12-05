@@ -1,8 +1,10 @@
 import { TryIt } from "@/components/Demo";
+import { FlowDiagram } from "@/components/FlowDiagram";
 import { Hero } from "@/components/Hero";
 import { HomePool } from "@/components/HomePool";
 import { HomeStats } from "@/components/HomeStats";
 import { MocksBox } from "@/components/Mocks";
+import { Reveal } from "@/components/Reveal";
 import { t } from "@/i18n";
 
 function SectionTitle({ id, children }: { id: string; children: React.ReactNode }) {
@@ -17,17 +19,19 @@ export default function Home() {
   return (
     <>
       <Hero />
+      <Reveal />
       <div className="mx-auto w-full max-w-[1240px] px-5 sm:px-8">
-        <section aria-labelledby="pool" className="pb-6 pt-20 sm:pt-[110px]">
+        <section data-reveal aria-labelledby="pool" className="pb-6 pt-20 sm:pt-[110px]">
           <div className="mb-6">
             <SectionTitle id="pool">{t.home.poolTitle}</SectionTitle>
           </div>
           <HomePool />
         </section>
 
-        <section aria-labelledby="how" className="pb-10 pt-16 sm:pt-20">
+        <section data-reveal aria-labelledby="how" className="pb-10 pt-16 sm:pt-20">
           <SectionTitle id="how">{t.home.flowTitle}</SectionTitle>
-          <p className="mb-12 mt-3.5 max-w-[640px] text-[18px] text-muted sm:text-[19px]">{t.home.flowLead}</p>
+          <p className="mb-10 mt-3.5 max-w-[640px] text-[18px] text-muted sm:text-[19px]">{t.home.flowLead}</p>
+          <FlowDiagram />
           <ol className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {t.home.steps.map((s, i) => (
               <li key={i} className="rounded-card border border-line bg-surface p-7">
@@ -38,12 +42,11 @@ export default function Home() {
               </li>
             ))}
           </ol>
-          <p className="mt-6 max-w-[760px] text-[16px] leading-relaxed text-muted">{t.home.roles}</p>
         </section>
 
         <TryIt title={<SectionTitle id="tryh">{t.home.tryTitle}</SectionTitle>} />
 
-        <section aria-labelledby="where" className="pb-10 pt-16 sm:pt-20">
+        <section data-reveal aria-labelledby="where" className="pb-10 pt-16 sm:pt-20">
           <div className="mb-10">
             <SectionTitle id="where">{t.home.whereTitle}</SectionTitle>
           </div>
@@ -68,7 +71,7 @@ export default function Home() {
           </div>
         </section>
 
-        <div className="pb-20 pt-14">
+        <div data-reveal className="pb-20 pt-14">
           <MocksBox />
         </div>
       </div>
