@@ -117,7 +117,9 @@ function PanelItem({ k, n }: { k: MockKey; n: number }) {
 /** Mounted once in the layout: the list of every mock, opened by any ✱ or SimLine. */
 export function MocksPanel() {
   const ref = useRef<HTMLDialogElement>(null);
-  const [detail, setDetail] = useState<OpenDetail>({ keys: [] });
+  // Null until the first open: the list (and its reads of the demo cap and the grace period) renders only then, so
+  // the layout starts no query of its own while a page is still hydrating.
+  const [detail, setDetail] = useState<OpenDetail | null>(null);
   useEffect(() => {
     const onOpen = (e: Event) => {
       setDetail((e as CustomEvent<OpenDetail>).detail);
@@ -126,8 +128,8 @@ export function MocksPanel() {
     window.addEventListener(OPEN_EVENT, onOpen);
     return () => window.removeEventListener(OPEN_EVENT, onOpen);
   }, []);
-  const here = ALL_MOCKS.filter((k) => detail.keys.includes(k));
-  const rest = ALL_MOCKS.filter((k) => !detail.keys.includes(k));
+  const here = ALL_MOCKS.filter((k) => detail?.keys.includes(k));
+  const rest = detail ? ALL_MOCKS.filter((k) => !detail.keys.includes(k)) : [];
   const num = (k: MockKey) => ALL_MOCKS.indexOf(k) + 1;
   return (
     <dialog
@@ -165,7 +167,7 @@ export function MocksPanel() {
                 <PanelItem key={k} k={k} n={num(k)} />
               ))}
             </ol>
-            {detail.note && <p className="text-[15px] leading-relaxed text-muted">{detail.note}</p>}
+            {detail?.note && <p className="text-[15px] leading-relaxed text-muted">{detail.note}</p>}
           </section>
         )}
         {rest.length > 0 && (
