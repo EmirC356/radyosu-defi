@@ -7,14 +7,22 @@ import { publicClient } from "./demo";
  * No keys: the public client only reads (the same RPC list as the demo routes).
  */
 const TTL_MS = 15_000;
+/** After a failed read, wait this long before trying the chain again, so a failing RPC isn't hit on every request. */
+const FAIL_MS = 5_000;
 let cache: { at: number; rows: ListingRow[] } | null = null;
+let failedAt = 0;
 let inflight: Promise<ListingRow[]> | null = null;
 
 export async function marketplaceRows(): Promise<{ rows: ListingRow[]; readAt: number }> {
   const now = Date.now();
   if (cache && now - cache.at < TTL_MS) return { rows: cache.rows, readAt: cache.at };
+  if (now - failedAt < FAIL_MS) throw new Error("rpc-recently-failed");
   inflight ??= readMarketplace(publicClient)
     .then(buildRows)
+    .catch((err) => {
+      failedAt = Date.now();
+      throw err;
+    })
     .finally(() => {
       inflight = null;
     });

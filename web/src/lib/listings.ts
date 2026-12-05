@@ -248,10 +248,12 @@ export function applyFilters(rows: ListingRow[], f: Filters): ListingRow[] {
       : f.sort === "term"
         ? r.termDays
         : f.sort === "rate"
-          ? (r.impliedAnnualPct ?? -1)
+          ? (r.impliedAnnualPct ?? 0)
           : f.sort === "discount"
             ? r.discountPct
             : Date.parse(r.listedAt);
   const dir = f.order === "asc" ? 1 : -1;
-  return out.sort((a, b) => (key(a) - key(b)) * dir || b.id - a.id);
+  // By rate, rows with no annual rate (terms under 30 days) go last in either order, not first as "lowest".
+  const unrated = (r: ListingRow) => (f.sort === "rate" && r.impliedAnnualPct === null ? 1 : 0);
+  return out.sort((a, b) => unrated(a) - unrated(b) || (key(a) - key(b)) * dir || b.id - a.id);
 }

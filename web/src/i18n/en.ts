@@ -385,7 +385,7 @@ export const en = {
     minTerm: "Term from (days)",
     maxTerm: "Term up to (days)",
     sort: "Sort by",
-    sortBy: { listed: "Listed date", amount: "Amount", term: "Term", rate: "Implied annual rate", discount: "Discount" } as Record<string, string>,
+    sortBy: { listed: "Listed date", amount: "Amount", term: "Term", rate: "Exporter's annual cost", discount: "Discount" } as Record<string, string>,
     listTitle: "Open listings",
     orderLabel: "Order",
     order: { desc: "High to low", asc: "Low to high" } as Record<string, string>,
@@ -394,7 +394,7 @@ export const en = {
     cols: {
       amount: "Face amount",
       term: "Term",
-      discount: "Discount · annual",
+      discount: "Discount · exporter's annual cost",
       country: "Buyer country",
       sector: "Sector",
       status: "Status",
