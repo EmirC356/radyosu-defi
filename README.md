@@ -356,7 +356,7 @@ No other function moves funds: `register`, `confirm` and `markDefaulted` move no
 | Backend / indexing | No backend of our own beyond Next.js route handlers (`/api/demo`); Routescan's Etherscan-compatible log API for event history | The route handlers keep the demo wallets' keys on the server. The log API finds each step's transaction for the timeline, because the public Fuji RPC limits `eth_getLogs` to 100 blocks (`web/src/lib/config.ts`) |
 | Oracles / data | None | No price is involved: every amount is fixed in USDC when the receivable is registered, so there is nothing to price and no oracle to manipulate or go stale (`contracts/RISKS.md`) |
 | AI / ML | None in the product | The product makes no model calls. AI was used to build it (section 4) |
-| Blockchain | Avalanche C-Chain, Fuji testnet (chain 43113); the hackathon's Fuji test USDC; both contracts' source verified on Routescan and Avalanche Builder Hub | C-Chain is EVM-compatible, so standard Solidity tooling and wallets work unchanged. Why Avalanche rather than another EVM chain: section 2 |
+| Blockchain | Avalanche C-Chain, Fuji testnet (chain 43113); the hackathon's Fuji test USDC; all three contracts' source verified on Routescan and Avalanche Builder Hub | C-Chain is EVM-compatible, so standard Solidity tooling and wallets work unchanged. Why Avalanche rather than another EVM chain: section 2 |
 
 ## 10. AI and agents
 
