@@ -416,7 +416,6 @@ export const en = {
     waitingBuyer: "The buyer hasn't confirmed this invoice yet. Only buyer-confirmed invoices can be funded; it stays listed until then.",
     notFunder:
       "This wallet is not an approved funder, so it can't fund listed invoices. Funding is open only to allowlisted factoring companies; the contract rejects other wallets. For the demo, the team adds funders by hand.",
-    connectToFund: "Connect an approved funder's wallet to fund a listed invoice.",
     dataTitle: "Data access",
     dataLead:
       "Funders can read the same rows as JSON. Read-only and keyless: the endpoint reads the chain on request (cached for 15 seconds) and is rate-limited.",
