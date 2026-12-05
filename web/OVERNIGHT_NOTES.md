@@ -15,7 +15,9 @@ The whole marketplace depends on one build-time setting, **`NEXT_PUBLIC_LISTINGS
   - I built the `pre-marketplace` tag and the current code (setting unset) side by side.
   - I compared the rendered HTML of 9 pages, with and without a wallet: `/`, `/seller`, `/buyer`, `/funder`,
     `/pool`, `/invoice?id=6`, `?id=22`, `?id=28` and a 404.
-  - Result: **identical, 0 differences.**
+  - Result: **identical, 0 differences.** One behaviour change does apply with the switch off: the shared
+    transaction box's Try again / Dismiss no longer submit the form around them (`11d4f6e`, a bug fix, §6.22). It
+    doesn't change any rendered page.
   - `/marketplace`, `/api/marketplace` and `/api/marketplace?format=json` return 404 on both builds.
 - **Hard rollback (code).** All the marketplace code is in the web-only commits after the tag (list in §3).
   - Run `git restore --source=pre-marketplace --staged --worktree -- web/src`, then commit.
@@ -266,6 +268,11 @@ Chrome.
   only while #28 was listed, not after a buyer confirmed it.
 - **A listing by the buyer** (rather than the exporter): the contract allows it; not exercised.
 - **The sharing preview:** not checked in WhatsApp or LinkedIn (needs a deploy and Naz's image).
+- **Tonight's late fixes, checked by reading only:** the Try again / Dismiss buttons (`11d4f6e`) were never clicked
+  (they need a finished or failed transaction); the reconnect false-alarm fix (`7f12318`) was not reproduced (it
+  needs a slow wallet reconnect).
+- **Accessibility:** checked with Playwright (focus lands on the panel heading, the heading list, accessible names,
+  the live region's attribute), not with a real screen reader; the new focus ring was not looked at.
 
 ## 6. Decisions for Emir (all chosen as the option that changes least and is easiest to undo)
 
@@ -291,7 +298,8 @@ Chrome.
 6. **The implied annual rate is blank under 30 days**, the same rule as the rest of the site.
 7. **Listing controls show only to the receivable's exporter or buyer, on Fuji, and only while listable**
    (Registered or Confirmed and not past due). Others see "Only this invoice's exporter or buyer can list it or
-   remove it."
+   remove it."; a visitor with no wallet reads "Connect the exporter's or buyer's wallet to list it."; a party on
+   another network reads the wrong-network line (`ba7a817`, `7f12318`).
    - The contract allows listing a past-due receivable; the page hides it.
    - The "remove" button shows to either party while the receivable is listed, whatever its status, so a stale
      listing can always be cleaned up.
@@ -368,6 +376,10 @@ Chrome.
     `Wallet.tsx`); the transaction toast has no live role, so a screen reader may miss "confirmed" when the form
     unmounts on the refresh; the shared fund card shows the price to a wallet that can't fund (the notice above it
     says why).
+26. **Picking a row scrolls the page to the fund panel** (`b58c85d`, pass 20's accessibility finding). For a
+    mouse user every pick moves the table out of view; the heading sits at the top of the screen with the fund card
+    below it. I chose it so that the panel is never opened unseen below the fold. To keep focus moving but drop the
+    scroll, delete the `scrollIntoView` line in `Marketplace.tsx` (one line).
 25. **Left, low (pass 26):** the invoice page of a team sample doesn't carry the "Team sample" tag (the marketplace
     row, the fund panel and the Funder page do). Its "by the exporter" is correct: the samples were registered and
     listed by the owner key as seller.
