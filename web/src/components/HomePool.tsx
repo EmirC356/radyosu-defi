@@ -27,6 +27,7 @@ export function HomePool() {
         ))}
       </dl>
       <p className="max-w-[760px] text-[17px] leading-relaxed text-muted">{t.home.poolLoss}</p>
+      <p className="max-w-[760px] text-[18px] font-semibold leading-relaxed text-ink">{t.home.notManager}</p>
       <p>
         <Link className="link text-[18px] font-semibold" href="/pool">
           {t.home.poolLink} →
