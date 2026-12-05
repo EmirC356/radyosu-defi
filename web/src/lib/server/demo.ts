@@ -20,7 +20,8 @@ import {
 } from "viem";
 import { privateKeyToAccount, type PrivateKeyAccount } from "viem/accounts";
 import { erc20Abi, marketAbi } from "@/lib/abi";
-import { CHAIN, MARKET_ADDRESS, rpcList, USDC_ADDRESS, USDC_DECIMALS } from "@/lib/config";
+import { poolAbi } from "@/lib/poolAbi.generated";
+import { CHAIN, MARKET_ADDRESS, POOL_ADDRESS, rpcList, USDC_ADDRESS, USDC_DECIMALS } from "@/lib/config";
 import { parseReceivable, sameAddress, Status } from "@/lib/receivable";
 
 /*
@@ -56,6 +57,9 @@ export type DemoErrorCode =
   | "would-revert"
   | "approve-failed"
   | "busy"
+  | "pool-not-depositor"
+  | "pool-demo-full"
+  | "pool-nothing-to-withdraw"
   | "rpc";
 
 export class DemoError extends Error {
@@ -421,5 +425,132 @@ export async function runLiveRegister(): Promise<{ hash: Hash; id: string; from:
     const ev = parseEventLogs({ abi: marketAbi, logs: rcpt.logs, eventName: "Registered" })[0];
     if (!ev) throw new DemoError("rpc", 502);
     return { hash: hash!, id: (ev.args as { id: bigint }).id.toString(), from: seller.address };
+  });
+}
+
+/* ---------- Pool: the demo participating institution deposits and withdraws a little, so a judge sees it work ---------- */
+
+/*
+ * DEMO_FUNDER_KEY's wallet is also the pool's allowlisted demo participating institution (it made the recorded
+ * 500 USDC deposit on 4 Dec 2026). These two steps let anyone, with or without a wallet, have it put a small
+ * fixed amount into PeshinPool and take it back out, as real transactions.
+ *
+ * Bounds, so the steps can't drain the pool or the wallet:
+ * - Each deposit is POOL_DEMO_AMOUNT. Deposits stop once the wallet holds POOL_DEMO_MAX_EXTRA worth of shares
+ *   above POOL_DEMO_BASELINE_SHARES (the recorded deposit's shares).
+ * - A withdrawal only redeems shares above that baseline (at most POOL_DEMO_AMOUNT's worth), so the recorded
+ *   position and the pool's history stay as they are.
+ * - Nothing here can fund an invoice: fundInvoice is the underwriter's, and that key is not on this server.
+ */
+
+export const POOL_DEMO_STEPS = ["pool-deposit", "pool-withdraw"] as const;
+export type PoolDemoStep = (typeof POOL_DEMO_STEPS)[number];
+
+export const POOL_DEMO_AMOUNT = parseUnits("5", USDC_DECIMALS);
+const POOL_DEMO_MAX_EXTRA = parseUnits("50", USDC_DECIMALS);
+/** Shares from the recorded 500 USDC deposit (12 decimals). The demo never redeems below this. */
+export const POOL_DEMO_BASELINE_SHARES = 500n * 10n ** 12n;
+
+/** The demo wallet's pool facts: allowlisted?, shares above the baseline and what they are worth. */
+export async function poolDemoStatus() {
+  const cfg = demoConfig();
+  if (!POOL_ADDRESS || !cfg.funder) return null;
+  const pool = POOL_ADDRESS;
+  const who = cfg.funder.address;
+  const [isDepositor, shares] = await Promise.all([
+    publicClient.readContract({ address: pool, abi: poolAbi, functionName: "isDepositor", args: [who] }),
+    publicClient.readContract({ address: pool, abi: poolAbi, functionName: "balanceOf", args: [who] }),
+  ]);
+  const extraShares = shares > POOL_DEMO_BASELINE_SHARES ? shares - POOL_DEMO_BASELINE_SHARES : 0n;
+  const extraAssets = extraShares > 0n
+    ? await publicClient.readContract({ address: pool, abi: poolAbi, functionName: "convertToAssets", args: [extraShares] })
+    : 0n;
+  return { address: who, isDepositor, extraShares, extraAssets };
+}
+
+export async function runPoolDemoStep(step: PoolDemoStep): Promise<{ hash: Hash; approveHash?: Hash; from: Address; amount: string }> {
+  const cfg = demoConfig();
+  if (!POOL_ADDRESS) throw new DemoError("not-deployed", 503);
+  if (!cfg.funder) throw new DemoError("not-configured", 503);
+  const pool = POOL_ADDRESS;
+  const account = cfg.funder;
+
+  const st = await poolDemoStatus();
+  if (!st) throw new DemoError("not-configured", 503);
+  if (!st.isDepositor) throw new DemoError("pool-not-depositor", 503, { address: account.address });
+
+  const [gas, gasPrice] = await Promise.all([publicClient.getBalance({ address: account.address }), publicClient.getGasPrice()]);
+  if (gas < GAS_UNITS * gasPrice) throw new DemoError("low-gas", 503, { role: "funder", address: account.address });
+
+  if (step === "pool-deposit") {
+    if (st.extraAssets + POOL_DEMO_AMOUNT > POOL_DEMO_MAX_EXTRA) throw new DemoError("pool-demo-full", 409);
+    const bal = await publicClient.readContract({ address: USDC_ADDRESS, abi: erc20Abi, functionName: "balanceOf", args: [account.address] });
+    if (bal < POOL_DEMO_AMOUNT)
+      throw new DemoError("low-usdc", 503, { role: "funder", address: account.address, need: POOL_DEMO_AMOUNT.toString(), have: bal.toString() });
+  } else if (st.extraShares === 0n) {
+    throw new DemoError("pool-nothing-to-withdraw", 409);
+  }
+
+  const wallet = createWalletClient({ account, chain: CHAIN, transport });
+
+  return serial(account.address, async () => {
+    let approveHash: Hash | undefined;
+    if (step === "pool-deposit") {
+      const target = demoAllowance(cfg.cap);
+      const h = await sendWithNonce(account.address, async (nonce) => {
+        const allowance = await publicClient.readContract({
+          address: USDC_ADDRESS,
+          abi: erc20Abi,
+          functionName: "allowance",
+          args: [account.address, pool],
+        });
+        if (allowance >= POOL_DEMO_AMOUNT) return null;
+        const data = encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [pool, target] });
+        return signAndSend(wallet, { to: USDC_ADDRESS, data, nonce });
+      });
+      if (h) {
+        approveHash = h;
+        const rcpt = await publicClient.waitForTransactionReceipt({ hash: h, timeout: 30_000 });
+        if (rcpt.status !== "success") throw new DemoError("approve-failed", 502, { hash: h });
+      }
+    }
+
+    let amount = POOL_DEMO_AMOUNT;
+    const hash = await sendWithNonce(account.address, async (nonce) => {
+      // Re-read every attempt: another request may have deposited or withdrawn in the meantime.
+      const now = await poolDemoStatus();
+      if (!now) throw new DemoError("not-configured", 503);
+      let data: Hex;
+      if (step === "pool-deposit") {
+        if (now.extraAssets + POOL_DEMO_AMOUNT > POOL_DEMO_MAX_EXTRA) throw new DemoError("pool-demo-full", 409);
+        const args = [POOL_DEMO_AMOUNT, account.address] as const;
+        try {
+          await publicClient.simulateContract({ account, address: pool, abi: poolAbi, functionName: "deposit", args });
+        } catch (err) {
+          throw revertError(err);
+        }
+        data = encodeFunctionData({ abi: poolAbi, functionName: "deposit", args });
+      } else {
+        if (now.extraShares === 0n) throw new DemoError("pool-nothing-to-withdraw", 409);
+        // At most POOL_DEMO_AMOUNT's worth, only from the shares above the baseline, and within idle cash.
+        const [forAmount, maxRedeem] = await Promise.all([
+          publicClient.readContract({ address: pool, abi: poolAbi, functionName: "previewWithdraw", args: [POOL_DEMO_AMOUNT] }),
+          publicClient.readContract({ address: pool, abi: poolAbi, functionName: "maxRedeem", args: [account.address] }),
+        ]);
+        let sharesOut = now.extraShares < forAmount ? now.extraShares : forAmount;
+        if (sharesOut > maxRedeem) sharesOut = maxRedeem;
+        if (sharesOut === 0n) throw new DemoError("pool-nothing-to-withdraw", 409);
+        amount = await publicClient.readContract({ address: pool, abi: poolAbi, functionName: "previewRedeem", args: [sharesOut] });
+        const args = [sharesOut, account.address, account.address] as const;
+        try {
+          await publicClient.simulateContract({ account, address: pool, abi: poolAbi, functionName: "redeem", args });
+        } catch (err) {
+          throw revertError(err);
+        }
+        data = encodeFunctionData({ abi: poolAbi, functionName: "redeem", args });
+      }
+      return signAndSend(wallet, { to: pool, data, nonce });
+    });
+    return { hash: hash!, approveHash, from: account.address, amount: amount.toString() };
   });
 }

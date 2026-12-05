@@ -29,6 +29,8 @@ export type DemoStatus = {
     funderGasOk: boolean;
     sellerGasOk: boolean;
   };
+  /** The pool demo (null when there is no pool): the demo participating institution and its demo deposits. */
+  pool?: null | { address: Address; isDepositor: boolean; stepUsdc: string; extraUsdc: string };
 };
 
 export function useDemoStatus() {
@@ -117,3 +119,51 @@ export function useDemoStep() {
 
 /** "100 USDC" from the status' base-unit string. */
 export const capText = (s?: DemoStatus) => (s ? usdc(BigInt(s.capUsdc)) : "");
+
+export type PoolDemoStepName = "pool-deposit" | "pool-withdraw";
+type PoolDemoReply = { ok: true; hash: Hash; approveHash?: Hash; amount: string } | Extract<DemoReply, { ok: false }>;
+
+/**
+ * The pool demo: the server has the team's demo participating institution deposit or withdraw a small fixed
+ * amount and returns the real hash; the browser waits for the receipt like any other transaction.
+ */
+export function usePoolDemoStep() {
+  const config = useConfig();
+  const queryClient = useQueryClient();
+  const [state, setState] = useState<TxState>({ phase: "idle" });
+  const reset = useCallback(() => setState({ phase: "idle" }), []);
+
+  const run = useCallback(
+    async (step: PoolDemoStepName) => {
+      setState({ phase: "checking" });
+      let reply: PoolDemoReply;
+      try {
+        const res = await fetch(`/api/demo/${step}`, { method: "POST" });
+        reply = (await res.json().catch(() => ({ ok: false, code: "rpc" }))) as PoolDemoReply;
+      } catch {
+        reply = { ok: false, code: "rpc" };
+      }
+      if (!reply.ok) {
+        setState({ phase: "error", message: demoErrorText(reply) });
+        queryClient.invalidateQueries({ queryKey: ["demo-status"] });
+        return;
+      }
+      setState({ phase: "pending", hash: reply.hash });
+      try {
+        const receipt = await waitForTransactionReceipt(config, { hash: reply.hash, chainId: CHAIN.id });
+        if (receipt.status !== "success") {
+          setState({ phase: "reverted", hash: reply.hash });
+          return;
+        }
+        setState({ phase: "confirmed", hash: reply.hash });
+        announceTx(reply.hash);
+        await queryClient.invalidateQueries();
+      } catch (err) {
+        setState({ phase: "error", hash: reply.hash, message: err instanceof Error ? err.message.split("\n")[0] : String(err) });
+      }
+    },
+    [config, queryClient],
+  );
+
+  return { state, run, reset, busy: state.phase === "checking" || state.phase === "pending" };
+}
