@@ -134,6 +134,20 @@ contract ListingRegistryTest is Test {
         vm.prank(buyer);
         registry.publish(id, "US", 9);
         _assertListing(id, "US", 9, buyer, uint64(vm.getBlockTimestamp()));
+
+        // a Confirmed receivable past its due date can no longer be funded, but it stays listable (readers filter)
+        vm.warp(vm.getBlockTimestamp() + 30 days);
+        (uint256 price,) = market.quote(id);
+        vm.startPrank(funder);
+        usdc.approve(address(market), price);
+        vm.expectRevert(InvoiceMarket.PastDue.selector);
+        market.fund(id);
+        vm.stopPrank();
+        vm.startPrank(buyer);
+        registry.unpublish(id);
+        registry.publish(id, "US", 9);
+        vm.stopPrank();
+        _assertListing(id, "US", 9, buyer, uint64(vm.getBlockTimestamp()));
     }
 
     function test_publish_doesNotAffectFunding() public {
@@ -155,7 +169,8 @@ contract ListingRegistryTest is Test {
     }
 
     function test_unlistedReceivable_canBeFunded() public {
-        // listed, then unlisted: the receivable is funded exactly as one that was never listed
+        // listed, then unlisted: funding works and pays the seller as usual (compare the never-listed
+        // receivable in test_publish_revertsAfterFunded, funded through the same _fund helper)
         uint256 id = _confirmed();
         vm.prank(buyer);
         registry.publish(id, "FR", 6);
@@ -238,7 +253,12 @@ contract ListingRegistryTest is Test {
         // status is checked before "already listed"
         vm.expectRevert(abi.encodeWithSelector(ListingRegistry.NotListable.selector, InvoiceMarket.Status.Repaid));
         registry.publish(id, "DE", 1);
-        // the stale listing can still be removed once repaid
+        vm.stopPrank();
+        // only a party can remove the stale listing, also once repaid
+        vm.prank(funder);
+        vm.expectRevert(ListingRegistry.NotSellerOrBuyer.selector);
+        registry.unpublish(id);
+        vm.startPrank(buyer);
         registry.unpublish(id);
         vm.stopPrank();
         _assertEmpty(id);
@@ -257,7 +277,10 @@ contract ListingRegistryTest is Test {
         vm.prank(seller);
         vm.expectRevert(abi.encodeWithSelector(ListingRegistry.NotListable.selector, InvoiceMarket.Status.Defaulted));
         registry.publish(id, "DE", 1);
-        // the stale listing can still be removed once defaulted, by the other party too
+        // only a party can remove the stale listing, also once defaulted; here the other party does
+        vm.prank(stranger);
+        vm.expectRevert(ListingRegistry.NotSellerOrBuyer.selector);
+        registry.unpublish(id);
         vm.prank(seller);
         registry.unpublish(id);
         _assertEmpty(id);
@@ -274,10 +297,15 @@ contract ListingRegistryTest is Test {
             vm.expectRevert(abi.encodeWithSelector(ListingRegistry.InvalidCountry.selector, bad[i]));
             registry.publish(id, bad[i], 1);
         }
-        // the edges are accepted
+        // the edges are accepted, in both positions
         vm.prank(seller);
         registry.publish(id, "AZ", 1);
         _assertListing(id, "AZ", 1, seller, uint64(vm.getBlockTimestamp()));
+        vm.prank(seller);
+        registry.unpublish(id);
+        vm.prank(seller);
+        registry.publish(id, "ZA", 1);
+        _assertListing(id, "ZA", 1, seller, uint64(vm.getBlockTimestamp()));
     }
 
     function test_publish_revertsOnBadSector() public {
@@ -414,6 +442,13 @@ contract ListingRegistryTest is Test {
         market.fund(id);
         vm.stopPrank();
         _assertListing(id, "AE", 7, seller, uint64(vm.getBlockTimestamp()));
+        // the funder (now the receivable's investor), the market owner and a stranger still can't remove it
+        address[3] memory others = [funder, owner, stranger];
+        for (uint256 i; i < others.length; ++i) {
+            vm.prank(others[i]);
+            vm.expectRevert(ListingRegistry.NotSellerOrBuyer.selector);
+            registry.unpublish(id);
+        }
         vm.prank(buyer);
         registry.unpublish(id);
         _assertEmpty(id);
@@ -448,6 +483,7 @@ contract ListingRegistryTest is Test {
         else _assertEmpty(id);
     }
 
+    /// Generator, not an oracle: draws both letters from the spec's A-Z and expects success every time.
     function testFuzz_publish_validCountry(uint8 a, uint8 b) public {
         a = uint8(bound(a, 0x41, 0x5A));
         b = uint8(bound(b, 0x41, 0x5A));
@@ -479,5 +515,12 @@ contract ListingRegistryTest is Test {
         vm.prank(who);
         vm.expectRevert(ListingRegistry.NotSellerOrBuyer.selector);
         registry.publish(id, "DE", 1);
+        // and can't remove a listing either
+        vm.prank(seller);
+        registry.publish(id, "DE", 1);
+        vm.prank(who);
+        vm.expectRevert(ListingRegistry.NotSellerOrBuyer.selector);
+        registry.unpublish(id);
+        _assertListing(id, "DE", 1, seller, uint64(vm.getBlockTimestamp()));
     }
 }

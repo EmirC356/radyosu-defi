@@ -125,10 +125,15 @@ exists in `contracts/test/ListingRegistry.t.sol` and passes (28 tests, fuzz runs
 | Who can label | Yes | Only the receivable's seller or buyer, as recorded on the market, can publish or unpublish; anyone else reverts. Because the seller names the buyer address when registering, a seller can name any address as buyer, and that address can then label the receivable too. One listing per receivable: publish reverts while a listing exists, whoever made it, so the other party can't overwrite the labels, but either party can unpublish the other's listing and publish its own. Two parties who disagree can keep replacing each other's labels; nothing on-chain settles that | `test_publish_revertsForStranger`, `test_publish_revertsForFunderAndOwner`, `testFuzz_publish_strangerAlwaysReverts`, `test_unpublish_revertsForStranger`, `test_publish_bothPartiesSameReceivable`, `test_unpublish_byBuyerOfSellersListing`, `test_publish_revertsWhenPublishedTwice` |
 | Unconfirmed and spam listings | Yes (documented) | `register` on the market is open to anyone, so anyone can register a receivable naming any buyer and list it as its seller while it is still Registered. A Registered listing therefore says nothing about the debt: only the buyer's on-chain confirmation does, and only Confirmed receivables can be funded. The web app shows Registered listings as waiting for the buyer's confirmation | `test_publish_revertsForStranger` (its second half lists a stranger's own unconfirmed receivable) |
 | Stale listings | Yes (documented) | Only Registered or Confirmed receivables can be listed, but a listing is not removed automatically once the receivable is funded, repaid or defaulted, and the registry never checks due dates: a receivable past its due date (which can then never be confirmed or funded) stays listed and can even be listed. Readers must check the receivable's status and due date on the market (the web app on main, in `web/src/lib/listings.ts`, keeps only Registered or Confirmed receivables that are not past due); either party can still unpublish in any status | `test_publish_revertsAfterFunded`, `test_publish_revertsWhenRepaid`, `test_publish_revertsWhenDefaulted`, `test_listingAfterFunded_staysAndCanBeUnpublished`, `test_publish_bySeller_registered` |
-| Admin power | None | No owner, no admin function, no upgrade, no pause. The market address is immutable, set at deploy | `test_constructor_setsMarket`, `test_constructor_revertsOnZero`, `test_constructor_revertsOnEOA` |
+| Admin power | None | No owner, no admin function, no upgrade, no pause: the only state-changing functions are `publish` and `unpublish` (see `abi/ListingRegistry.abi.json`). The market address is immutable, set at deploy | By construction (no such function exists); the market setting: `test_constructor_setsMarket`, `test_constructor_revertsOnZero`, `test_constructor_revertsOnEOA` |
 
 - **Slither 0.11.6** (`slither src/ListingRegistry.sol --filter-paths "lib/"`): no findings in `ListingRegistry.sol`. The only results are the four existing `timestamp` notes on `InvoiceMarket`.
 - **`forge coverage`:** `src/ListingRegistry.sol` 100% of lines (25/25), statements (43/43), branches (10/10) and functions (5/5).
+- **Known imprecision in the deployed NatSpec (can't change; the verified source must stay as deployed):**
+  `src/ListingRegistry.sol` says "any allowlisted funder can fund any confirmed receivable, listed or not". The market
+  also refuses a funder that is the receivable's own seller or buyer, and any funding after the due date. The exact
+  statement is the one in the "Funds at risk" row: the registry adds no condition to funding. The NatSpec's advice to
+  check the status should also include the due date (see "Stale listings").
 
 ## For the README session: what changes with the marketplace
 
@@ -156,6 +161,6 @@ has 122); the merge resolves that. Three corrections remain:
   confirmed by the buyer (anyone can register a receivable naming any buyer and list it), and the registry never
   checks due dates (a past-due receivable can stay listed or be listed; the web app hides those). See the
   "Unconfirmed and spam listings" and "Stale listings" rows above.
-- README "any allowlisted funder can fund any confirmed receivable, listed or not" (solution section and §8.1) is a
-  little broad: the market also refuses a funder that is the receivable's own seller or buyer, and funding after the
+- README "any allowlisted funder can fund any confirmed receivable, listed or not" (§8 architecture, point 5, and
+  the §8.1 row) and "because any allowlisted funder can fund them" (§3.2, the six samples) are a little broad: the market also refuses a funder that is the receivable's own seller or buyer, and funding after the
   due date. "The registry adds no condition to funding" is exact.

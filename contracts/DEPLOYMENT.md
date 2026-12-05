@@ -367,11 +367,11 @@ sector code). A listing is a discovery flag only: it restricts no funding and hi
 | **Deploy tx** | `0x855377a0b32778374e8cb30ab6bc08cd22ede88ee116772f4704dbec00845d18`, block **62116056** (2026-12-05 00:29:13 UTC); use this block as the log-scan start |
 | **Constructor argument** | `market = 0x2526ce29A3f98373b2ee121aE1A899c9F140D8c4` (the live InvoiceMarket); ABI-encoded `0x0000000000000000000000002526ce29a3f98373b2ee121ae1a899c9f140d8c4`. `market()` read back on-chain returns it |
 | **Deployer** | `0x13C9c7C401B226b02b47357eA9c8cE0b75AEC629` (the team test key that owns the market and the pool). The registry has no owner and no admin function |
-| **Source commit** | `c06eacf` on the `marketplace` branch (`src/ListingRegistry.sol`) |
+| **Source commit** | `c06eacf` on the `marketplace` branch (`src/ListingRegistry.sol`). The run itself was made from the working tree just before that commit, so forge's broadcast record names the parent commit `7f268ca`; `src/ListingRegistry.sol` is unchanged since, and the deployed runtime bytecode equals a build of `c06eacf` (metadata hash included) apart from the immutable market address |
 | **Compiler** | solc 0.8.28, optimizer on (200 runs), EVM version `cancun` |
 | **Verified** | Builder Hub verifier: "Pass - Verified". Routescan: "Pass - Verified" (`getsourcecode` returns `ListingRegistry`, v0.8.28+commit.7893614a, optimizer 1, 200 runs, the constructor argument above). Both at 00:30 UTC on 2026-12-05 |
-| **Sent with** | `forge script script/DeployRegistry.s.sol --rpc-url <publicnode Fuji RPC> --broadcast --slow`, after a dry run that showed exactly these 19 transactions (estimated maximum cost 0.00104 AVAX); record in `broadcast/DeployRegistry.s.sol/43113/run-latest.json` |
-| **Cost** | 2,268,074 gas over 19 transactions at 160 wei: 0.000000000363 AVAX in total (0.000000000333 from the deployer, 0.000000000029 from the demo buyer) |
+| **Sent with** | `forge script script/DeployRegistry.s.sol --rpc-url <publicnode Fuji RPC> --broadcast --slow`, after a dry run that showed exactly these 19 transactions (forge's console estimate: at most 0.00104 AVAX, priced at its default 0.333 gwei maximum fee per gas; the actual price was 160 wei); record in `broadcast/DeployRegistry.s.sol/43113/run-latest.json` |
+| **Cost** | 2,268,074 gas over 19 transactions at 160 wei: 362,891,840 wei = 0.000000000362891840 AVAX in total (333,492,800 wei from the deployer, 29,399,040 wei from the demo buyer) |
 
 **Explorer links**
 - Registry (Snowtrace testnet): https://testnet.snowtrace.io/address/0x41A909c5beBbDc20C2FAD44a6E6E5A87E0DAa3cE
@@ -388,7 +388,10 @@ marketplace page is switched on.
 
 Invoice hash = `keccak256(abi.encodePacked(seller, invoiceNo))`. Discount `d` was chosen so the funder's annualised
 yield `d / (1 − d) × 365 / days` is 8–12%. Blocks 62116058–62116095, 2026-12-05 00:29:16–00:30:02 UTC (block times). Due dates are
-00:29:05 UTC on the date shown.
+00:29:05 UTC on the date shown: the script's simulation time plus the tenor. **Measured from each receivable's register
+block, every due date is a few seconds short of its nominal tenor** (#22 11 s, #23 18 s, #24 27 s, #25 38 s, #26 44 s,
+#27 53 s), so #22 is due 29 days 23:59:49 after it was registered, 11 seconds under the 30-day lower bound of the
+approval; the others are inside 30–120 days either way.
 
 | id | invoice no | face (USDC) | price (USDC) | tenor (due) | discount bps | yield/yr | country | sector | register | confirm | publish |
 |---|---|---|---|---|---|---|---|---|---|---|---|
