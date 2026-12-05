@@ -158,9 +158,29 @@
       "txHash": "0x42bdbc06aff0e064f697820ba862c97c8185058f31c62c35af53322eaaa01b5a"
     },
     {
-      "what": "Seller lists sample receivable #22 in ListingRegistry (buyer country DE, sector 1 textiles and apparel; self-declared team sample, mock 9), sent by contracts/script/DeployRegistry.s.sol after registering and confirming #22 to #27 on InvoiceMarket",
+      "what": "Sample receivable #22 (team sample, mock 9): seller registers it on InvoiceMarket (face 20 USDC, due in 30 days), sent by contracts/script/DeployRegistry.s.sol",
+      "chainId": 43113,
+      "txHash": "0x8e64238e6b40f92a724f1607e87946661d48f77a3e94d35e75c6d36979024b91"
+    },
+    {
+      "what": "Demo buyer confirms sample receivable #22",
+      "chainId": 43113,
+      "txHash": "0xffb7c69111d4c902fee9a17912d931b459652290294758ce3a62c9f09b72896f"
+    },
+    {
+      "what": "Seller lists sample receivable #22 in ListingRegistry (buyer country DE, sector 1 textiles and apparel; self-declared team sample, mock 9)",
       "chainId": 43113,
       "txHash": "0x6bd0bada230f5631b7235f020ff0761ac58feb9665ab1a58a91da04902b5d075"
+    },
+    {
+      "what": "Sample receivable #23 (team sample, mock 9): seller registers it on InvoiceMarket (face 15 USDC, due in 45 days)",
+      "chainId": 43113,
+      "txHash": "0x9e09e121e7e972096675cdc00b1935d05a6c8fbd684663dc1b388c78ef45c023"
+    },
+    {
+      "what": "Demo buyer confirms sample receivable #23",
+      "chainId": 43113,
+      "txHash": "0xbdd3f61bc0d71876a530b5e4bcba5ef32f3f1471d95653641f9316e33d96d80d"
     },
     {
       "what": "Seller lists sample receivable #23 in ListingRegistry (buyer country IT, sector 2 automotive and parts; self-declared team sample, mock 9)",
@@ -168,9 +188,29 @@
       "txHash": "0x94a1ae6317b482b9b5f5bbf0c5102f833464fc4b7d0d29512811b3849c74400f"
     },
     {
+      "what": "Sample receivable #24 (team sample, mock 9): seller registers it on InvoiceMarket (face 18 USDC, due in 60 days)",
+      "chainId": 43113,
+      "txHash": "0x0f45013abb9c3a5ad86341270351c2aab66fa98e0f4545426523102efc1a4499"
+    },
+    {
+      "what": "Demo buyer confirms sample receivable #24",
+      "chainId": 43113,
+      "txHash": "0xbfa0e2f455cbcf66827a39e7c19497db086430923c4499c2890b7b2faa823458"
+    },
+    {
       "what": "Seller lists sample receivable #24 in ListingRegistry (buyer country GB, sector 3 machinery; self-declared team sample, mock 9)",
       "chainId": 43113,
       "txHash": "0xa52e2e1ec6726e8fc32cbb550ecaf8c7d3f99aef3f4f26106ddb1795cd64512b"
+    },
+    {
+      "what": "Sample receivable #25 (team sample, mock 9): seller registers it on InvoiceMarket (face 12 USDC, due in 75 days)",
+      "chainId": 43113,
+      "txHash": "0x84cddc8c88c61bd9f72fb2662fe76d09a10a6443821e81c7c2937cd3a87076dd"
+    },
+    {
+      "what": "Demo buyer confirms sample receivable #25",
+      "chainId": 43113,
+      "txHash": "0xfbf3c30c8c050ef6a3a9cd3fb94da3ae215216af0c902f8ce37a4c09ffb87632"
     },
     {
       "what": "Seller lists sample receivable #25 in ListingRegistry (buyer country US, sector 4 furniture; self-declared team sample, mock 9)",
@@ -178,9 +218,29 @@
       "txHash": "0x83b4b0f7a1f24478ef230849f5afa7596080bf428558df0e14956e2fb07ad271"
     },
     {
+      "what": "Sample receivable #26 (team sample, mock 9): seller registers it on InvoiceMarket (face 20 USDC, due in 90 days)",
+      "chainId": 43113,
+      "txHash": "0x2cf31d526029c525a06cc35df3d47503eb513cba01331b91a2a3fa21930d9ee0"
+    },
+    {
+      "what": "Demo buyer confirms sample receivable #26",
+      "chainId": 43113,
+      "txHash": "0x1bc2fa1c77ce24b451fde388985fa61c9aa169da27d5921686fa9d8dae7d7c3a"
+    },
+    {
       "what": "Seller lists sample receivable #26 in ListingRegistry (buyer country NL, sector 5 food and agriculture; self-declared team sample, mock 9)",
       "chainId": 43113,
       "txHash": "0xd78a52f1116a02e2e6f2728b5c1e6504ec34efa7f3597b10a1cce950a125b7d0"
+    },
+    {
+      "what": "Sample receivable #27 (team sample, mock 9): seller registers it on InvoiceMarket (face 16 USDC, due in 120 days)",
+      "chainId": 43113,
+      "txHash": "0xc02cd3c7763fe3f088b6fc2c39501449abd1cfb00cbb20b3c288f88b56d8ddb6"
+    },
+    {
+      "what": "Demo buyer confirms sample receivable #27",
+      "chainId": 43113,
+      "txHash": "0x9b4bb4c9fe5f908c1ceeecbca335cfc3b14717a2486558816ab8996ac93d595a"
     },
     {
       "what": "Seller lists sample receivable #27 in ListingRegistry (buyer country AE, sector 7 steel and metals; self-declared team sample, mock 9)",
@@ -197,7 +257,7 @@
     "6. Grace period: the 10-minute (600 s) grace period after the due date is a demo value; in reality it would be days.",
     "7. USDC: the hackathon's Fuji test USDC, not Circle's.",
     "8. Shared admin key: in the demo one Fuji test key owns the market and the pool, appointed the pool's underwriter, and is the seller in the team's recorded demo transactions; the seller in the site's live run is a separate test wallet (DEMO_SELLER_KEY). In production these would be separate parties behind multisigs.",
-    "9. Marketplace listings: the buyer country and sector on a listing are self-declared by whoever lists it and are not verified by anyone; the open listings, receivables #22 to #27, are samples the team registered, and they also appear on the Funder page."
+    "9. Marketplace listings: country and sector are self-declared by whoever lists and are not verified; the open listings are samples registered by the team. They are receivables #22 to #27, which also appear on the Funder page."
   ],
   "aiTools": "Claude Code: wrote the InvoiceMarket, PeshinPool and ListingRegistry contracts, their Foundry tests and the Next.js web app under Emir Ceylan's direction, and filled in README.md and hackathon.json from the repo's files and on-chain records."
 }
