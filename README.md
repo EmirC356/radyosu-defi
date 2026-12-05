@@ -192,6 +192,8 @@ In the demo, steps 3 and 4 move test USDC directly to the exporter and from the 
 
 **Marketplace:** a `/marketplace` page where licensed factoring companies find receivables that the exporter or the buyer chose to list in `ListingRegistry` (section 3.1). It shows the open listings (waiting for the buyer's confirmation, or confirmed and not yet funded) with face amount, term, discount and implied annual rate, buyer country, sector and status, with filters and sorting, and a fund panel for wallets on the funder allowlist. The exporter or the buyer lists or removes a receivable from its invoice page. The same rows are available as read-only JSON at `GET /api/marketplace` on the web app (no key; query parameters `country`, `sector`, `minAmount`, `maxAmount`, `minTerm`, `maxTerm`, `status`, `sort`, `order`; read from the chain on request, cached for 15 seconds, rate-limited). A listing is a discovery flag only: it restricts no funding and hides nothing, because the chain is public. Country and sector are self-declared and unverified, and the listings on Fuji are team samples (mock 9). Everything marketplace-related in the web app sits behind one setting, `NEXT_PUBLIC_LISTINGS_ADDRESS`: unset, the page and the endpoint answer 404 and the site has no marketplace link, listing controls, mock 9 or sample labels.
 
+**Read-only data access for a funder's own AI tool:** the same public data is also served over the Model Context Protocol at `/api/mcp`, so a funder's analyst can query it from an AI tool of their own instead of asking us for a spreadsheet. Four read-only tools: `list_receivables` (the marketplace's filters), `get_receivable` (one receivable with its on-chain history), `pool_summary` and `portfolio_stats` (totals, weighted averages, and breakdowns by country, sector, status and buyer). Every answer names the block it was read at, the contracts, receivable ids and transaction hashes, and repeats the caveats (test USDC, self-declared labels, team samples). What it cannot do: it sends no transactions and has no wallet or key; it serves only public testnet data, the same anyone can read from the chain; and it has no login and no per-institution access, so every caller sees the same data (in production, identity and scope would be checked on the server for each institution). It is a data interface, not an agent: it calls no model and acts on nothing. No institution uses it or has agreed to; only the team has tested it. It answers 404 unless `NEXT_PUBLIC_LISTINGS_ADDRESS` is set and `MCP_ENABLED=1`. Details: [web/MCP.md](web/MCP.md).
+
 **What makes it different:**
 
 - **More funders who can price the buyer's risk directly.** The receivable is really a claim on the foreign buyer; allowlisted dollar funders can fund it as such, instead of the exporter carrying it on its own balance sheet at home.
@@ -281,6 +283,11 @@ flowchart LR
     Web -->|JSON for funders| MarketApi["/api/marketplace route handler (server, read-only)"]
     MarketApi -->|reads| Registry
     MarketApi -->|reads| Market
+    Client(["A funder's own MCP client (not part of Peshin)"]) -->|MCP over HTTP, read-only| McpApi["/api/mcp route handler (server, read-only)"]
+    McpApi -->|reads| Registry
+    McpApi -->|reads| Market
+    McpApi -->|reads| Pool
+    McpApi -->|event logs for history| Routescan
 ```
 
 There is no oracle and no indexer of our own.
@@ -295,6 +302,7 @@ There is no oracle and no indexer of our own.
 | Web app (`web/`) | English UI: home with the one-wallet path, a "Watch a live run" button and all nine mocks (section 13), exporter (seller) page (`/seller`), buyer page (`/buyer`), funder page (`/funder`), invoice page (`/invoice`), a pool page (`/pool`: NAV, share price, receivables funded, deposit and withdraw) that exists only when `NEXT_PUBLIC_POOL_ADDRESS` is set, and a marketplace page (`/marketplace`: open listings, filters, sorting, a fund panel) with list and remove controls on the invoice page, which exist only when `NEXT_PUBLIC_LISTINGS_ADDRESS` is set. Reads over the Fuji RPC; sends transactions from the user's wallet (exact USDC approval, then simulate, then send) | Next.js 16, React 19, wagmi 3, viem 2, TanStack Query 5, Tailwind CSS 4 |
 | Demo route handlers (`web/src/app/api/demo`) | Server-side stand-ins for the foreign buyer and the funder in the one-wallet path: sign `confirm`, `fund` or `repay` with the team's demo wallets. For "Watch a live run", a demo seller wallet also signs `register`, so a visitor with no wallet can watch all the steps | Next.js route handlers, viem |
 | Marketplace data route (`web/src/app/api/marketplace`) | `GET /api/marketplace`: the open listings as JSON, with the page's filters and sorting as query parameters. Read-only and keyless: reads the registry and the market on request, caches for 15 seconds, rate-limits per IP. Answers 404 when `NEXT_PUBLIC_LISTINGS_ADDRESS` is unset | Next.js route handler, viem |
+| MCP data route (`web/src/app/api/mcp`) | `/api/mcp`: a read-only Model Context Protocol endpoint (Streamable HTTP, stateless) with four tools, `list_receivables`, `get_receivable`, `pool_summary` and `portfolio_stats`, over the same public data as `/api/marketplace` and `/pool`. Uses the marketplace's reader and its 15-second cache, pinned to one block per answer; every result carries provenance (block, contracts, receivable ids, transaction hashes) and caveats. No transactions, no wallet, no keys, no model calls; no login and no per-institution access. Rate-limited to 60 requests a minute per IP. Answers 404 unless `NEXT_PUBLIC_LISTINGS_ADDRESS` is set and `MCP_ENABLED=1` ([web/MCP.md](web/MCP.md)) | Next.js route handler, mcp-handler 2, `@modelcontextprotocol/server` 2, zod 4, viem |
 | Timeline | Finds the transaction of each step of a receivable from its event logs | Routescan's Etherscan-compatible log API |
 | Test USDC | The token the contract moves between the parties (not ours; mock 7 in section 13) | ERC-20 on Fuji, 6 decimals |
 
@@ -363,16 +371,16 @@ No other function moves funds: `register`, `confirm` and `markDefaulted` move no
 |---|---|---|
 | Contracts | Solidity 0.8.28, Foundry (forge 1.10.1), OpenZeppelin Contracts 5.7.0 (`SafeERC20`, `ReentrancyGuard`, `Ownable2Step`, `ERC4626`) | Audited building blocks for the parts that guard money (token transfers, reentrancy, two-step ownership, the vault's share accounting with its protection against first-depositor inflation) instead of our own; Foundry runs the unit, reentrancy and fuzz tests in Solidity. Compiled for the `cancun` EVM version because C-Chain and Fuji support Cancun, not Pectra (`contracts/foundry.toml`) |
 | Frontend | Next.js 16 (App Router), React 19, TypeScript, wagmi 3, viem 2, TanStack Query 5, Tailwind CSS 4 | One deployable app holds both the pages and the server-side demo routes. wagmi and viem give typed contract calls from the exported ABI and let each market call be simulated before the wallet signs it; TanStack Query caches and refreshes the on-chain reads |
-| Backend / indexing | No backend of our own beyond Next.js route handlers (`/api/demo`, `/api/marketplace`); Routescan's Etherscan-compatible log API for event history | The route handlers keep the demo wallets' keys on the server. The log API finds each step's transaction for the timeline, because the public Fuji RPC limits `eth_getLogs` to 100 blocks (`web/src/lib/config.ts`) |
+| Backend / indexing | No backend of our own beyond Next.js route handlers (`/api/demo`, `/api/marketplace`, `/api/mcp`); Routescan's Etherscan-compatible log API for event history | The route handlers keep the demo wallets' keys on the server. The log API finds each step's transaction for the timeline, because the public Fuji RPC limits `eth_getLogs` to 100 blocks (`web/src/lib/config.ts`) |
 | Oracles / data | None | No price is involved: every amount is fixed in USDC when the receivable is registered, so there is nothing to price and no oracle to manipulate or go stale (`contracts/RISKS.md`) |
-| AI / ML | None in the product | The product makes no model calls. AI was used to build it (section 4) |
+| AI / ML | None in the product. A read-only MCP endpoint lets a funder's own tool query the same public data. | The product makes no model calls. The MCP endpoint (section 6) only serves public data: it sends no transactions, has no private data and no per-institution access. AI was used to build it (section 4) |
 | Blockchain | Avalanche C-Chain, Fuji testnet (chain 43113); the hackathon's Fuji test USDC; all three contracts' source verified on Routescan and Avalanche Builder Hub | C-Chain is EVM-compatible, so standard Solidity tooling and wallets work unchanged. Why Avalanche rather than another EVM chain: section 2 |
 
 ## 10. AI and agents
 
 <!-- If your project has no AI component, write "N/A". -->
 
-N/A: the product has no AI component. Neither the contract nor the web app calls a model. (AI was used to build it; see section 4.)
+N/A: the product has no AI component. Neither the contract nor the web app calls a model. The read-only MCP endpoint (section 6) only serves public data to a tool a funder runs itself; it is not an agent and acts on nothing. (AI was used to build it; see section 4.)
 
 ## 11. Getting started
 
@@ -431,8 +439,9 @@ Nothing reads a `.env` in the repo root. The root `.env.example` lists every var
 | `DEMO_MAX_FACE_USDC` | No | `web/.env.local`, server-only. Largest face amount (USDC) the demo wallets act on; defaults to 20 |
 | `FUJI_RPC_URL` | No | `web/.env.local`, server-only. RPC for the demo route handlers; defaults to the public Fuji endpoint |
 | `FUJI_RPC_FALLBACK_URL` | No | `web/.env.local`, server-only. Second RPC for the demo route handlers, used when the first fails; `none` turns it off |
+| `MCP_ENABLED` | No | `web/.env.local` or the host's environment, server-only, read on each request. `1` turns on the read-only MCP endpoint `/api/mcp` (section 6), which also needs `NEXT_PUBLIC_LISTINGS_ADDRESS`; unset or any other value, `/api/mcp` answers 404. Not a secret |
 
-**Tests:** `cd contracts && forge test` runs 150 tests, 76 for `InvoiceMarket`, 46 for `PeshinPool` and 28 for `ListingRegistry` (unit tests, reentrancy tests with a malicious token, an inflation-attack test, and fuzz tests with 1000 runs), that cover every function that moves funds, on both the success and the failure path; see section 8.1. The web app has no automated tests.
+**Tests:** `cd contracts && forge test` runs 150 tests, 76 for `InvoiceMarket`, 46 for `PeshinPool` and 28 for `ListingRegistry` (unit tests, reentrancy tests with a malicious token, an inflation-attack test, and fuzz tests with 1000 runs), that cover every function that moves funds, on both the success and the failure path; see section 8.1. The web app's only automated tests cover the MCP endpoint's arithmetic and history order: `cd web && npm run test:mcp` runs 20.
 
 ## 12. Project structure
 
@@ -450,10 +459,10 @@ Nothing reads a `.env` in the repo root. The root `.env.example` lists every var
 │   ├── INTERFACE.md           contract interface for the frontend
 │   └── RISKS.md               risk notes behind section 8.1
 ├── web/                       Next.js app
-│   ├── src/app/               pages (/, /seller, /buyer, /funder, /invoice, /pool, /marketplace), api/demo and api/marketplace
+│   ├── src/app/               pages (/, /seller, /buyer, /funder, /invoice, /pool, /marketplace), api/demo, api/marketplace and api/mcp
 │   ├── src/components/        UI components
 │   ├── src/hooks/             transaction, receivable, pool and demo hooks
-│   ├── src/lib/               chain config, ABI, receivable math, server-side demo logic
+│   ├── src/lib/               chain config, ABI, receivable math, server-side demo logic, MCP tools
 │   ├── src/i18n/              English strings
 │   └── scripts/sync-abi.mjs   copies contracts/abi into the app
 ├── scripts/check-submission.mjs   the template's submission check
