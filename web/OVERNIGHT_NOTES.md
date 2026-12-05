@@ -103,6 +103,19 @@ Naz items not on that table:
     `POST` 405);
   - per-IP limit only;
   - no List form when the listing can't be read.
+- `1e2c66b`: review pass 5 fixes:
+  - the List form and the Remove button each own their transaction state, so after list then remove, the old
+    "confirmed" result no longer reappears under the other button (the toast still shows each confirmed
+    transaction);
+  - the chosen country stays in the country filter after its last listing leaves, instead of the select showing
+    "Any" while still filtering.
+- `4b3ee69`: review pass 6 fixes:
+  - each row is built on its own, and a row with a due date JavaScript can't represent (anyone can register one) is
+    left out. Before, a single such listing crashed `/marketplace` and made `/api/marketplace` answer 502 until its
+    seller or buyer removed it. Unit-tested with due dates 1e13 and 2^64−1: those rows are left out, the normal one
+    stays.
+  - a failed 15 s refresh keeps the last known listing state and its List or Remove control (React Query keeps the
+    data); only a failed *first* read hides them.
 
 ## 4. What was verified, and how
 
@@ -213,6 +226,12 @@ Chrome.
 9. **The 404 when the switch is off.** The page uses `notFound()` at build time; the route returns 404 at request
    time for **every** method (GET, HEAD, OPTIONS, POST, PUT, DELETE), the same as the tag. Tested on both builds.
    With the switch on: `OPTIONS` 204 with CORS headers, other methods 405.
+   - **One known gap, left on purpose:** with the switch off, `GET` and `HEAD` on the `/marketplace` *page* give
+     404 as at the tag, but `POST`, `PUT`, `OPTIONS` and `DELETE` give **405** (the tag: 404). Next serves the
+     built not-found page as a static page, and static pages refuse other methods.
+   - No browser ever sends those to a page. The only fix is a new `src/proxy.ts` matching `/marketplace` that
+     answers 404 to non-GET methods while the switch is off: about 10 lines, but a new request hop.
+   - I took the safer option and left it. Say if you want the proxy.
 10. **The marketplace page is wider (1120 px)** than the other pages, so the table fits on a laptop. On a phone the
     table scrolls sideways.
 11. **The share-price history** reads each value live at its block. If the RPC can't, it falls back to the
@@ -234,9 +253,11 @@ Chrome.
       answers 400 for the same input. Valid input gives the same rows on both, as tested.
     - After a successful **Fund** from the marketplace, the invoice leaves the open list on the next read, so the
       fund panel closes with it. The transaction toast and the invoice page still show the result.
-16. **If the listing state can't be read** (RPC error), the invoice card says so and offers no List or Remove
-    button, rather than showing "Not listed" and inviting a duplicate listing. This path was not triggered in a
-    test.
+16. **If the listing state can't be read** on the first try (RPC error), the invoice card says so and offers no
+    List or Remove button, rather than showing "Not listed" and inviting a duplicate listing. A later failed refresh
+    keeps the last known state. Neither path was triggered in a browser test.
+17. **Out of scope, pre-existing:** the invoice page of a receivable with an absurd due date would still fail to
+    render (its own page only). That is the old date formatting, not the marketplace, so I left it.
 
 ## 7. Registry: INTERFACE.md vs the interface you specified
 
@@ -266,6 +287,20 @@ Differences (all additions or behaviour, none breaking):
 - Merge the contracts session's `marketplace` branch (ListingRegistry source and tests) into `main`.
 - The MCP branch: see the MCP report below, once written. It is on its own branch in its own worktree, never
   merged.
+
+## 9. Review passes
+
+Each pass: re-read the diff `pre-marketplace..HEAD -- web/src`; then, from a deleted `.next`, build, typecheck
+and lint with the switch **on** and with it **off**; then rerun every browser check above against live Fuji.
+
+| Pass | Diff read by | Found | Fixed in |
+|---|---|---|---|
+| 1 | me | the chain id was hard-coded in the endpoint; a dead null check | `5d62e79` |
+| 2 | me | nothing | |
+| 3 | me, plus the advisor | one unused string; a wrong rollback command in these notes | `aa997db`, notes |
+| 4 | a fresh reviewer (no context from me) | the global rate cap let one caller block everyone; `OPTIONS`/`POST` on the API showed the route existed with the switch off; a failed listing read showed "Not listed" | `5bb7895` |
+| 5 | a second fresh reviewer | an old transaction result reappeared after list then remove; the country select showed "Any" while still filtering; non-GET methods on the page give 405 with the switch off (left, §6.9) | `1e2c66b` |
+| 6 | a third fresh reviewer | **one listing with an absurd due date (anyone can register one) crashed the marketplace page and made the endpoint answer 502 for everyone**; a failed refresh hid the List or Remove control | `4b3ee69` |
 
 ---
 
