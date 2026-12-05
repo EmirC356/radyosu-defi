@@ -2,8 +2,8 @@ import Link from "next/link";
 import { t } from "@/i18n";
 
 /**
- * The one place the logo is drawn: Naz's ship-and-blocks logo with its "peshin" wordmark, coral (public/brand/logo.svg = naz/logo/logo-mercan.svg,
- * from Radyosu-4vision/naz/logo/). The favicon is the same mark (src/app/icon.svg = icon-mercan.svg).
+ * The one place the logo is drawn: Naz's ship-and-blocks logo with its "peshin" wordmark, coral (public/brand/logo.svg, Naz's logo-mercan.svg).
+ * The favicon is the same mark (src/app/icon.svg = icon-mercan.svg).
  */
 export function Logo({ height = 26 }: { height?: number }) {
   return (

@@ -4,8 +4,8 @@
  *
  * Source of truth is the chain: ListingRegistry.getListing(id) for every id 1 … market.nextId() − 1, the market's
  * getReceivable(id), and market.owner() (the team's test key, mock 8) to mark the team's sample listings.
- * Contract facts (ListingRegistry.sol and its INTERFACE.md section, on the contracts session's `marketplace` branch,
- * not yet merged into main): a listing is not removed when the receivable is funded,
+ * Contract facts (ListingRegistry.sol and its INTERFACE.md section):
+ * a listing is not removed when the receivable is funded,
  * so "open" means listed and still Registered or Confirmed; past-due ones can no longer be confirmed or funded, so
  * they are left out too.
  */
