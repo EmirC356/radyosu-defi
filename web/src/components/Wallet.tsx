@@ -248,7 +248,7 @@ export function ConnectCard({ body = t.wallet.connectBody }: { body?: string }) 
       <ConnectButtons block />
       <p className="border-t border-line pt-4 text-[16px] leading-relaxed text-ink-2">
         {t.wallet.noWalletLive}{" "}
-        <Link className="link font-semibold" href="/#try">
+        <Link className="link font-semibold" href="/start#try">
           {t.liveRun.start} →
         </Link>
       </p>

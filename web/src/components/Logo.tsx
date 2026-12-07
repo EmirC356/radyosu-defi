@@ -7,7 +7,7 @@ import { t } from "@/i18n";
  */
 export function Logo({ height = 26 }: { height?: number }) {
   return (
-    <Link href="/" className="inline-flex items-center" aria-label={`${t.app.name}, home`}>
+    <Link href="/start" className="inline-flex items-center" aria-label={`${t.app.name}, home`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- a tiny static SVG; next/image adds nothing here */}
       <img src="/brand/logo.svg" alt="" width={Math.round((height * 202) / 64)} height={height} />
     </Link>

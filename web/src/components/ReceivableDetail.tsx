@@ -340,7 +340,7 @@ export function ReceivableDetail() {
   return (
     <Gate needsWallet={false}>
       <Link
-        href="/"
+        href="/start"
         className="link -mb-2 text-[16px]"
         onClick={(e) => {
           if (history.length > 1) {
